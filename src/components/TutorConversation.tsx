@@ -17,6 +17,7 @@ const STARTERS: Record<string, { en: string; scenario: string }> = {
   haya: { en: "Hi, I'm Haya. Let's make easy sentences. Tell me: what do you like?", scenario: 'Beginner (A0-A1): basic sentences with I like, I have, This is, I can, There is; very short and slow' },
   jana: { en: "Hi! I'm Jana. Let's practise! Finish my sentence: I like ...", scenario: 'Beginner (A0-A1): quick practice and review of easy words and sentences; one short question at a time' },
   lina: { en: "Hi! I'm Lina. Let's talk about pictures! What is in your kitchen?", scenario: 'Kids picture class (A0-A1): home, family and daily routine; one very short question at a time about simple things the child can see' },
+  roselina: { en: "Hello, I'm Roselina! Let's practise English step by step. Tell me about yourself: what's your name, and what do you like?", scenario: 'Oxford-style course practice (CEFR Pre-A1 to B1): talk about the unit themes (friends, school, animals, family, daily routine, food, weekends, town, holidays, health, technology, the planet); one question at a time, matched to the student level' },
   exams: { en: "Hi, I'm Ali. Let's practise IELTS Speaking Part 1. First question: do you work or are you a student?", scenario: 'IELTS Speaking practice: ask one exam-style question at a time (Part 1 topics), encourage extended answers with reasons and examples' },
 };
 type Line = { role: 'tutor' | 'me'; text: string };

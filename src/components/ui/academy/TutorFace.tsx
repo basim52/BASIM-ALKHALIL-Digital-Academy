@@ -27,6 +27,7 @@ const PERSONA_MAP: Record<TutorId, PersonaId> = {
   haya: 'haya',
   jana: 'jana',
   lina: 'lina',
+  roselina: 'roselina',
 };
 
 const SIZE_PX: Record<'sm' | 'md' | 'lg', number> = {

@@ -160,7 +160,7 @@ export const SaraBoardTutor: React.FC<{ uid?: string; unlockAll?: boolean; tools
   if (step === 'pick') return shell(<>
     <div className="contents class-pick-col class-pick-teachers" data-testid="class-pick-teachers">
     <div className="flex items-center gap-2 shrink-0"><p className="flex-1 text-[11px] text-amber-200/90 font-bold">{L("اختر المعلم واكتب وش تبي تتعلم، ويشرحه لك على السبورة.", "Pick a teacher and type what you want to learn; they explain it on the board.")}</p><ExplainLangToggle /></div>
-    <div className="grid grid-cols-4 gap-1.5 shrink-0">
+    <div className="grid grid-cols-5 gap-1 shrink-0" data-testid="board-main-teachers">
       {BOARD_PERSONAS.filter(p => !p.kids).map(p => {
         const card = (
         <button key={p.id} data-testid={`board-persona-${p.id}`} onClick={() => { setPersona(p); if (p.id === 'sara' && !mock) { voice.stop(); setSaraHub(true); } }}

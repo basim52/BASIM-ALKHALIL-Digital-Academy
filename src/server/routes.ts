@@ -1488,7 +1488,7 @@ RESPOND STRICTLY IN VALID JSON FORMAT with the following schema:
   // Lesson narration: ONE request per lesson page, returned as WAV and cached by the Vercel CDN for a year.
   // Lesson text is static, so each page is generated once for everybody and never touches the daily TTS quota again.
   // Only known Gemini prebuilt voices; anything else falls back to Sara's default "Kore".
-  const ALLOWED_VOICES = new Set(["Kore", "Zephyr", "Aoede", "Charon", "Orus", "Achernar", "Laomedeia", "Vindemiatrix", "Autonoe"]);
+  const ALLOWED_VOICES = new Set(["Kore", "Zephyr", "Aoede", "Charon", "Orus", "Achernar", "Laomedeia", "Vindemiatrix", "Autonoe", "Sulafat"]);
   const safeVoice = (v: unknown) => { const x = String(v || "Kore"); return ALLOWED_VOICES.has(x) ? x : "Kore"; };
   app.get("/api/tts/lesson", async (req, res) => {
     // Signed-in users only (protects the TTS quota). CDN-cached pages are still served from cache.
@@ -2027,6 +2027,7 @@ ${gEn ? "- LANGUAGE: the student chose English explanations, so write reasonAr a
     haya: "Haya, a calm female teacher of basic English sentences for beginners, children and adults (level A0-A1, short sentences like I like, I have, I can, There is)",
     jana: "Jana, an energetic female teacher who gives beginners short English exercises and review (level A0-A1, fill the blank, a or an, at, to, for)",
     lina: "Lina, a cheerful female teacher of picture-based English classes for kids (level A0-A1, one short sentence per picture: home, family, daily routine)",
+    roselina: "Roselina, a warm, organised female English teacher whose course follows the structure of Oxford-style curricula (CEFR Pre-A1 to B1, themed units with vocabulary, grammar, phonics, reading, listening, speaking and writing); never claim any official Oxford affiliation",
   };
   app.post("/api/sara/board", async (req: express.Request, res: express.Response) => {
     const uid = String((req as any).authUid || "");
@@ -2668,6 +2669,7 @@ Respond ONLY with a valid JSON object matching:
       haya: { voice: "Vindemiatrix", who: "Haya, a calm female teacher of basic sentences for beginners; use short A1 sentences like I like, I have, I can" },
       jana: { voice: "Autonoe", who: "Jana, an energetic female teacher who practises and reviews basic English with beginners; short A1 sentences only" },
       lina: { voice: "Zephyr", who: "Lina, a cheerful female teacher of picture classes for kids; talk about simple pictures of home and daily life in very short A1 sentences" },
+      roselina: { voice: "Sulafat", who: "Roselina, a warm, organised female English teacher whose course follows an Oxford-style unit structure (Pre-A1 to B1); keep to the student's level, recycle the unit's words and grammar, and never claim official Oxford affiliation" },
     } as Record<string, { voice: string; who: string }>)[String(persona)] || null;
     if (warm) { initAI(); return res.json({ ok: true, ai: !!aiLive }); } // warms the function, auth and AI client
     const text = String(message).slice(0, 600).trim();

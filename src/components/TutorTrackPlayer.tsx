@@ -16,6 +16,7 @@ import KidsCardBoard from './KidsCardBoard';
 import LinaPictureLesson from './LinaPictureLesson';
 import { useLandscapeSplit } from '../lib/useLandscapeSplit';
 import { picTotal, LINA_CLASSES, linaClassDone, linaClassOf, type LinaClass } from '../data/tutorTracks/lina';
+import { ROSELINA_UNITS, roselinaLevelOf, roselinaPassMark } from '../data/tutorTracks/roselina';
 import LinaClassStory, { linaStorySeen } from './LinaClassStory';
 import { mapNodeOpen } from '../lib/saraLessonMap';
 import ExplainLangToggle from './ExplainLangToggle';
@@ -94,10 +95,27 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
   const teacher: RepeatTeacher = useMemo(() => ({ id: persona.id, nameAr: persona.nameAr, face: persona.id, male: persona.gender === 'male',
     narrate: (text, b, f, e) => { void saraNarrate(text, b, f, e, persona.voice); }, stop: saraStopNarrator, unlock: saraUnlockNarrator }), [persona]);
   const repeatItems = useMemo(() => (lessonRaw ? extractLessonItems(lessonRaw) : []), [lessonRaw]);
-  const spellItems = useMemo(() => (lessonRaw ? spellingItemsFor(lessonRaw as any) : []), [lessonRaw]);
+  const spellItems = useMemo(() => (lessonRaw && !lessonRaw.exam ? spellingItemsFor(lessonRaw as any) : []), [lessonRaw]);
   const [repeatOpen, setRepeatOpen] = useState(false);
   const [storyCls, setStoryCls] = useState<LinaClass | null>(null); // 📖 لينا: end-of-class story (no progress change)
   const linaTrack = track.id === 'tutor-lina';
+  const roselinaTrack = track.id === 'tutor-roselina';
+  /** 📘 روزلينا: level card on the map — CEFR, the level's units, the end-of-level test rule and the «على نهج» note (reads nothing, stores nothing). */
+  const roselinaBanner = (levelId: string) => {
+    const lv = roselinaTrack ? roselinaLevelOf(levelId) : undefined;
+    if (!lv) return null;
+    const units = ROSELINA_UNITS.filter(u => u.level === lv.id);
+    return (
+      <div data-testid={`roselina-level-${lv.id}`} className="mt-1 flex flex-col gap-0.5">
+        <p className="flex flex-wrap gap-1 text-[11px] font-black">
+          <span className="px-2 py-0.5 rounded-full bg-white/25" dir="ltr">CEFR {lv.cefr}</span>
+          {units.map(u => <span key={u.n} className="px-2 py-0.5 rounded-full bg-white/15">{u.icon} {t(`الوحدة ${u.n}: ${u.themeAr}`, `Unit ${u.n}: ${u.themeEn}`)}</span>)}
+        </p>
+        <p className="text-[10.5px] font-bold opacity-90">{t('كل وحدة: مفردات · قواعد · أصوات · قراءة · استماع · محادثة · كتابة · مراجعة — وبآخر المستوى اختبار تحتاج فيه 70٪', 'Each unit: vocabulary · grammar · sounds · reading · listening · speaking · writing · review, then an end-of-level test (70% to pass)')}</p>
+        <p data-testid="roselina-note" className="text-[10px] font-bold opacity-80">{t('📘 منهج أصلي على نهج مناهج أكسفورد — غير تابع لأكسفورد رسمياً', '📘 An original course in the style of Oxford curricula, not officially affiliated with Oxford')}</p>
+      </div>
+    );
+  };
   const land = useLandscapeSplit(); // tablet landscape: picture lessons + result screen use two columns
 
   const shell = (head: React.ReactNode, body: React.ReactNode) => (
@@ -181,7 +199,7 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
             trackTitleAr={track.titleAr} trackTitleEn={(track as { titleEn?: string }).titleEn} kind={style.kind} colorOffset={style.colorOffset} numbering="level"
             teacherImage={`/tutors/${persona.id}.webp`} teacherNameAr={persona.nameAr} teacherNameEn={persona.nameEn} teacherEmoji={persona.emoji}
             onOpen={l => openLesson(l)} onFreeChat={() => { v.stop(); setFreeTalk(true); }}
-            renderLevelBanner={linaTrack ? linaBadge : undefined} renderLevelEnd={linaTrack ? linaLevelEnd : undefined} />
+            renderLevelBanner={linaTrack ? linaBadge : roselinaTrack ? roselinaBanner : undefined} renderLevelEnd={linaTrack ? linaLevelEnd : undefined} />
         </div>
         <TtsDebugOverlay />
       </div>
@@ -191,8 +209,12 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
   const c = lesson.content!;
   if (talk) return <TutorConversation persona={persona} onBack={() => setTalk(false)} lesson={{ titleEn: lesson.titleEn, titleAr: lesson.titleAr, examples: c.example.map(e => e.en) }} />;
   const total = lesson.pics ? picTotal(lesson.pics) : 1 + c.exercises.length + spellItems.length;
+  // 🏆 روزلينا: an end-of-level test only moves the counter on at the pass mark (70%); every other lesson behaves as before.
+  const passMark = lesson.exam ? roselinaPassMark(total) : 0;
+  const examPassed = correct >= passMark;
   const finish = () => {
     setStep({ k: 'done' });
+    if (!examPassed) return;
     if (!mockStep && lesson.order >= unlocked && lesson.order < track.lessons.length + 1) { const nu = lesson.order + 1; setUnlocked(nu); saveUnlocked(track.id, uid, nu); }
   };
   const head = <><p {...longPressDebug()} className="text-[10px] text-amber-300 font-bold select-none">{NM} — {t('الدرس', 'Lesson')} {lesson.order}</p><p className="text-[13px] font-black truncate">{t(lesson.titleAr, lesson.titleEn)}{enLoading ? ' · …EN' : ''}</p></>;
@@ -280,14 +302,16 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
     </>);
   }
 
-  const nextLesson = track.lessons[lesson.order];
+  const nextLesson = lesson.exam && !examPassed ? undefined : track.lessons[lesson.order];
   const endCls = linaTrack && lesson.pics ? linaClassOf(lesson.order) : undefined;
   const classEnd = endCls && endCls.lastOrder === lesson.order && linaClassDone(endCls, unlocked) ? endCls : undefined;
   return shell(head, <div data-testid="tutor-result-screen" data-layout={land ? 'split' : 'stack'} className={land ? 'flex-1 min-h-0 flex flex-row gap-4 items-stretch' : 'contents'}>
     <div className={`flex flex-col items-center justify-center gap-2 text-center ${land ? 'flex-1 min-w-0' : 'flex-1'}`}>
       <span className="text-[44px]">{persona.emoji}</span>
       <p className="text-[18px] font-black text-amber-300" data-testid="tutor-result">{t(`جاوبت ${correct} من ${total} صح`, `You got ${correct} of ${total} right`)}</p>
-      <p className="text-[12px] font-bold text-white/80">{correct === total ? t('ممتاز!', 'Excellent!') : t('تقدر تعيد الدرس متى ما بغيت.', 'You can redo the lesson any time.')}</p>
+      {lesson.exam
+        ? <p data-testid="tutor-exam-result" data-passed={examPassed ? '1' : '0'} className={`text-[13px] font-black ${examPassed ? 'text-emerald-300' : 'text-rose-200'}`}>{examPassed ? t(`🏆 نجحت في اختبار المستوى! (المطلوب ${passMark} من ${total})`, `🏆 You passed the level test! (pass mark ${passMark} of ${total})`) : t(`تحتاج ${passMark} من ${total} عشان تنجح. راجع دروس المراجعة وجرّب مرة ثانية.`, `You need ${passMark} of ${total} to pass. Look at the review lessons and try again.`)}</p>
+        : <p className="text-[12px] font-bold text-white/80">{correct === total ? t('ممتاز!', 'Excellent!') : t('تقدر تعيد الدرس متى ما بغيت.', 'You can redo the lesson any time.')}</p>}
     </div>
     <div className={land ? 'flex-1 min-w-0 min-h-0 overflow-y-auto overscroll-contain flex flex-col justify-center gap-2' : 'contents'}>
     {classEnd && <div data-testid="lina-class-done" className="shrink-0 rounded-2xl p-2.5 flex items-center gap-2.5" style={{ background: '#FFFBEB', border: '3px solid #F59E0B' }}>

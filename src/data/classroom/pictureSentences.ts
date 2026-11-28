@@ -145,6 +145,39 @@ export const CLASSROOM_SENTENCES: Record<ClassroomId, ClassroomSentences> = {
       ] },
     ],
   },
+  roselina: {
+    themeAr: "وحدات منهج على نهج أكسفورد", basisAr: "روزلينا (oxford): جمل من وحداتها — المدرسة، العائلة، يومي، المدينة، الرحلات، الصحة، التقنية، الكوكب",
+    sets: [
+      { id: 'roselina-1', titleAr: "جمل الوحدات الأولى", titleEn: "First units", words: "٣ كلمات", rows: [
+        { id: 'roselina-1-1', emoji: "🎒", en: "Tala packs pencils", ar: "تالا ترتب أقلامها" },
+        { id: 'roselina-1-2', emoji: "🥕", en: "Rabbits love carrots", ar: "الأرانب تحب الجزر" },
+        { id: 'roselina-1-3', emoji: "🍞", en: "Grandma bakes bread", ar: "جدتي تخبز خبز" },
+        { id: 'roselina-1-4', emoji: "🦆", en: "Ducks swim together", ar: "البط يسبح مع بعض" },
+        { id: 'roselina-1-5', emoji: "♻️", en: "We recycle cans", ar: "نعيد تدوير العلب" },
+      ] },
+      { id: 'roselina-2', titleAr: "بيتي ويومي", titleEn: "My home and my day", words: "٤ كلمات", rows: [
+        { id: 'roselina-2-1', emoji: "📚", en: "My sister reads comics", ar: "أختي تقرأ قصص مصورة" },
+        { id: 'roselina-2-2', emoji: "🥐", en: "The bakery smells lovely", ar: "ريحة المخبز حلوة" },
+        { id: 'roselina-2-3', emoji: "🚌", en: "Salma takes the bus", ar: "سلمى تركب الباص" },
+        { id: 'roselina-2-4', emoji: "↩️", en: "Turn left at school", ar: "لف يسار عند المدرسة" },
+        { id: 'roselina-2-5', emoji: "🌱", en: "Grandpa waters the garden", ar: "جدي يسقي الحديقة" },
+      ] },
+      { id: 'roselina-3', titleAr: "أماكن وتجارب", titleEn: "Places and experiences", words: "٥ كلمات", rows: [
+        { id: 'roselina-3-1', emoji: "🏛️", en: "We visited the old museum", ar: "زرنا المتحف القديم" },
+        { id: 'roselina-3-2', emoji: "💊", en: "The pharmacy opens at nine", ar: "الصيدلية تفتح الساعة تسع" },
+        { id: 'roselina-3-3', emoji: "🧳", en: "Huda packed her blue suitcase", ar: "هدى رتبت شنطة سفرها الزرقاء" },
+        { id: 'roselina-3-4', emoji: "✨", en: "Faisal watched stars in AlUla", ar: "فيصل شاهد النجوم في العلا" },
+        { id: 'roselina-3-5', emoji: "🔋", en: "I will charge my tablet", ar: "بشحن جهازي اللوحي" },
+      ] },
+      { id: 'roselina-4', titleAr: "أفكار وعالم أكبر", titleEn: "Ideas and a bigger world", words: "٦–٧ كلمات", rows: [
+        { id: 'roselina-4-1', emoji: "💧", en: "You should drink water every day", ar: "المفروض تشرب موية كل يوم" },
+        { id: 'roselina-4-2', emoji: "🚁", en: "Have you ever flown a drone", ar: "قد طيّرت درون؟" },
+        { id: 'roselina-4-3', emoji: "🌳", en: "If we plant trees the air improves", ar: "إذا زرعنا أشجار الهواء يتحسن" },
+        { id: 'roselina-4-4', emoji: "☀️", en: "Solar panels turn sunlight into power", ar: "الألواح الشمسية تحول ضوء الشمس لطاقة" },
+        { id: 'roselina-4-5', emoji: "🏖️", en: "Students cleaned the beach last spring", ar: "الطلاب نظفوا الشاطئ الربيع الماضي" },
+      ] },
+    ],
+  },
   lama: {
     themeAr: "الحروف والأصوات والقراءة", basisAr: "لمى: الحروف وأصواتها، قراءة الكلمات القصيرة، كلمات البصر، قصص قصيرة",
     sets: [
