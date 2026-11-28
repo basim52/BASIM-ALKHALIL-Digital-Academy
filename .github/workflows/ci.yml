@@ -16,4 +16,5 @@ jobs:
       - run: npx eslint src
       - run: npm run test:abboud
       - run: npm run test:hayat
+      - run: npm run test:majlis
       - run: npm run build
