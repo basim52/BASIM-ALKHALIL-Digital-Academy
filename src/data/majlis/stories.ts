@@ -2,7 +2,7 @@
 import type { MajlisLevel } from './roleplays';
 export interface StoryLine { en: string; ar: string }
 export interface StoryWord { en: string; ar: string; emoji: string; example: string }
-export interface StoryQ { q: string; qAr: string; options: string[]; correct: number; /** glossary word this question checks (added to review when missed) */ w?: number; whyAr: string }
+export interface StoryQ { q: string; qAr: string; options: string[]; correct: number; /** glossary word this question checks (added to review when missed) */ w?: number; whyAr: string; whyEn: string }
 export interface Story { id: string; level: MajlisLevel; emoji: string; titleEn: string; titleAr: string; lines: StoryLine[]; words: StoryWord[]; questions: StoryQ[] }
 
 export const STORIES: Story[] = [
@@ -25,10 +25,10 @@ export const STORIES: Story[] = [
       { en: 'sleep', ar: 'ينام', emoji: '😴', example: 'She sleeps at night.' },
     ],
     questions: [
-      { q: 'What colour is Lulu?', qAr: 'وش لون لولو؟', options: ['White and grey', 'Black', 'Orange'], correct: 0, whyAr: 'القصة تقول: She is white and grey.' },
-      { q: 'Where does Lulu sit every morning?', qAr: 'وين تجلس لولو كل صباح؟', options: ['On the table', 'By the window', 'In the car'], correct: 1, w: 0, whyAr: 'Every morning, Lulu sits by the window.' },
-      { q: 'What does Lulu like?', qAr: 'وش تحب لولو؟', options: ['Bread and rice', 'Milk and fish', 'Apples'], correct: 1, w: 2, whyAr: 'Lulu likes milk and fish.' },
-      { q: 'Her bed is ___.', qAr: 'سريرها ___.', options: ['hard and red', 'soft and blue', 'big and green'], correct: 1, w: 3, whyAr: 'She sleeps on a soft blue bed.' },
+      { q: 'What colour is Lulu?', qAr: 'وش لون لولو؟', options: ['White and grey', 'Black', 'Orange'], correct: 0, whyAr: 'القصة تقول: She is white and grey.', whyEn: 'The story says: She is white and grey.' },
+      { q: 'Where does Lulu sit every morning?', qAr: 'وين تجلس لولو كل صباح؟', options: ['On the table', 'By the window', 'In the car'], correct: 1, w: 0, whyAr: 'Every morning, Lulu sits by the window.', whyEn: 'Every morning, Lulu sits by the window.' },
+      { q: 'What does Lulu like?', qAr: 'وش تحب لولو؟', options: ['Bread and rice', 'Milk and fish', 'Apples'], correct: 1, w: 2, whyAr: 'Lulu likes milk and fish.', whyEn: 'Lulu likes milk and fish.' },
+      { q: 'Her bed is ___.', qAr: 'سريرها ___.', options: ['hard and red', 'soft and blue', 'big and green'], correct: 1, w: 3, whyAr: 'She sleeps on a soft blue bed.', whyEn: 'She sleeps on a soft blue bed.' },
     ] },
   { id: 'a1-breakfast', level: 'A1', emoji: '🍳', titleEn: 'Breakfast with Grandma', titleAr: 'فطور مع جدتي',
     lines: [
@@ -48,10 +48,10 @@ export const STORIES: Story[] = [
       { en: 'together', ar: 'مع بعض', emoji: '👨‍👩‍👧', example: 'They eat together.' },
     ],
     questions: [
-      { q: 'What day is it?', qAr: 'وش اليوم؟', options: ['Monday', 'Friday', 'Sunday'], correct: 1, whyAr: 'Today is Friday.' },
-      { q: 'What does Yousef drink?', qAr: 'وش يشرب يوسف؟', options: ['Orange juice', 'Tea with milk', 'Water'], correct: 0, w: 3, whyAr: 'Yousef drinks orange juice.' },
-      { q: 'Who drinks tea with milk?', qAr: 'مين يشرب شاي بحليب؟', options: ['Grandma', 'Yousef', 'His sister'], correct: 2, whyAr: 'His sister drinks tea with milk.' },
-      { q: '"They eat together" means they eat ___.', qAr: '«They eat together» يعني ياكلون ___.', options: ['alone', 'with each other', 'fast'], correct: 1, w: 4, whyAr: 'together = مع بعض.' },
+      { q: 'What day is it?', qAr: 'وش اليوم؟', options: ['Monday', 'Friday', 'Sunday'], correct: 1, whyAr: 'Today is Friday.', whyEn: 'Today is Friday.' },
+      { q: 'What does Yousef drink?', qAr: 'وش يشرب يوسف؟', options: ['Orange juice', 'Tea with milk', 'Water'], correct: 0, w: 3, whyAr: 'Yousef drinks orange juice.', whyEn: 'Yousef drinks orange juice.' },
+      { q: 'Who drinks tea with milk?', qAr: 'مين يشرب شاي بحليب؟', options: ['Grandma', 'Yousef', 'His sister'], correct: 2, whyAr: 'His sister drinks tea with milk.', whyEn: 'His sister drinks tea with milk.' },
+      { q: '"They eat together" means they eat ___.', qAr: '«They eat together» يعني ياكلون ___.', options: ['alone', 'with each other', 'fast'], correct: 1, w: 4, whyAr: 'together = مع بعض.', whyEn: 'together means with each other.' },
     ] },
   { id: 'a1-park', level: 'A1', emoji: '⚽', titleEn: 'A Day at the Park', titleAr: 'يوم في الحديقة',
     lines: [
@@ -71,10 +71,10 @@ export const STORIES: Story[] = [
       { en: 'tired', ar: 'تعبان', emoji: '🥱', example: 'Nora is tired.' },
     ],
     questions: [
-      { q: 'How is the weather?', qAr: 'كيف الجو؟', options: ['Rainy', 'Sunny', 'Cold'], correct: 1, w: 0, whyAr: 'It is a sunny day.' },
-      { q: 'Who goes to the park with Nora?', qAr: 'مين راح الحديقة مع نورة؟', options: ['Her mum', 'Her friend', 'Her dad'], correct: 2, whyAr: 'Nora goes to the park with her dad.' },
-      { q: 'Where do they sit?', qAr: 'وين جلسوا؟', options: ['Under a big tree', 'In the car', 'On a bus'], correct: 0, w: 3, whyAr: 'They sit under a big tree.' },
-      { q: 'How does Nora feel at the end?', qAr: 'كيف كانت نورة بالأخير؟', options: ['Sad', 'Tired but happy', 'Angry'], correct: 1, w: 4, whyAr: 'Nora is tired, but she is happy.' },
+      { q: 'How is the weather?', qAr: 'كيف الجو؟', options: ['Rainy', 'Sunny', 'Cold'], correct: 1, w: 0, whyAr: 'It is a sunny day.', whyEn: 'It is a sunny day.' },
+      { q: 'Who goes to the park with Nora?', qAr: 'مين راح الحديقة مع نورة؟', options: ['Her mum', 'Her friend', 'Her dad'], correct: 2, whyAr: 'Nora goes to the park with her dad.', whyEn: 'Nora goes to the park with her dad.' },
+      { q: 'Where do they sit?', qAr: 'وين جلسوا؟', options: ['Under a big tree', 'In the car', 'On a bus'], correct: 0, w: 3, whyAr: 'They sit under a big tree.', whyEn: 'They sit under a big tree.' },
+      { q: 'How does Nora feel at the end?', qAr: 'كيف كانت نورة بالأخير؟', options: ['Sad', 'Tired but happy', 'Angry'], correct: 1, w: 4, whyAr: 'Nora is tired, but she is happy.', whyEn: 'Nora is tired, but she is happy.' },
     ] },
   { id: 'a1-room', level: 'A1', emoji: '🛏️', titleEn: 'My New Room', titleAr: 'غرفتي الجديدة',
     lines: [
@@ -94,10 +94,10 @@ export const STORIES: Story[] = [
       { en: 'homework', ar: 'واجب', emoji: '📝', example: 'I do my homework.' },
     ],
     questions: [
-      { q: 'What colour are the walls?', qAr: 'وش لون الجدران؟', options: ['Light green', 'Pink', 'White'], correct: 0, w: 1, whyAr: 'The walls are light green.' },
-      { q: 'Where are his books?', qAr: 'وين كتبه؟', options: ['On the bed', 'On the shelf', 'In the bag'], correct: 1, w: 3, whyAr: 'My books are on the shelf.' },
-      { q: 'Where does Salem do his homework?', qAr: 'وين يسوي سالم واجبه؟', options: ['At the desk', 'In the kitchen', 'At school'], correct: 0, w: 2, whyAr: 'I do my homework at the desk.' },
-      { q: 'Is there a TV in the room?', qAr: 'فيه تلفزيون بالغرفة؟', options: ['Yes, there is.', 'The story doesn’t say so: only a bed, a desk and a chair.', 'Yes, two.'], correct: 1, whyAr: 'القصة تذكر سرير ومكتب وكرسي بس.' },
+      { q: 'What colour are the walls?', qAr: 'وش لون الجدران؟', options: ['Light green', 'Pink', 'White'], correct: 0, w: 1, whyAr: 'The walls are light green.', whyEn: 'The walls are light green.' },
+      { q: 'Where are his books?', qAr: 'وين كتبه؟', options: ['On the bed', 'On the shelf', 'In the bag'], correct: 1, w: 3, whyAr: 'My books are on the shelf.', whyEn: 'My books are on the shelf.' },
+      { q: 'Where does Salem do his homework?', qAr: 'وين يسوي سالم واجبه؟', options: ['At the desk', 'In the kitchen', 'At school'], correct: 0, w: 2, whyAr: 'I do my homework at the desk.', whyEn: 'I do my homework at the desk.' },
+      { q: 'Is there a TV in the room?', qAr: 'فيه تلفزيون بالغرفة؟', options: ['Yes, there is.', 'The story doesn’t say so: only a bed, a desk and a chair.', 'Yes, two.'], correct: 1, whyAr: 'القصة تذكر سرير ومكتب وكرسي بس.', whyEn: 'The story only mentions a bed, a desk and a chair.' },
     ] },
   // ───────── A2 ─────────
   { id: 'a2-trip', level: 'A2', emoji: '🏜️', titleEn: 'A Trip to the Desert', titleAr: 'رحلة للبر',
@@ -119,10 +119,10 @@ export const STORIES: Story[] = [
       { en: 'clear', ar: 'صافي', emoji: '🌌', example: 'The sky was clear.' },
     ],
     questions: [
-      { q: 'When did the family leave the city?', qAr: 'متى طلعوا من المدينة؟', options: ['Early on Thursday afternoon', 'On Friday morning', 'On Saturday night'], correct: 0, whyAr: 'They left the city early on Thursday afternoon.' },
-      { q: 'What did Faisal do when they arrived?', qAr: 'وش سوّى فيصل لما وصلوا؟', options: ['He cooked dinner', 'He helped put up the tent', 'He went to sleep'], correct: 1, w: 1, whyAr: 'Faisal helped his father put up the tent.' },
-      { q: 'Why could they see hundreds of stars?', qAr: 'ليش شافوا مئات النجوم؟', options: ['Because the sky was very clear', 'Because they had a telescope', 'Because it was raining'], correct: 0, w: 4, whyAr: 'The sky was so clear that they could see hundreds of stars.' },
-      { q: 'Why did they wear warm jackets?', qAr: 'ليش لبسوا جواكيت؟', options: ['It was cold at night', 'It was windy in the day', 'They were going to a party'], correct: 0, whyAr: 'It was cold at night, so they wore warm jackets.' },
+      { q: 'When did the family leave the city?', qAr: 'متى طلعوا من المدينة؟', options: ['Early on Thursday afternoon', 'On Friday morning', 'On Saturday night'], correct: 0, whyAr: 'They left the city early on Thursday afternoon.', whyEn: 'They left the city early on Thursday afternoon.' },
+      { q: 'What did Faisal do when they arrived?', qAr: 'وش سوّى فيصل لما وصلوا؟', options: ['He cooked dinner', 'He helped put up the tent', 'He went to sleep'], correct: 1, w: 1, whyAr: 'Faisal helped his father put up the tent.', whyEn: 'Faisal helped his father put up the tent.' },
+      { q: 'Why could they see hundreds of stars?', qAr: 'ليش شافوا مئات النجوم؟', options: ['Because the sky was very clear', 'Because they had a telescope', 'Because it was raining'], correct: 0, w: 4, whyAr: 'The sky was so clear that they could see hundreds of stars.', whyEn: 'The sky was so clear that they could see hundreds of stars.' },
+      { q: 'Why did they wear warm jackets?', qAr: 'ليش لبسوا جواكيت؟', options: ['It was cold at night', 'It was windy in the day', 'They were going to a party'], correct: 0, whyAr: 'It was cold at night, so they wore warm jackets.', whyEn: 'It was cold at night, so they wore warm jackets.' },
     ] },
   { id: 'a2-cake', level: 'A2', emoji: '🎂', titleEn: 'The Surprise Cake', titleAr: 'كيكة المفاجأة',
     lines: [
@@ -143,10 +143,10 @@ export const STORIES: Story[] = [
       { en: 'give up', ar: 'يستسلم', emoji: '🙅', example: 'Don’t give up!' },
     ],
     questions: [
-      { q: 'Why did Reem make a cake?', qAr: 'ليش سوت ريم الكيكة؟', options: ['For her mother’s birthday', 'For school', 'To sell it'], correct: 0, whyAr: 'Reem wanted to make a cake for her mother’s birthday.' },
-      { q: 'Where did they put the mix?', qAr: 'وين حطوا الخليط؟', options: ['In the fridge', 'In the oven', 'On the table'], correct: 1, w: 2, whyAr: 'They put it in the oven.' },
-      { q: 'What was the problem?', qAr: 'وش كانت المشكلة؟', options: ['The top was a little burnt', 'They had no eggs', 'The oven was broken'], correct: 0, w: 3, whyAr: 'The top was a little burnt.' },
-      { q: '"Reem didn’t give up" means she ___.', qAr: '«Reem didn’t give up» يعني ___.', options: ['stopped trying', 'kept trying', 'went to sleep'], correct: 1, w: 4, whyAr: 'give up = يستسلم، وهي ما استسلمت.' },
+      { q: 'Why did Reem make a cake?', qAr: 'ليش سوت ريم الكيكة؟', options: ['For her mother’s birthday', 'For school', 'To sell it'], correct: 0, whyAr: 'Reem wanted to make a cake for her mother’s birthday.', whyEn: 'Reem wanted to make a cake for her mother’s birthday.' },
+      { q: 'Where did they put the mix?', qAr: 'وين حطوا الخليط؟', options: ['In the fridge', 'In the oven', 'On the table'], correct: 1, w: 2, whyAr: 'They put it in the oven.', whyEn: 'They put it in the oven.' },
+      { q: 'What was the problem?', qAr: 'وش كانت المشكلة؟', options: ['The top was a little burnt', 'They had no eggs', 'The oven was broken'], correct: 0, w: 3, whyAr: 'The top was a little burnt.', whyEn: 'The top was a little burnt.' },
+      { q: '"Reem didn’t give up" means she ___.', qAr: '«Reem didn’t give up» يعني ___.', options: ['stopped trying', 'kept trying', 'went to sleep'], correct: 1, w: 4, whyAr: 'give up = يستسلم، وهي ما استسلمت.', whyEn: 'give up means stop trying, and she didn’t.' },
     ] },
   { id: 'a2-library', level: 'A2', emoji: '📚', titleEn: 'The Lost Library Book', titleAr: 'كتاب المكتبة الضايع',
     lines: [
@@ -167,10 +167,10 @@ export const STORIES: Story[] = [
       { en: 'promise', ar: 'يوعد', emoji: '🤝', example: 'I promise to help you.' },
     ],
     questions: [
-      { q: 'What was the book about?', qAr: 'عن وش الكتاب؟', options: ['Animals', 'Space', 'Cooking'], correct: 1, whyAr: 'a book about space.' },
-      { q: 'When did he have to return it?', qAr: 'متى لازم يرجعه؟', options: ['On Monday', 'On Sunday', 'On Friday'], correct: 0, w: 1, whyAr: 'He had to return it on Monday.' },
-      { q: 'Why was Hamad worried?', qAr: 'ليش حمد كان قلقان؟', options: ['The book belonged to the school', 'He had a test', 'He was hungry'], correct: 0, w: 2, whyAr: 'He felt worried because the book belonged to the school.' },
-      { q: 'Who had the book?', qAr: 'الكتاب كان عند مين؟', options: ['His friend', 'His teacher', 'His little sister'], correct: 2, whyAr: 'his little sister came in, holding the book.' },
+      { q: 'What was the book about?', qAr: 'عن وش الكتاب؟', options: ['Animals', 'Space', 'Cooking'], correct: 1, whyAr: 'a book about space.', whyEn: 'a book about space.' },
+      { q: 'When did he have to return it?', qAr: 'متى لازم يرجعه؟', options: ['On Monday', 'On Sunday', 'On Friday'], correct: 0, w: 1, whyAr: 'He had to return it on Monday.', whyEn: 'He had to return it on Monday.' },
+      { q: 'Why was Hamad worried?', qAr: 'ليش حمد كان قلقان؟', options: ['The book belonged to the school', 'He had a test', 'He was hungry'], correct: 0, w: 2, whyAr: 'He felt worried because the book belonged to the school.', whyEn: 'He felt worried because the book belonged to the school.' },
+      { q: 'Who had the book?', qAr: 'الكتاب كان عند مين؟', options: ['His friend', 'His teacher', 'His little sister'], correct: 2, whyAr: 'his little sister came in, holding the book.', whyEn: 'his little sister came in, holding the book.' },
     ] },
   { id: 'a2-rain', level: 'A2', emoji: '🌧️', titleEn: 'Rain in Riyadh', titleAr: 'مطر في الرياض',
     lines: [
@@ -191,10 +191,10 @@ export const STORIES: Story[] = [
       { en: 'rainbow', ar: 'قوس قزح', emoji: '🌈', example: 'A rainbow appeared.' },
     ],
     questions: [
-      { q: 'Why is rain exciting in Riyadh?', qAr: 'ليش المطر يفرّح في الرياض؟', options: ['It doesn’t rain much', 'It is always cold', 'It rains every day'], correct: 0, whyAr: 'It doesn’t rain much in Riyadh.' },
-      { q: 'What covered the sky?', qAr: 'وش غطّى السما؟', options: ['Birds', 'Dark clouds', 'Sand'], correct: 1, w: 0, whyAr: 'dark clouds covered the sky.' },
-      { q: 'What did Grandpa do?', qAr: 'وش سوّى الجد؟', options: ['He cooked dinner', 'He told a story about a storm', 'He went to sleep'], correct: 1, w: 3, whyAr: 'Grandpa told them a story about a big storm.' },
-      { q: 'What appeared after the rain?', qAr: 'وش طلع بعد المطر؟', options: ['A rainbow', 'The moon', 'Snow'], correct: 0, w: 4, whyAr: 'a rainbow appeared.' },
+      { q: 'Why is rain exciting in Riyadh?', qAr: 'ليش المطر يفرّح في الرياض؟', options: ['It doesn’t rain much', 'It is always cold', 'It rains every day'], correct: 0, whyAr: 'It doesn’t rain much in Riyadh.', whyEn: 'It doesn’t rain much in Riyadh.' },
+      { q: 'What covered the sky?', qAr: 'وش غطّى السما؟', options: ['Birds', 'Dark clouds', 'Sand'], correct: 1, w: 0, whyAr: 'dark clouds covered the sky.', whyEn: 'dark clouds covered the sky.' },
+      { q: 'What did Grandpa do?', qAr: 'وش سوّى الجد؟', options: ['He cooked dinner', 'He told a story about a storm', 'He went to sleep'], correct: 1, w: 3, whyAr: 'Grandpa told them a story about a big storm.', whyEn: 'Grandpa told them a story about a big storm.' },
+      { q: 'What appeared after the rain?', qAr: 'وش طلع بعد المطر؟', options: ['A rainbow', 'The moon', 'Snow'], correct: 0, w: 4, whyAr: 'a rainbow appeared.', whyEn: 'a rainbow appeared.' },
     ] },
   // ───────── B1 ─────────
   { id: 'b1-volunteer', level: 'B1', emoji: '🤝', titleEn: 'The Volunteer Day', titleAr: 'يوم التطوع',
@@ -216,10 +216,10 @@ export const STORIES: Story[] = [
       { en: 'aching', ar: 'يوجع', emoji: '💪', example: 'Her arms were aching.' },
     ],
     questions: [
-      { q: 'How did Sara feel before the volunteer day?', qAr: 'كيف كانت سارة قبل يوم التطوع؟', options: ['She wasn’t sure she wanted to go', 'She was very excited', 'She was angry with her teacher'], correct: 0, whyAr: 'Sara wasn’t sure she wanted to spend her Saturday working.' },
-      { q: 'What was her job?', qAr: 'وش كانت شغلتها؟', options: ['Cooking meals', 'Sorting food into family packages', 'Driving the van'], correct: 1, w: 2, whyAr: 'Her job was to sort boxes … into family packages.' },
-      { q: 'How long would one package feed a family?', qAr: 'السلة الوحدة تكفي العايلة كم؟', options: ['One day', 'One week', 'One month'], correct: 1, whyAr: 'each package would feed a family for a week.' },
-      { q: 'What shows that Sara enjoyed it?', qAr: 'وش يدل إن سارة حبت التجربة؟', options: ['She never went back', 'She now volunteers every month', 'She complained about her arms'], correct: 1, w: 0, whyAr: 'Since then, she has volunteered every month.' },
+      { q: 'How did Sara feel before the volunteer day?', qAr: 'كيف كانت سارة قبل يوم التطوع؟', options: ['She wasn’t sure she wanted to go', 'She was very excited', 'She was angry with her teacher'], correct: 0, whyAr: 'Sara wasn’t sure she wanted to spend her Saturday working.', whyEn: 'Sara wasn’t sure she wanted to spend her Saturday working.' },
+      { q: 'What was her job?', qAr: 'وش كانت شغلتها؟', options: ['Cooking meals', 'Sorting food into family packages', 'Driving the van'], correct: 1, w: 2, whyAr: 'Her job was to sort boxes … into family packages.', whyEn: 'Her job was to sort boxes … into family packages.' },
+      { q: 'How long would one package feed a family?', qAr: 'السلة الوحدة تكفي العايلة كم؟', options: ['One day', 'One week', 'One month'], correct: 1, whyAr: 'each package would feed a family for a week.', whyEn: 'each package would feed a family for a week.' },
+      { q: 'What shows that Sara enjoyed it?', qAr: 'وش يدل إن سارة حبت التجربة؟', options: ['She never went back', 'She now volunteers every month', 'She complained about her arms'], correct: 1, w: 0, whyAr: 'Since then, she has volunteered every month.', whyEn: 'Since then, she has volunteered every month.' },
     ] },
   { id: 'b1-phone', level: 'B1', emoji: '📱', titleEn: 'A Week Without a Phone', titleAr: 'أسبوع بدون جوال',
     lines: [
@@ -240,10 +240,10 @@ export const STORIES: Story[] = [
       { en: 'delighted', ar: 'مبسوط مرة', emoji: '😄', example: 'His brothers were delighted.' },
     ],
     questions: [
-      { q: 'How long did the repair take?', qAr: 'كم أخذت الصيانة؟', options: ['One day', 'A whole week', 'A month'], correct: 1, w: 0, whyAr: 'it would take a whole week to fix.' },
-      { q: 'What did Khalid do instead of scrolling?', qAr: 'وش سوّى خالد بدل التقليب؟', options: ['He watched TV', 'He read a novel', 'He slept all day'], correct: 1, w: 2, whyAr: 'Instead of scrolling, he started reading a novel.' },
-      { q: 'What changed by the end of the week?', qAr: 'وش تغيّر بنهاية الأسبوع؟', options: ['He slept better', 'He bought a new phone', 'He failed a test'], correct: 0, whyAr: 'he was sleeping better and feeling less tired.' },
-      { q: 'What did he decide to do?', qAr: 'وش قرر يسوي؟', options: ['Never use a phone again', 'Keep the phone out of his bedroom at night', 'Give his phone to his brother'], correct: 1, whyAr: 'he decided to keep it out of his bedroom at night.' },
+      { q: 'How long did the repair take?', qAr: 'كم أخذت الصيانة؟', options: ['One day', 'A whole week', 'A month'], correct: 1, w: 0, whyAr: 'it would take a whole week to fix.', whyEn: 'it would take a whole week to fix.' },
+      { q: 'What did Khalid do instead of scrolling?', qAr: 'وش سوّى خالد بدل التقليب؟', options: ['He watched TV', 'He read a novel', 'He slept all day'], correct: 1, w: 2, whyAr: 'Instead of scrolling, he started reading a novel.', whyEn: 'Instead of scrolling, he started reading a novel.' },
+      { q: 'What changed by the end of the week?', qAr: 'وش تغيّر بنهاية الأسبوع؟', options: ['He slept better', 'He bought a new phone', 'He failed a test'], correct: 0, whyAr: 'he was sleeping better and feeling less tired.', whyEn: 'he was sleeping better and feeling less tired.' },
+      { q: 'What did he decide to do?', qAr: 'وش قرر يسوي؟', options: ['Never use a phone again', 'Keep the phone out of his bedroom at night', 'Give his phone to his brother'], correct: 1, whyAr: 'he decided to keep it out of his bedroom at night.', whyEn: 'he decided to keep it out of his bedroom at night.' },
     ] },
   { id: 'b1-match', level: 'B1', emoji: '🏆', titleEn: 'The Final Match', titleAr: 'المباراة النهائية',
     lines: [
@@ -264,10 +264,10 @@ export const STORIES: Story[] = [
       { en: 'whistle', ar: 'صافرة', emoji: '📯', example: 'The final whistle blew.' },
     ],
     questions: [
-      { q: 'Why did everyone expect them to lose?', qAr: 'ليش الكل توقع إنهم يخسرون؟', options: ['The other team hadn’t lost all season', 'Their captain was ill', 'They didn’t train'], correct: 0, w: 0, whyAr: 'the other team hadn’t lost a single game all season.' },
-      { q: 'What did the coach ask them to focus on?', qAr: 'المدرب طلب يركزون على وش؟', options: ['Scoring fast', 'Passing the ball well', 'The result'], correct: 1, w: 1, whyAr: 'focus on passing the ball well.' },
-      { q: 'What was the score at half-time?', qAr: 'كم كانت النتيجة بالشوط الأول؟', options: ['One–nil to the other team', 'Two–one to us', 'Nil–nil'], correct: 0, whyAr: 'At half-time we were losing one–nil.' },
-      { q: 'What is the lesson of the story?', qAr: 'وش الدرس من القصة؟', options: ['The best players always win', 'Teamwork matters most', 'Football is easy'], correct: 1, whyAr: 'working together matters more than having the best players.' },
+      { q: 'Why did everyone expect them to lose?', qAr: 'ليش الكل توقع إنهم يخسرون؟', options: ['The other team hadn’t lost all season', 'Their captain was ill', 'They didn’t train'], correct: 0, w: 0, whyAr: 'the other team hadn’t lost a single game all season.', whyEn: 'the other team hadn’t lost a single game all season.' },
+      { q: 'What did the coach ask them to focus on?', qAr: 'المدرب طلب يركزون على وش؟', options: ['Scoring fast', 'Passing the ball well', 'The result'], correct: 1, w: 1, whyAr: 'focus on passing the ball well.', whyEn: 'focus on passing the ball well.' },
+      { q: 'What was the score at half-time?', qAr: 'كم كانت النتيجة بالشوط الأول؟', options: ['One–nil to the other team', 'Two–one to us', 'Nil–nil'], correct: 0, whyAr: 'At half-time we were losing one–nil.', whyEn: 'At half-time we were losing one–nil.' },
+      { q: 'What is the lesson of the story?', qAr: 'وش الدرس من القصة؟', options: ['The best players always win', 'Teamwork matters most', 'Football is easy'], correct: 1, whyAr: 'working together matters more than having the best players.', whyEn: 'working together matters more than having the best players.' },
     ] },
   { id: 'b1-grandpa', level: 'B1', emoji: '👴', titleEn: 'Grandpa’s Old Photos', titleAr: 'صور جدي القديمة',
     lines: [
@@ -288,9 +288,9 @@ export const STORIES: Story[] = [
       { en: 'scan', ar: 'يسوي سكان / يمسح ضوئيًا', emoji: '🖨️', example: 'We are scanning the photos.' },
     ],
     questions: [
-      { q: 'Where did the writer find the photos?', qAr: 'وين لقى الكاتب الصور؟', options: ['In the storage room', 'At school', 'In a shop'], correct: 0, w: 0, whyAr: 'While we were cleaning the storage room, I found a box…' },
-      { q: 'How old are the photos?', qAr: 'كم عمر الصور؟', options: ['About five years', 'More than fifty years', 'Ten years'], correct: 1, whyAr: 'more than fifty years ago.' },
-      { q: '"His father used to own a shop" means ___.', qAr: '«used to own» يعني ___.', options: ['he owns it now', 'he owned it in the past', 'he will buy it'], correct: 1, w: 1, whyAr: 'used to = عادة أو حال في الماضي وانتهت.' },
-      { q: 'What does Grandpa miss most?', qAr: 'جده يشتاق لوش أكثر؟', options: ['The shop', 'The people', 'The money'], correct: 1, w: 3, whyAr: 'he missed the people more than the place.' },
+      { q: 'Where did the writer find the photos?', qAr: 'وين لقى الكاتب الصور؟', options: ['In the storage room', 'At school', 'In a shop'], correct: 0, w: 0, whyAr: 'While we were cleaning the storage room, I found a box…', whyEn: 'While we were cleaning the storage room, I found a box…' },
+      { q: 'How old are the photos?', qAr: 'كم عمر الصور؟', options: ['About five years', 'More than fifty years', 'Ten years'], correct: 1, whyAr: 'more than fifty years ago.', whyEn: 'more than fifty years ago.' },
+      { q: '"His father used to own a shop" means ___.', qAr: '«used to own» يعني ___.', options: ['he owns it now', 'he owned it in the past', 'he will buy it'], correct: 1, w: 1, whyAr: 'used to = عادة أو حال في الماضي وانتهت.', whyEn: 'used to means something that was true in the past and is no longer true.' },
+      { q: 'What does Grandpa miss most?', qAr: 'جده يشتاق لوش أكثر؟', options: ['The shop', 'The people', 'The money'], correct: 1, w: 3, whyAr: 'he missed the people more than the place.', whyEn: 'he missed the people more than the place.' },
     ] },
 ];

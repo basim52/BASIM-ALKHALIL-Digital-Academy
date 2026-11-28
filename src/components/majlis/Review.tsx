@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Timer, Flame, Play } from 'lucide-react';
-import { useT } from '../../lib/explainLang';
 import { useLandscapeSplit } from '../../lib/useLandscapeSplit';
 import {
   REVIEW_SECONDS, buildReviewQ, dueCards, finishReviewDay, gradeCard, readDeck, readReviewStats, saveDeck, starterCards, vocabFor, dayNumber,
   type DeckCard, type LevelPick, type ReviewQ,
 } from '../../lib/majlis';
-import { SectionHeader, HearBtn, useSay } from './ui';
+import { SectionHeader, HearBtn, useSay, useT, useMajlisLang } from './ui';
 
 /**
  * 🧠 مراجعة ذكية — a 5-minute daily session of the student's own mistakes (Leitner boxes: 1, 2, 4, 7, 15 days).
@@ -18,7 +17,7 @@ const SRC_AR: Record<DeckCard['source'], [string, string]> = { story: ['من ا�
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 export const Review: React.FC<{ level: LevelPick; onBack: () => void }> = ({ level, onBack }) => {
-  const tr = useT(); const split = useLandscapeSplit(); const sp = useSay();
+  const tr = useT(); const { lang } = useMajlisLang(); const split = useLandscapeSplit(); const sp = useSay();
   const [deck, setDeck] = useState<DeckCard[]>(readDeck);
   const [stats, setStats] = useState(readReviewStats);
   const today = dayNumber();
@@ -38,7 +37,7 @@ export const Review: React.FC<{ level: LevelPick; onBack: () => void }> = ({ lev
     const d2 = [...deck, ...extra.map(c => ({ ...c, box: 1 }))];
     setDeck(d2); saveDeck(d2);
     const qu = [...due, ...extra.map(c => ({ ...c, box: 1 }))];
-    setQueue(qu.slice(1)); setQ(qu[0] ? buildReviewQ(qu[0], pool) : null); setPicked(null);
+    setQueue(qu.slice(1)); setQ(qu[0] ? buildReviewQ(qu[0], pool, Math.random, lang) : null); setPicked(null);
     setLeft(REVIEW_SECONDS); setTally({ right: 0, wrong: 0 }); tallyRef.current = { right: 0, wrong: 0 }; setPhase(qu.length ? 'run' : 'end');
   };
   const end = () => { setPhase('end'); setStats(finishReviewDay(readReviewStats(), tallyRef.current.right)); sp.stop(); };
@@ -60,7 +59,7 @@ export const Review: React.FC<{ level: LevelPick; onBack: () => void }> = ({ lev
   };
   const next = () => {
     if (!queue.length) { end(); return; }
-    const [c, ...rest] = queue; setQueue(rest); setQ(buildReviewQ(c, pool)); setPicked(null);
+    const [c, ...rest] = queue; setQueue(rest); setQ(buildReviewQ(c, pool, Math.random, lang)); setPicked(null);
   };
 
   if (phase === 'start' || phase === 'end') {

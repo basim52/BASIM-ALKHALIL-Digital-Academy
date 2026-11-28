@@ -1,5 +1,6 @@
 import { BidiText } from './BidiText';
 import { getExplainLang, L, useExplainLang } from '../lib/explainLang';
+import { LANG_EVT, readLang, type MajlisLang } from '../lib/majlisLang';
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { X, Volume2, Square, Mic, Printer, CheckCircle2 } from 'lucide-react';
 import type { SaraTrack, SaraTrackLesson, SaraChoiceQuestion } from '../data/saraTracks/foundations';
@@ -855,16 +856,28 @@ const GrammarCheck: React.FC = () => {
 
 /** One-page Sara tool (same look as the track player). */
 export const SaraTools: React.FC<Props> = ({ tool, onClose, uid, unlockAll, onPlacementDone, onOpenTrack, classTools, classPersona, classToolsOpen }) => {
-  const [lang] = useExplainLang();
+  const [appLang] = useExplainLang();
+  const [majlisLang, setMajlisLang] = useState<MajlisLang>(readLang);
+  useEffect(() => {
+    if (tool !== 'majlis') return;
+    const f = () => setMajlisLang(readLang());
+    f();
+    window.addEventListener(LANG_EVT, f);
+    window.addEventListener('storage', f);
+    return () => { window.removeEventListener(LANG_EVT, f); window.removeEventListener('storage', f); };
+  }, [tool]);
   if (!tool) return null;
+  // Inside مجلس سارة the chrome follows the school's own language, not the rest of the app.
+  const lang = tool === 'majlis' ? (majlisLang === 'en' ? 'en' : 'ar') : appLang;
+  const T = (ar: string, en: string) => (lang === 'en' ? en : ar);
   const p = { uid, unlockAll };
   return (
     <div className="fixed inset-0 z-[210] bg-slate-950/60 flex items-stretch justify-center" dir={lang === "en" ? "ltr" : "rtl"}>
       <div data-testid="sara-track-page" className={`relative w-full ${tool === 'board' || tool === 'hayat' || tool === 'majlis' ? 'max-w-6xl' : 'max-w-xl'} h-[100dvh] bg-[#fdfaf3] flex flex-col overflow-hidden`}>
         <div className="shrink-0 flex items-center gap-2 px-3 py-2 bg-[#002147] text-white">
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] text-amber-300 font-bold truncate">{tool === 'hayat' ? L("أسئلة من كل الفصول", "Questions from every class") : tool === 'majlis' ? L("إنجليزي الحياة مع سارة", "Everyday English with Sara") : L("أدوات سارة", "Sara's tools")}</p>
-            <p data-testid="sara-tool-title" className="text-sm font-black truncate">{L(TITLES[tool], TITLES_EN[tool])}</p>
+            <p className="text-[10px] text-amber-300 font-bold truncate">{tool === 'hayat' ? L("أسئلة من كل الفصول", "Questions from every class") : tool === 'majlis' ? T("إنجليزي الحياة مع سارة", "Everyday English with Sara") : L("أدوات سارة", "Sara's tools")}</p>
+            <p data-testid="sara-tool-title" className="text-sm font-black truncate">{tool === 'majlis' ? T(TITLES[tool], TITLES_EN[tool]) : L(TITLES[tool], TITLES_EN[tool])}</p>
           </div>
           <button onClick={() => { saraStopNarrator(); onClose(); }} className="p-1.5 rounded-lg hover:bg-white/10" aria-label="close"><X size={18} /></button>
         </div>
@@ -877,7 +890,7 @@ export const SaraTools: React.FC<Props> = ({ tool, onClose, uid, unlockAll, onPl
         {tool === 'voicecoach' && <VoiceCoach {...p} />}
         {tool === 'grammar' && <GrammarCheck />}
         {tool === 'hayat' && <Suspense fallback={<div className="flex-1 flex items-center justify-center text-[13px] font-bold text-slate-500">{L("حياة تجهّز أسئلتك…", "Hayat is getting your questions ready…")}</div>}><HayatSchool /></Suspense>}
-        {tool === 'majlis' && <Suspense fallback={<div className="flex-1 flex items-center justify-center text-[13px] font-bold text-slate-500">{L("سارة تجهّز المجلس…", "Sara is getting the majlis ready…")}</div>}><SaraMajlis /></Suspense>}
+        {tool === 'majlis' && <Suspense fallback={<div className="flex-1 flex items-center justify-center text-[13px] font-bold text-slate-500">{T("سارة تجهّز المجلس…", "Sara is getting the majlis ready…")}</div>}><SaraMajlis /></Suspense>}
         {tool === 'board' && <SaraBoardTutor uid={uid} unlockAll={unlockAll} tools={classTools} initialPersona={classPersona} initialToolsOpen={classToolsOpen} />}
       </div>
     </div>

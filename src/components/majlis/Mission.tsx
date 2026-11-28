@@ -1,18 +1,17 @@
 import React, { useState } from 'react';
 import { Check, X as XIcon, Send } from 'lucide-react';
-import { useT } from '../../lib/explainLang';
 import { useLandscapeSplit } from '../../lib/useLandscapeSplit';
 import { MISSIONS, coveredPoints, missionForDate, weekKey, wordCount } from '../../data/majlis/missions';
 import type { MajlisLevel } from '../../data/majlis/roleplays';
 import { addMistake, chunkText, dayNumber, readDeck, readMissions, saraGrammarCheck, saveDeck, saveMission, type GrammarResult, type LevelPick, type MissionEntry } from '../../lib/majlis';
-import { SectionHeader, LevelChips, HearBtn, DictateBtn, useSay } from './ui';
+import { SectionHeader, LevelChips, HearBtn, DictateBtn, useSay, useT, useMajlisLang } from './ui';
 
 /**
  * 🗓️ مهمة الأسبوع — one mini-project per week (voice or text). Sara's feedback: the mission's checklist, the length goal,
  * and real corrections from the existing /api/sara/grammar-check (long answers are checked in up to 3 parts).
  */
 export const Mission: React.FC<{ level: LevelPick; setLevel: (l: LevelPick) => void; onBack: () => void; now?: Date }> = ({ level, setLevel, onBack, now }) => {
-  const tr = useT(); const split = useLandscapeSplit(); const sp = useSay();
+  const tr = useT(); const { en } = useMajlisLang(); const split = useLandscapeSplit(); const sp = useSay();
   const date = now || new Date();
   const week = weekKey(date);
   const [records, setRecords] = useState(readMissions);
@@ -33,7 +32,7 @@ export const Mission: React.FC<{ level: LevelPick; setLevel: (l: LevelPick) => v
     if (words < 3 || busy) return;
     setBusy(true); setAiFailed(false);
     const parts = chunkText(text);
-    const res = (await Promise.all(parts.map(p => saraGrammarCheck(p, lv)))).filter(Boolean) as GrammarResult[];
+    const res = (await Promise.all(parts.map(p => saraGrammarCheck(p, lv, en ? 'en' : 'ar')))).filter(Boolean) as GrammarResult[];
     setAiFailed(res.length < parts.length);
     setChecks(res);
     const mistakes = res.flatMap(r => r.mistakes).slice(0, 8);
@@ -51,7 +50,7 @@ export const Mission: React.FC<{ level: LevelPick; setLevel: (l: LevelPick) => v
           <HearBtn text={m.promptEn} sp={sp} small />
         </div>
         <p dir="ltr" className="text-[15px] font-bold text-start" data-testid="majlis-mission-prompt">{m.promptEn}</p>
-        <p className="text-[12px] font-bold text-white/75">{m.promptAr}</p>
+        {!en && <p className="text-[12px] font-bold text-white/75">{m.promptAr}</p>}
       </div>
       <div className="flex items-center gap-2 flex-wrap">
         <span className="text-[12px] font-black text-slate-600">{tr('مستوى المهمة:', 'Mission level:')}</span>
@@ -64,7 +63,7 @@ export const Mission: React.FC<{ level: LevelPick; setLevel: (l: LevelPick) => v
       </div>
       <div className="rounded-2xl bg-white border border-slate-200 p-3">
         <p className="text-[13px] font-black text-[#002147] mb-1.5">💡 {tr('جمل تساعدك', 'Helpful phrases')}</p>
-        <div className="flex flex-wrap gap-1.5">{m.phrases.map(p => <button key={p.en} type="button" onClick={() => setText(t => (t ? `${t.trim()} ` : '') + p.en.replace(/…/g, '').trim() + ' ')} className="rounded-xl bg-amber-50 border border-amber-200 px-2.5 py-1 text-start"><span dir="ltr" className="block text-[12.5px] font-black text-[#002147]">{p.en}</span><span className="block text-[10.5px] font-bold text-slate-500">{p.ar}</span></button>)}</div>
+        <div className="flex flex-wrap gap-1.5">{m.phrases.map(p => <button key={p.en} type="button" onClick={() => setText(t => (t ? `${t.trim()} ` : '') + p.en.replace(/…/g, '').trim() + ' ')} className="rounded-xl bg-amber-50 border border-amber-200 px-2.5 py-1 text-start"><span dir="ltr" className="block text-[12.5px] font-black text-[#002147]">{p.en}</span>{!en && <span className="block text-[10.5px] font-bold text-slate-500">{p.ar}</span>}</button>)}</div>
       </div>
     </div>
   );
@@ -89,7 +88,7 @@ export const Mission: React.FC<{ level: LevelPick; setLevel: (l: LevelPick) => v
       {m.points.map((p, i) => !covered[i] && <p key={i} className="text-[12px] font-bold text-amber-700 flex items-center gap-1"><XIcon size={13} /> {tr(`ناقص: ${p.ar}`, `Missing: ${p.en}`)}</p>)}
       {aiFailed && <p className="text-[12px] font-bold text-rose-600">{tr('تصحيح سارة ما وصل كامل الحين (تأكد إنك مسجّل دخول). نقاط المهمة فوق محسوبة.', 'Sara’s corrections didn’t fully arrive (make sure you are signed in). The checklist above still counts.')}</p>}
       {checks.flatMap(c => c.mistakes).length === 0 && checks.length > 0 && <p className="text-[13px] font-black text-emerald-700">✅ {tr('ما لقت سارة أغلاط قواعد. ممتاز!', 'Sara found no grammar mistakes. Excellent!')}</p>}
-      {checks.flatMap(c => c.mistakes).slice(0, 8).map((x, i) => <div key={i} className="text-[12.5px] font-bold text-slate-700"><p dir="ltr" className="text-start"><span className="line-through text-rose-600">{x.wrong}</span> → <span className="text-emerald-700 font-black">{x.right}</span></p>{x.reasonAr && <p className="text-[11.5px] text-slate-500">{x.reasonAr}</p>}</div>)}
+      {checks.flatMap(c => c.mistakes).slice(0, 8).map((x, i) => <div key={i} className="text-[12.5px] font-bold text-slate-700"><p dir="ltr" className="text-start"><span className="line-through text-rose-600">{x.wrong}</span> → <span className="text-emerald-700 font-black">{x.right}</span></p>{x.reasonAr && <p dir={en ? 'ltr' : 'rtl'} className={`text-[11.5px] text-slate-500 ${en ? 'text-start' : ''}`}>{x.reasonAr}</p>}</div>)}
       {checks.some(c => !c.isCorrect) && <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-2"><p className="text-[11px] font-black text-emerald-800">{tr('نصّك بعد التصحيح:', 'Your text, corrected:')}</p><p dir="ltr" className="text-[13px] font-bold text-[#002147] text-start">{checks.map(c => c.corrected).join(' ')}</p></div>}
       <button type="button" onClick={() => setShowModel(s => !s)} data-testid="majlis-mission-model-btn" className="self-start text-[12px] font-black text-[#002147] underline">{showModel ? tr('خبّ إجابة سارة', 'Hide Sara’s answer') : tr('شوف إجابة سارة النموذجية', 'See Sara’s model answer')}</button>
       {showModel && <div className="rounded-xl bg-amber-50 border border-amber-200 p-2 flex gap-2 items-start"><p dir="ltr" className="flex-1 text-[13px] font-bold text-[#002147] text-start" data-testid="majlis-mission-model">{m.model}</p><HearBtn text={m.model} sp={sp} small /></div>}

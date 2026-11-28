@@ -1,13 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { useT } from '../lib/explainLang';
 import { useLandscapeSplit } from '../lib/useLandscapeSplit';
 import { saraStopNarrator } from './SaraTrackPlayer';
 import { ROLEPLAYS } from '../data/majlis/roleplays';
 import { STORIES } from '../data/majlis/stories';
 import { PRON_ITEMS } from '../data/majlis/pronunciation';
 import { MISSIONS, missionForDate, weekKey } from '../data/majlis/missions';
-import { dayNumber, dueCards, readDeck, readLevel, readMissions, readNotebook, readReviewStats, readStories, saveLevel, storyOfDay, type LevelPick } from '../lib/majlis';
-import { LevelChips } from './majlis/ui';
+import { dayNumber, dueCards, readDeck, readLang, readLevel, readMissions, readNotebook, readReviewStats, readStories, saveLang, saveLevel, storyOfDay, type LevelPick } from '../lib/majlis';
+import { LevelChips, LangChips, MajlisLangProvider, useT } from './majlis/ui';
 import { RolePlays } from './majlis/RolePlays';
 import { Stories } from './majlis/Stories';
 import { Review } from './majlis/Review';
@@ -23,7 +22,7 @@ import { Mission } from './majlis/Mission';
 export type MajlisSection = 'home' | 'roleplay' | 'story' | 'review' | 'pron' | 'notebook' | 'mission';
 export const MAJLIS_NAME = { ar: 'مجلس سارة', en: "Sara's Majlis" };
 
-export const SaraMajlis: React.FC<{ initial?: MajlisSection }> = ({ initial = 'home' }) => {
+const SaraMajlisInner: React.FC<{ initial?: MajlisSection }> = ({ initial = 'home' }) => {
   const tr = useT(); const split = useLandscapeSplit();
   const [section, setSection] = useState<MajlisSection>(initial);
   const [level, setLevelState] = useState<LevelPick>(readLevel);
@@ -64,6 +63,7 @@ export const SaraMajlis: React.FC<{ initial?: MajlisSection }> = ({ initial = 'h
         </div>
       </div>
       <div className="flex flex-col gap-1.5"><p className="text-[12px] font-black text-slate-600">{tr('مستواك', 'Your level')}</p><LevelChips value={level} onChange={setLevel} /></div>
+      <LangChips />
     </div>
   );
   const info = (
@@ -104,4 +104,7 @@ export const SaraMajlis: React.FC<{ initial?: MajlisSection }> = ({ initial = 'h
     </div>
   );
 };
+export const SaraMajlis: React.FC<{ initial?: MajlisSection }> = (props) => (
+  <MajlisLangProvider value={readLang()} onChange={saveLang}><SaraMajlisInner {...props} /></MajlisLangProvider>
+);
 export default SaraMajlis;

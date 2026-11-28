@@ -8,6 +8,8 @@ import { VOCAB_LESSONS } from '../data/saraTracks/vocabulary';
 import LEXICON from '../data/spellingLexicon.json';
 import { STORIES } from '../data/majlis/stories';
 import type { MajlisLevel } from '../data/majlis/roleplays';
+import type { MajlisLang } from './majlisLang';
+export { LANG_EVT, readLang, saveLang, isEnOnly, type MajlisLang } from './majlisLang';
 
 export const MAJLIS_PREFIX = 'saraMajlis_v1:';
 export type LevelPick = MajlisLevel | 'all';
@@ -23,6 +25,7 @@ export const dayNumber = (d = new Date()) => Math.floor((d.getTime() - d.getTime
 export const readLevel = (): LevelPick => { const v = readJSON<string>('level', 'A1'); return (['A1', 'A2', 'B1', 'all'] as string[]).includes(v) ? v as LevelPick : 'A1'; };
 export const saveLevel = (l: LevelPick) => writeJSON('level', l);
 export const levelMatches = (pick: LevelPick, l: MajlisLevel) => pick === 'all' || pick === l;
+
 
 // ───────────────────────── Smart review deck (Leitner boxes) ─────────────────────────
 export type CardKind = 'word' | 'fix';
@@ -81,17 +84,19 @@ export type ReviewQ =
   | { type: 'listen'; card: DeckCard; options: string[]; correct: number }
   | { type: 'fix'; card: DeckCard; options: string[]; correct: number };
 const shuffle = <T,>(a: T[], rnd: () => number) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
-/** One question per card: meaning (en→ar), English (ar→en), listen (hear → pick spelling) or fix (pick the correct form). */
-export function buildReviewQ(card: DeckCard, pool: { en: string; ar: string }[], rnd: () => number = Math.random): ReviewQ {
+/** One question per card: meaning (en→ar), English (ar→en), listen (hear → pick spelling) or fix (pick the correct form).
+ *  English-only mode never shows Arabic options: meaning and Arabic-prompt cards become listen (hear the word, pick the spelling). */
+export function buildReviewQ(card: DeckCard, pool: { en: string; ar: string }[], rnd: () => number = Math.random, lang: MajlisLang = 'all'): ReviewQ {
   if (card.kind === 'fix') {
     const opts = shuffle([card.front, card.back].filter((v, i, a) => v && a.indexOf(v) === i), rnd);
     return { type: 'fix', card, options: opts, correct: opts.indexOf(card.front) };
   }
   const others = shuffle(pool.filter(p => p.en.toLowerCase() !== card.front.toLowerCase()), rnd);
-  if (!card.back) {
-    const opts = shuffle([card.front, ...others.map(o => o.en).filter((v, i, a) => a.indexOf(v) === i).slice(0, 2)], rnd);
+  const listen = (): ReviewQ => {
+    const opts = shuffle([card.front, ...others.map(o => o.en).filter((v, i, a) => a.indexOf(v) === i).slice(0, 3)], rnd);
     return { type: 'listen', card, options: opts, correct: opts.indexOf(card.front) };
-  }
+  };
+  if (!card.back || lang === 'en') return listen();
   if (card.box >= 3 && rnd() < 0.5) {
     const opts = shuffle([card.front, ...others.map(o => o.en).filter((v, i, a) => a.indexOf(v) === i && v !== card.front).slice(0, 3)], rnd);
     return { type: 'english', card, prompt: card.back, options: opts, correct: opts.indexOf(card.front) };

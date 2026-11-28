@@ -1,11 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Send, RotateCcw } from 'lucide-react';
-import { useT } from '../../lib/explainLang';
 import { useLandscapeSplit } from '../../lib/useLandscapeSplit';
 import { playCloudAudioAs, cancelAllSpeech } from '../../lib/audio';
 import { ROLEPLAYS, rolePlayScenario, type RolePlay, type MajlisLevel } from '../../data/majlis/roleplays';
 import { addMistake, readDeck, saveDeck, saraGrammarCheck, levelMatches, type GrammarResult, type LevelPick } from '../../lib/majlis';
-import { SectionHeader, LevelChips, HearBtn, DictateBtn, useSay } from './ui';
+import { SectionHeader, LevelChips, HearBtn, DictateBtn, useSay, useT, useMajlisLang } from './ui';
 
 /**
  * 🎭 مواقف من الحياة — Sara plays the other person in a real place. Replies stream from the existing conversation route
@@ -18,7 +17,7 @@ export const SCENE_TURNS = 6;
 type Line = { role: 'sara' | 'me'; text: string; check?: GrammarResult | null | 'pending'; tid?: number };
 
 const Scene: React.FC<{ rp: RolePlay; level: MajlisLevel; onBack: () => void }> = ({ rp, level, onBack }) => {
-  const tr = useT(); const split = useLandscapeSplit(); const sp = useSay();
+  const tr = useT(); const { en } = useMajlisLang(); const split = useLandscapeSplit(); const sp = useSay();
   const lv = rp.levels[level];
   const [lines, setLines] = useState<Line[]>([{ role: 'sara', text: lv.opening }]);
   const [text, setText] = useState('');
@@ -50,7 +49,7 @@ const Scene: React.FC<{ rp: RolePlay; level: MajlisLevel; onBack: () => void }> 
     const myIdx = lines.length;
     setLines(ls => [...ls, { role: 'me', text: m, check: 'pending' }]);
     // kind correction (runs alongside Sara's reply)
-    void saraGrammarCheck(m, level).then(res => {
+    void saraGrammarCheck(m, level, en ? 'en' : 'ar').then(res => {
       setLines(ls => ls.map((l, i) => i === myIdx ? { ...l, check: res } : l));
       if (res && !res.isCorrect && res.mistakes.length) {
         let deck = readDeck();
@@ -102,7 +101,7 @@ const Scene: React.FC<{ rp: RolePlay; level: MajlisLevel; onBack: () => void }> 
             <div key={p.en} className="flex items-center gap-1.5">
               <button type="button" data-testid="majlis-phrase" onClick={() => setText(p.en)} className="flex-1 min-w-0 text-start rounded-xl bg-amber-50 border border-amber-200 px-2.5 py-1.5">
                 <span dir="ltr" className="block text-[13px] font-black text-[#002147] text-start">{p.en}</span>
-                <span className="block text-[11px] font-bold text-slate-500">{p.ar}</span>
+                {!en && <span className="block text-[11px] font-bold text-slate-500">{p.ar}</span>}
               </button>
               <HearBtn text={p.en} sp={sp} small />
             </div>
@@ -128,7 +127,7 @@ const Scene: React.FC<{ rp: RolePlay; level: MajlisLevel; onBack: () => void }> 
               : <div data-testid="majlis-rp-fix" className="rounded-xl bg-white/95 text-[#001a38] px-2.5 py-1.5 text-[12px] font-bold max-w-full flex flex-col gap-0.5">
                   <p dir="auto" className="text-[11px] font-black text-[#BE185D]">✏️ {tr('سارة تقترح:', 'Sara suggests:')}</p>
                   <p className="font-black text-emerald-700">{l.check.corrected}</p>
-                  {l.check.mistakes.slice(0, 2).map((x, k) => <div key={k} className="text-[11px] text-slate-600"><p><span className="line-through text-rose-600">{x.wrong}</span> → <span className="text-emerald-700 font-black">{x.right}</span></p>{x.reasonAr && <p dir="auto">{x.reasonAr}</p>}</div>)}
+                  {l.check.mistakes.slice(0, 2).map((x, k) => <div key={k} className="text-[11px] text-slate-600"><p dir="ltr"><span className="line-through text-rose-600">{x.wrong}</span> → <span className="text-emerald-700 font-black">{x.right}</span></p>{x.reasonAr && <p dir={en ? 'ltr' : 'auto'} className={en ? 'text-start' : ''}>{x.reasonAr}</p>}</div>)}
                 </div>)}
           </div>
         ))}
@@ -169,7 +168,7 @@ const Scene: React.FC<{ rp: RolePlay; level: MajlisLevel; onBack: () => void }> 
 };
 
 export const RolePlays: React.FC<{ level: LevelPick; setLevel: (l: LevelPick) => void; onBack: () => void }> = ({ level, setLevel, onBack }) => {
-  const tr = useT();
+  const tr = useT(); const { en } = useMajlisLang();
   const [open, setOpen] = useState<{ rp: RolePlay; level: MajlisLevel } | null>(null);
   if (open) return <Scene rp={open.rp} level={open.level} onBack={() => setOpen(null)} />;
   const levels: MajlisLevel[] = level === 'all' ? ['A1', 'A2', 'B1'] : [level];
@@ -183,7 +182,7 @@ export const RolePlays: React.FC<{ level: LevelPick; setLevel: (l: LevelPick) =>
             <button key={`${rp.id}-${l}`} type="button" data-testid={`majlis-rp-${rp.id}-${l}`} onClick={() => setOpen({ rp, level: l })}
               className="text-start rounded-2xl bg-white border border-slate-200 hover:border-[#C49E3A] p-3 shadow-sm active:scale-[0.98] transition flex flex-col gap-1">
               <span className="flex items-center justify-between"><span className="text-[30px] leading-none">{rp.emoji}</span><span className="text-[10px] font-black rounded-full bg-[#002147] text-[#E8C766] px-2 py-0.5">{l}</span></span>
-              <span className="text-[14px] font-black text-[#002147]">{tr(rp.titleAr, rp.titleEn)}</span>
+              <span className="text-[14px] font-black text-[#002147]">{en ? rp.titleEn : tr(rp.titleAr, rp.titleEn)}</span>
               <span className="text-[11px] font-bold text-slate-500 line-clamp-2">{tr(rp.levels[l].goalAr, rp.levels[l].goalEn)}</span>
             </button>
           )))}
