@@ -12,13 +12,14 @@ import { normalizeChoice, choiceProblems } from '../../lib/choiceQuestion';
  * مدرسة حياة — questions only, built at runtime from the lessons every class already has (no new curriculum, nothing taught).
  * Read-only over the lesson data: never touches progress, XP, unlocking or certificates. Hayat's own best scores live in localStorage.
  */
-export type HayatClassId = 'sara' | 'grammar' | 'business' | 'exams' | 'lama' | 'reem' | 'haya' | 'jana' | 'lina' | 'abboud';
+export type HayatClassId = 'sara' | 'grammar' | 'business' | 'exams' | 'roselina' | 'lama' | 'reem' | 'haya' | 'jana' | 'lina' | 'abboud';
 export type HayatClass = { id: HayatClassId; nameAr: string; nameEn: string; img: string };
 export const HAYAT_CLASSES: HayatClass[] = [
   { id: 'sara', nameAr: 'سارة', nameEn: 'Sara', img: '/tutors/sara.webp' },
   { id: 'grammar', nameAr: 'نورة', nameEn: 'Noura', img: '/tutors/grammar.webp' },
   { id: 'business', nameAr: 'محمد', nameEn: 'Mohammed', img: '/tutors/business.webp' },
   { id: 'exams', nameAr: 'علي', nameEn: 'Ali', img: '/tutors/exams.webp' },
+  { id: 'roselina', nameAr: 'روزلينا', nameEn: 'Roselina', img: '/tutors/roselina.webp' },
   { id: 'lama', nameAr: 'لمى', nameEn: 'Lama', img: '/tutors/lama.webp' },
   { id: 'reem', nameAr: 'ريم', nameEn: 'Reem', img: '/tutors/reem.webp' },
   { id: 'haya', nameAr: 'هيا', nameEn: 'Haya', img: '/tutors/haya.webp' },

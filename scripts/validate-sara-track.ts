@@ -38,7 +38,8 @@ TRACK.lessons.forEach((l, i) => {
     narrated.forEach(t => { if (/[↗↘→_=\/ˈˌ]|\b[a-z]*-?[A-Z]{2,}-[a-z]/.test(t)) err(`${l.id}: pronunciation symbols in narrated text: ${t.slice(0, 40)}`); });
   }
   checkQ(l.id, 'check', c.check);
-  if (c.exercises.length < 3 || c.exercises.length > 4) err(`${l.id}: exercises ${c.exercises.length}`);
+  // روزلينا's end-of-level tests (exam) have 1 check + 11 questions; every other lesson keeps 3–4 exercises.
+  if ((l as { exam?: boolean }).exam ? c.exercises.length !== 11 : (c.exercises.length < 3 || c.exercises.length > 4)) err(`${l.id}: exercises ${c.exercises.length}`);
   c.exercises.forEach((e, k) => checkQ(l.id, `ex${k + 1}`, e));
   counts.push(`${l.order}:${c.exercises.length}`);
 });

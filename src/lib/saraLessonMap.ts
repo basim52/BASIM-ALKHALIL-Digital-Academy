@@ -183,5 +183,6 @@ export const TEACHER_MAP_STYLE: Record<string, { kind: MapKind; colorOffset: num
   haya: { kind: 'grammar', colorOffset: 2 },           // هيا
   jana: { kind: 'grammar', colorOffset: 4 },           // جنى
   lina: { kind: 'daily', colorOffset: 3 },             // لينا
+  roselina: { kind: 'reading', colorOffset: 6 },       // روزلينا
 };
 export const teacherMapStyle = (personaId: string) => TEACHER_MAP_STYLE[personaId] || { kind: 'grammar' as MapKind, colorOffset: 0 };
