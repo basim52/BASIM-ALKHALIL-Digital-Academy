@@ -593,7 +593,8 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
   }, [loading]);
 
   // Plan 1: Voice & Speech Intelligence States (Phonetics, Hesitation, Role-Play)
-  const [saraTool, setSaraTool] = useState<SaraToolId | null>(null);
+  // 🏡 «مجلس سارة» has its own link: …#sara-majlis opens it directly.
+  const [saraTool, setSaraTool] = useState<SaraToolId | null>(() => (typeof window !== 'undefined' && window.location.hash === '#sara-majlis' ? 'majlis' : null));
   const BOARD_TEACHERS: [string, string, string][] = [['sara', 'سارة', 'Sara'], ['grammar', 'نورة', 'Noura'], ['business', 'محمد', 'Mohammed'], ['exams', 'علي', 'Ali'], ['lama', 'لمى', 'Lama'], ['reem', 'ريم', 'Reem'], ['haya', 'هيا', 'Haya'], ['jana', 'جنى', 'Jana'], ['lina', 'لينا', 'Lina']];
   /** 🧑‍🏫 فصل المعلمين — the first thing on Sara's page: a full-width navy & gold hero with all 8 teacher portraits. */
   const renderTeachersBanner = () => (
@@ -640,6 +641,19 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
               <span className="text-[20px] sm:text-[26px] font-black text-[#E8C766] leading-tight">🌿 {isRtl ? 'مدرسة حياة' : "Hayat's School"}</span>
               <span className="text-[12px] sm:text-[14px] font-bold text-white/85">{isRtl ? 'ما فيها شرح، أسئلة بس! من كل الفصول، بالصور والصوت والتحدي' : 'No lessons, only questions! From every class, with pictures, sound and a challenge'}</span>
               <span className="mt-1.5 inline-flex w-fit items-center gap-1.5 rounded-2xl bg-[#C49E3A] group-hover:bg-[#d4ae4a] text-[#002147] font-black text-[13px] px-4 py-2 shadow-md">{isRtl ? 'ابدأ الأسئلة' : 'Start the questions'}{isRtl ? <ArrowLeft size={15} /> : <ArrowRight size={15} />}</span>
+            </span>
+          </button>
+  );
+  /** 🏡 مجلس سارة — Sara's own school for everyday-life English (opens its own page; local-only, no progress/XP). */
+  const renderMajlisBanner = () => (
+          <button type="button" dir="ltr" onClick={() => setSaraTool('majlis')} data-testid="majlis-banner" aria-label={isRtl ? 'مجلس سارة' : "Sara's Majlis"}
+            className="group relative w-full overflow-hidden rounded-3xl border border-[#C49E3A]/70 bg-gradient-to-r from-[#001a38] to-[#0a2d5c] text-start shadow-lg hover:shadow-xl hover:border-[#C49E3A] transition-all active:scale-[0.995] cursor-pointer flex flex-col sm:flex-row-reverse">
+            {/* Sara sits on the picture's right, so the picture sits right and the words beside it (stacked on phones) */}
+            <img src="/majlis/banner.webp" alt="" width={1024} height={576} loading="lazy" decoding="async" className="w-full sm:w-[52%] h-[130px] sm:h-[170px] object-cover" style={{ objectPosition: '80% 30%' }} />
+            <span className="flex flex-1 flex-col justify-center gap-1 px-4 py-3 sm:p-6" dir={isRtl ? 'rtl' : 'ltr'}>
+              <span className="text-[20px] sm:text-[26px] font-black text-[#E8C766] leading-tight">🏡 {isRtl ? 'مجلس سارة' : "Sara's Majlis"}</span>
+              <span className="text-[12px] sm:text-[14px] font-bold text-white/85">{isRtl ? 'إنجليزي الحياة: مواقف، قصة اليوم، نطق، مراجعة، دفتر كلمات ومهمة الأسبوع' : 'Everyday English: role-plays, a daily story, pronunciation, review, a word notebook and a weekly mission'}</span>
+              <span className="mt-1.5 inline-flex w-fit items-center gap-1.5 rounded-2xl bg-[#C49E3A] group-hover:bg-[#d4ae4a] text-[#002147] font-black text-[13px] px-4 py-2 shadow-md">{isRtl ? 'ادخل المجلس' : 'Enter the majlis'}{isRtl ? <ArrowLeft size={15} /> : <ArrowRight size={15} />}</span>
             </span>
           </button>
   );
@@ -3471,6 +3485,7 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
       <main className="flex-1 max-w-4xl w-full mx-auto px-3 py-4 sm:px-5 sm:py-6 flex flex-col gap-5 overflow-hidden">
         <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderTeachersBanner()}</div>
         <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderHayatBanner()}</div>
+        <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderMajlisBanner()}</div>
 
         
         {/* 🧭 TOP: the single «ابدأ درس اليوم» card from the saved path + this week's table (only when a path plan exists). */}
@@ -7322,7 +7337,7 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
         )}
       </AnimatePresence>
 
-      <SaraTools tool={saraTool} onClose={() => { cancelAllSpeech(); if (saraTool === 'board') classReturnRef.current = false; setSaraTool(null); setSaraClassPersona(undefined); setSaraClassToolsOpen(false); }} uid={profile.uid} classTools={saraClassTools} classPersona={saraClassPersona} classToolsOpen={saraClassToolsOpen}
+      <SaraTools tool={saraTool} onClose={() => { cancelAllSpeech(); if (saraTool === 'majlis' && window.location.hash === '#sara-majlis') { try { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search); } catch { /* ignore */ } } if (saraTool === 'board') classReturnRef.current = false; setSaraTool(null); setSaraClassPersona(undefined); setSaraClassToolsOpen(false); }} uid={profile.uid} classTools={saraClassTools} classPersona={saraClassPersona} classToolsOpen={saraClassToolsOpen}
         onOpenTrack={id => { const m: Record<string, string> = { foundations: 'grammar', advanced_v2: 'grammar', conversation_v2: 'conversation', reading_v2: 'reading', writing_v2: 'writing', listening: 'listening', pronunciation: 'pronunciation', vocabulary: 'vocabulary', daily: 'daily' };
           if (id === 'exam-prep') setIsExamOpen(true); else handleOpenCurriculum(m[id] || 'all'); }}
         unlockAll={MASTER_ADMINS.includes(String((profile as any).email || auth.currentUser?.email || '').trim().toLowerCase()) || (profile as any).role === UserRole.PARENT || (profile as any).role === UserRole.ADMIN} />
