@@ -1,13 +1,50 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowLeft, Volume2, Square, Mic } from 'lucide-react';
-import { useT, useExplainLang } from '../../lib/explainLang';
 import { saraNarrate, saraStopNarrator, saraUnlockNarrator } from '../SaraTrackPlayer';
 import { makeParentGate } from '../LinaSayIt';
-import { micConsented, saveMicConsent, type LevelPick } from '../../lib/majlis';
+import { micConsented, saveMicConsent, readLang, saveLang, type LevelPick, type MajlisLang } from '../../lib/majlis';
 
 export const NAVY = '#002147';
 export const GOLD = '#C49E3A';
 export const ROSE = '#BE185D';
+
+/**
+ * School language (independent of the rest of the app). 'all' = Arabic UI + English content;
+ * 'en' = English only (labels, instructions, feedback, and Arabic translations hidden).
+ */
+const LangCtx = React.createContext<{ lang: MajlisLang; en: boolean; setLang: (l: MajlisLang) => void; tr: (ar: string, en: string) => string }>({
+  lang: 'all', en: false, setLang: () => {}, tr: (ar) => ar,
+});
+export const MajlisLangProvider: React.FC<{ children: React.ReactNode; value?: MajlisLang; onChange?: (l: MajlisLang) => void }> = ({ children, value, onChange }) => {
+  const [lang, setLangState] = useState<MajlisLang>(value ?? readLang);
+  const setLang = useCallback((l: MajlisLang) => { setLangState(l); saveLang(l); onChange?.(l); }, [onChange]);
+  const en = lang === 'en';
+  const tr = useCallback((ar: string, enTxt: string) => (en ? enTxt : ar), [en]);
+  const v = React.useMemo(() => ({ lang, en, setLang, tr }), [lang, en, setLang, tr]);
+  return <LangCtx.Provider value={v}><div className="flex-1 min-h-0 flex flex-col" dir={en ? 'ltr' : 'rtl'} data-majlis-lang={lang}>{children}</div></LangCtx.Provider>;
+};
+export const useMajlisLang = () => React.useContext(LangCtx);
+export const useT = () => useMajlisLang().tr;
+
+export const LangChips: React.FC<{ compact?: boolean }> = ({ compact }) => {
+  const { lang, setLang, tr } = useMajlisLang();
+  const opts: { id: MajlisLang; ic: string; ar: string; en: string }[] = [
+    { id: 'all', ic: '🌍', ar: 'عربي + إنجليزي', en: 'Arabic + English' },
+    { id: 'en', ic: '🇬🇧', ar: 'English', en: 'English only' },
+  ];
+  return (
+    <div className="flex flex-col gap-1" data-testid="majlis-langs">
+      {!compact && <p className="text-[12px] font-black text-slate-600">{tr('لغة المدرسة', 'School language')}</p>}
+      <div role="radiogroup" aria-label={tr('لغة المدرسة', 'School language')} className="flex flex-wrap gap-1.5">
+        {opts.map(o => (
+          <button key={o.id} type="button" role="radio" aria-checked={lang === o.id} data-testid={`majlis-lang-${o.id}`} onClick={() => setLang(o.id)}
+            className={`rounded-full font-black border-2 transition ${compact ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-[12px]'} ${lang === o.id ? 'bg-[#002147] border-[#002147] text-[#E8C766]' : 'bg-white border-slate-200 text-slate-600'}`}>{o.ic} {tr(o.ar, o.en)}</button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 
 /** Sara's cloud voice (Kore) for any English line; one line at a time, with a «now speaking» marker. */
 export function useSay() {
@@ -38,10 +75,10 @@ export const HearBtn: React.FC<{ text: string; sp: ReturnType<typeof useSay>; la
 };
 
 export const SectionHeader: React.FC<{ emoji: string; title: string; sub?: string; onBack: () => void; right?: React.ReactNode }> = ({ emoji, title, sub, onBack, right }) => {
-  const tr = useT(); const [lang] = useExplainLang();
+  const tr = useT(); const { en } = useMajlisLang();
   return (
     <div className="shrink-0 flex items-center gap-2 px-3 py-2 bg-[#0a2d5c] text-white">
-      <button type="button" onClick={onBack} data-testid="majlis-back" aria-label={tr('رجوع', 'Back')} className="p-2 rounded-xl bg-white/10 hover:bg-white/20">{lang === 'en' ? <ArrowLeft size={18} /> : <ArrowRight size={18} />}</button>
+      <button type="button" onClick={onBack} data-testid="majlis-back" aria-label={tr('رجوع', 'Back')} className="p-2 rounded-xl bg-white/10 hover:bg-white/20">{en ? <ArrowLeft size={18} /> : <ArrowRight size={18} />}</button>
       <span className="text-[22px] leading-none">{emoji}</span>
       <div className="min-w-0 flex-1"><p className="text-[15px] font-black text-[#E8C766] truncate">{title}</p>{sub && <p className="text-[11px] font-bold text-white/75 truncate">{sub}</p>}</div>
       {right}

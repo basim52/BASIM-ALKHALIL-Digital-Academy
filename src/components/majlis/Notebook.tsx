@@ -1,10 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { Trash2, Plus, RotateCcw } from 'lucide-react';
-import { useT } from '../../lib/explainLang';
 import { useLandscapeSplit } from '../../lib/useLandscapeSplit';
 import { VOCAB_LESSONS } from '../../data/saraTracks/vocabulary';
 import { addMistake, addNote, cardId, gradeCard, inNotebook, lookupWord, readDeck, readNotebook, removeNote, saveDeck, saveNotebook, type LevelPick, type NoteWord } from '../../lib/majlis';
-import { SectionHeader, HearBtn, useSay } from './ui';
+import { SectionHeader, HearBtn, useSay, useT, useMajlisLang } from './ui';
 
 /**
  * 📒 دفتر كلماتي — the student's own words (from stories, role-plays, Sara's vocabulary list or typed in), each with
@@ -14,7 +13,7 @@ const LV: Record<string, string[]> = { all: ['a', 'b', 'c', 'd'], A1: ['a'], A2:
 const EMOJIS = ['📝', '🏠', '🍎', '🐱', '⚽', '🚗', '📚', '❤️', '☀️', '👕', '✈️', '🎨'];
 
 const Flashcards: React.FC<{ words: NoteWord[]; sp: ReturnType<typeof useSay> }> = ({ words, sp }) => {
-  const tr = useT();
+  const tr = useT(); const { en } = useMajlisLang();
   const [order, setOrder] = useState(() => [...words].sort(() => Math.random() - 0.5));
   const [i, setI] = useState(0); const [flip, setFlip] = useState(false); const [tally, setTally] = useState({ know: 0, again: 0 });
   if (!order.length) return <p className="text-[13px] font-bold text-slate-500 p-3">{tr('احفظ كلمات أول عشان تراجعها بالبطاقات', 'Save some words first to use flashcards')}</p>;
@@ -38,7 +37,9 @@ const Flashcards: React.FC<{ words: NoteWord[]; sp: ReturnType<typeof useSay> }>
       <button type="button" onClick={() => setFlip(f => !f)} data-testid="majlis-fc-card" data-flipped={flip}
         className={`flex-1 min-h-[180px] rounded-3xl border-2 p-5 flex flex-col items-center justify-center gap-2 shadow-lg transition ${flip ? 'bg-[#002147] border-[#C49E3A] text-white' : 'bg-white border-[#C49E3A]/60 text-[#002147]'}`}>
         <span className="text-[56px] leading-none">{w.emoji}</span>
-        {!flip ? <span dir="ltr" className="text-[30px] font-black">{w.en}</span> : <>
+        {!flip ? <span dir="ltr" className="text-[30px] font-black">{w.en}</span> : en ? <>
+          {w.example ? <span dir="ltr" className="text-[18px] font-bold text-white/90 italic">“{w.example}”</span> : <span dir="ltr" className="text-[22px] font-black text-[#E8C766]">{w.en}</span>}
+        </> : <>
           <span className="text-[26px] font-black text-[#E8C766]">{w.ar}</span>
           {w.example && <span dir="ltr" className="text-[14px] font-bold text-white/85 italic">“{w.example}”</span>}
         </>}
@@ -53,7 +54,7 @@ const Flashcards: React.FC<{ words: NoteWord[]; sp: ReturnType<typeof useSay> }>
 };
 
 export const Notebook: React.FC<{ level: LevelPick; onBack: () => void }> = ({ level, onBack }) => {
-  const tr = useT(); const split = useLandscapeSplit(); const sp = useSay();
+  const tr = useT(); const { en: enOnly } = useMajlisLang(); const split = useLandscapeSplit(); const sp = useSay();
   const [notes, setNotes] = useState<NoteWord[]>(readNotebook);
   const [tab, setTab] = useState<'list' | 'cards' | 'add'>('list');
   const [en, setEn] = useState(''); const [ar, setAr] = useState(''); const [ex, setEx] = useState(''); const [emo, setEmo] = useState('📝');
@@ -70,7 +71,7 @@ export const Notebook: React.FC<{ level: LevelPick; onBack: () => void }> = ({ l
       {notes.map(w => (
         <div key={w.en} className="flex items-center gap-2 rounded-2xl bg-white border border-slate-200 px-2.5 py-2">
           <span className="text-[28px] w-9 text-center">{w.emoji}</span>
-          <div className="min-w-0 flex-1"><p dir="ltr" className="text-[15px] font-black text-[#002147] text-start">{w.en} <span className="text-[12px] text-[#BE185D]" dir="rtl">· {w.ar}</span></p>{w.example && <p dir="ltr" className="text-[12px] font-bold text-slate-500 text-start truncate">{w.example}</p>}</div>
+          <div className="min-w-0 flex-1"><p dir="ltr" className="text-[15px] font-black text-[#002147] text-start">{w.en}{!enOnly && <span className="text-[12px] text-[#BE185D]" dir="rtl"> · {w.ar}</span>}</p>{w.example && <p dir="ltr" className="text-[12px] font-bold text-slate-500 text-start truncate">{w.example}</p>}</div>
           <HearBtn text={w.en} sp={sp} small />
           <button type="button" onClick={() => commit(removeNote(notes, w.en))} aria-label={tr('حذف', 'Delete')} className="w-8 h-8 inline-flex items-center justify-center rounded-xl bg-slate-100 text-slate-500"><Trash2 size={14} /></button>
         </div>
@@ -96,7 +97,7 @@ export const Notebook: React.FC<{ level: LevelPick; onBack: () => void }> = ({ l
           {cur?.words.map(w => { const saved = inNotebook(notes, w.en); return (
             <button key={w.en} type="button" disabled={saved} onClick={() => commit(addNote(notes, { en: w.en, ar: w.ar, example: w.example, emoji: w.emoji, source: 'notebook' }))} data-testid="majlis-nb-vocab"
               className={`text-start rounded-xl border px-2 py-1.5 flex items-center gap-1.5 ${saved ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}`}>
-              <span className="text-[20px]">{w.emoji}</span><span className="min-w-0"><span dir="ltr" className="block text-[13px] font-black text-[#002147] truncate">{w.en}</span><span className="block text-[11px] font-bold text-slate-500 truncate">{saved ? '✓ ' : '+ '}{w.ar}</span></span>
+              <span className="text-[20px]">{w.emoji}</span><span className="min-w-0"><span dir="ltr" className="block text-[13px] font-black text-[#002147] truncate">{w.en}</span><span className="block text-[11px] font-bold text-slate-500 truncate">{saved ? '✓ ' : '+ '}{enOnly ? (saved ? tr('محفوظة', 'Saved') : '') : w.ar}</span></span>
             </button>
           ); })}
         </div>

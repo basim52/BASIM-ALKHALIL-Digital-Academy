@@ -86,7 +86,7 @@ test('stories: leveled, translated line by line, words + questions well-formed',
     for (const q of s.questions) {
       assert.ok(q.correct >= 0 && q.correct < q.options.length); assert.equal(new Set(q.options).size, q.options.length);
       if (q.w !== undefined) assert.ok(q.w >= 0 && q.w < s.words.length);
-      assert.ok(q.whyAr && q.qAr);
+      assert.ok(q.whyAr && q.whyEn && q.qAr);
     }
   }
 });
@@ -140,6 +140,12 @@ test('review questions: one right answer, real distractors, fix cards compare ri
   const f = M.buildReviewQ({ ...w, id: 'fix:x', kind: 'fix', front: 'I went home.', back: 'I goed home.' }, pool);
   assert.equal(f.type, 'fix'); assert.equal(f.options.length, 2); assert.equal(f.options[f.correct], 'I went home.');
   const l = M.buildReviewQ({ ...w, back: '' }, pool); assert.equal(l.type, 'listen'); assert.equal(l.options[l.correct], 'apple');
+  for (let i = 0; i < 20; i++) {
+    const q = M.buildReviewQ({ ...w, box: i % 5 + 1 }, pool, Math.random, 'en');
+    assert.equal(q.type, 'listen', 'English-only review never asks for an Arabic meaning');
+    assert.ok(q.options.every((o: string) => !/[\u0600-\u06FF]/.test(o)), q.options.join('|'));
+    assert.equal(q.options[q.correct], 'apple');
+  }
   const st = M.starterCards('A2', 5, [], 77); assert.equal(st.length, 5); assert.ok(st.every(c => c.source === 'starter' && c.back));
 });
 
@@ -165,10 +171,10 @@ test('helpers: daily story rotates within the level, long text is split for the 
 
 test('storage: everything is under the saraMajlis_v1: prefix', () => {
   localStorage.clear();
-  M.saveLevel('B1'); M.saveDeck([]); M.saveNotebook([]); M.saveStoryResult('a1-cat', 3, 4); M.savePronStars('a1-1', 2); M.saveMission('2026-W48', { missionId: 'home', level: 'A1', text: 'x', day: 1, words: 1, covered: [] }); M.saveMicConsent(true);
+  M.saveLevel('B1'); M.saveLang('en'); M.saveDeck([]); M.saveNotebook([]); M.saveStoryResult('a1-cat', 3, 4); M.savePronStars('a1-1', 2); M.saveMission('2026-W48', { missionId: 'home', level: 'A1', text: 'x', day: 1, words: 1, covered: [] }); M.saveMicConsent(true);
   const keys = Object.keys(localStorage); assert.ok(keys.length >= 6);
   for (const k of keys) assert.ok(k.startsWith('saraMajlis_v1:'), k);
-  assert.equal(M.readLevel(), 'B1'); M.saveMicConsent(false); assert.equal(M.micConsented(), false);
+  assert.equal(M.readLevel(), 'B1'); assert.equal(M.readLang(), 'en'); M.saveMicConsent(false); assert.equal(M.micConsented(), false);
   localStorage.clear();
 });
 
@@ -197,7 +203,7 @@ test('home shows the six features and «الجميع» in the level picker; each
     assert.ok(q('[data-testid="majlis-home"]'), `${id} back home`);
   }
   await click(q('[data-testid="majlis-level-A2"]'));
-  assert.equal(M.readLevel(), 'A2'); assert.equal(qa('[aria-checked="true"]').length, 1);
+  assert.equal(M.readLevel(), 'A2'); assert.equal(qa('[data-testid="majlis-levels"] [aria-checked="true"]').length, 1);
   await act(async () => root.unmount());
 });
 
@@ -260,8 +266,9 @@ test('weekly mission: checklist ticks live, Sara\'s grammar check gives correcti
   localStorage.clear(); M.saveLevel('A1'); calls.length = 0;
   const now = new Date(2026, 10, 26);
   const { Mission } = await import('../src/components/majlis/Mission');
+  const { MajlisLangProvider } = await import('../src/components/majlis/ui');
   const mission = missionForDate(now);
-  const { q, root } = await mount(<Mission level="A1" setLevel={() => {}} onBack={() => {}} now={now} />);
+  const { q, root } = await mount(<MajlisLangProvider><Mission level="A1" setLevel={() => {}} onBack={() => {}} now={now} /></MajlisLangProvider>);
   await type(q('[data-testid="majlis-mission-text"]'), mission.levels.A1.model + ' Yesterday I goed to the park.');
   assert.ok(q('[data-testid="majlis-mission-points"]')?.textContent);
   await click(q('[data-testid="majlis-mission-submit"]'));
@@ -304,4 +311,59 @@ test('mic never starts before the grown-up OK (consent card first)', async () =>
   assert.equal(started, 0);
   await act(async () => root.unmount());
   delete (dom.window as any).webkitSpeechRecognition;
+});
+
+
+test('language choice is saved under saraMajlis_v1:lang and English-only switches the whole school', async () => {
+  localStorage.clear();
+  const { q, root } = await mount(<SaraMajlis />);
+  assert.ok(q('[data-testid="majlis-lang-all"]'), 'bilingual chip');
+  assert.ok(q('[data-testid="majlis-lang-en"]'), 'English chip');
+  assert.ok(q('[data-testid="majlis-title"]')?.textContent?.includes('مجلس سارة'));
+  assert.ok(q('[data-testid="majlis-open-roleplay"]')?.textContent?.includes('مواقف من الحياة'));
+  await click(q('[data-testid="majlis-lang-en"]'));
+  assert.equal(M.readLang(), 'en');
+  const title = q('[data-testid="majlis-title"]')!.textContent || '';
+  const card = q('[data-testid="majlis-open-roleplay"]')!.textContent || '';
+  const hasAr = (t: string) => /[\u0600-\u06FF]/.test(t);
+  assert.ok(title.includes('Sara') && title.includes('Majlis'), 'title: ' + title);
+  assert.ok(!hasAr(title), 'title still has Arabic: ' + title);
+  assert.ok(card.includes('Real-life role-plays'), 'card: ' + card);
+  assert.ok(!hasAr(card), 'feature card still has Arabic: ' + card);
+  assert.ok(q('[data-testid="majlis-level-all"]')?.textContent?.includes('All'));
+  assert.equal(q('[data-testid="majlis-home"]')?.closest('[data-majlis-lang]')?.getAttribute('data-majlis-lang'), 'en');
+  await act(async () => root.unmount());
+});
+
+test('English-only hides story translations and uses the English explanation', async () => {
+  localStorage.clear(); M.saveLang('en'); M.saveLevel('A1');
+  const { q, root } = await mount(<SaraMajlis initial="story" />);
+  await click(q('[data-testid="majlis-story-open-a1-cat"]'));
+  const text = q('[data-testid="majlis-story-text"]')!.textContent || '';
+  assert.ok(text.includes('Lulu is a little cat.'));
+  assert.ok(!text.includes('لولو'), 'Arabic lines hidden');
+  await click(q('[data-testid="majlis-story-tab-quiz"]') || q('[data-testid="majlis-story-to-quiz"]'));
+  const quiz = q('[data-testid="majlis-story-quiz"]')!.textContent || '';
+  assert.ok(quiz.includes('What colour is Lulu?'));
+  assert.ok(!quiz.includes('وش لون'), 'Arabic question hidden');
+  await click(q('[data-testid="majlis-q0-o0"]'));
+  const why = q('[data-testid="majlis-story-quiz"]')!.textContent || '';
+  assert.ok(why.includes('The story says: She is white and grey.') || why.includes('She is white and grey'));
+  assert.ok(!why.includes('القصة تقول'), 'Arabic explanation hidden');
+  await act(async () => root.unmount());
+});
+
+test('English-only asks the grammar route for English reasons, and the role-play scene stays in English', async () => {
+  localStorage.clear(); M.saveLang('en'); calls.length = 0;
+  const { q, root } = await mount(<SaraMajlis initial="roleplay" />);
+  assert.ok(q('[data-testid="majlis-rp-restaurant-A1"]')?.textContent?.includes('At a restaurant'));
+  await click(q('[data-testid="majlis-rp-restaurant-A1"]'));
+  await type(q('[data-testid="majlis-rp-input"]'), 'Yesterday I goed here. I want a burger.');
+  await click(q('[data-testid="majlis-rp-send"]'));
+  await act(async () => { await tick(40); });
+  const g = calls.find(c => c.url === '/api/sara/grammar-check');
+  assert.ok(g); assert.equal(g!.body.lang, 'en');
+  assert.ok(q('[data-testid="majlis-rp-fix"]')?.textContent?.includes('I went'));
+  assert.ok((q('[data-testid="majlis-rp-fix"]')?.textContent || '').includes('Sara suggests') || (q('[data-testid="majlis-rp-fix"]')?.textContent || '').includes('Better'));
+  await act(async () => root.unmount());
 });

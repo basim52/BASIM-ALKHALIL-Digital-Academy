@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Mic, ChevronRight, ChevronLeft } from 'lucide-react';
-import { useT, useExplainLang } from '../../lib/explainLang';
 import { useLandscapeSplit } from '../../lib/useLandscapeSplit';
 import { useRepeatRecognition } from '../SaraRepeatPractice';
 import { PRON_ITEMS, SOUND_TIPS, type SoundFocus } from '../../data/majlis/pronunciation';
 import { addMistake, lookupWord, markWords, readDeck, readPron, saveDeck, savePronStars, starsFor, levelMatches, type LevelPick, type WordMark } from '../../lib/majlis';
-import { SectionHeader, LevelChips, HearBtn, Stars, MicConsentCard, useMicConsent, useSay } from './ui';
+import { SectionHeader, LevelChips, HearBtn, Stars, MicConsentCard, useMicConsent, useSay, useT, useMajlisLang } from './ui';
 
 /**
  * 🎤 تحدي النطق — the student says a sentence; the browser's speech recognition (same hook as «ردّد مع سارة») gives the
@@ -15,7 +14,7 @@ import { SectionHeader, LevelChips, HearBtn, Stars, MicConsentCard, useMicConsen
 const FOCUS_NAMES: Record<SoundFocus, [string, string]> = { pb: ['P و B', 'P & B'], fv: ['F و V', 'F & V'], th: ['TH', 'TH'], chsh: ['CH و SH', 'CH & SH'], vowels: ['الحركات', 'Vowels'], ed: ['نهاية ed', '-ed endings'], silent: ['حروف ساكتة', 'Silent letters'], clusters: ['حروف متجمعة', 'Clusters'] };
 
 export const Pronounce: React.FC<{ level: LevelPick; setLevel: (l: LevelPick) => void; onBack: () => void }> = ({ level, setLevel, onBack }) => {
-  const tr = useT(); const [lang] = useExplainLang(); const split = useLandscapeSplit(); const sp = useSay();
+  const tr = useT(); const { en } = useMajlisLang(); const split = useLandscapeSplit(); const sp = useSay();
   const rec = useRepeatRecognition(); const consent = useMicConsent(); const [ask, setAsk] = useState(false);
   const [focus, setFocus] = useState<SoundFocus | 'all'>('all');
   const items = useMemo(() => PRON_ITEMS.filter(p => levelMatches(level, p.level) && (focus === 'all' || p.focus === focus)), [level, focus]);
@@ -40,6 +39,15 @@ export const Pronounce: React.FC<{ level: LevelPick; setLevel: (l: LevelPick) =>
       }
     });
   };
+
+  const recErr = (() => {
+    const e = rec.error; if (!e || !en) return e;
+    if (/مايك|المتصفح منع|غير مدعوم/.test(e)) return 'The browser blocked the mic, or it is not supported. Allow it in site settings, or type.';
+    if (/ما وصلني|ما سمعت/.test(e)) return 'I didn’t hear you. Tap the mic and say the sentence clearly.';
+    if (/خطأ في المايك|انقطع/.test(e)) return 'The mic cut out. Tap and try again.';
+    if (/سمعتك تقول/.test(e)) return e.replace(/سمعتك تقول:\s*«([^»]+)»/, 'I heard: “$1”').replace(/^.*?(I heard:)/, 'The sentence wasn’t quite right. $1');
+    return 'Something went wrong with the mic. Try again, or listen to Sara first.';
+  })();
   const stars = res ? starsFor(res.accuracy) : 0;
   const total = items.reduce((s, p) => s + (best[p.id] || 0), 0);
 
@@ -66,8 +74,8 @@ export const Pronounce: React.FC<{ level: LevelPick; setLevel: (l: LevelPick) =>
       <p dir="ltr" className="text-[22px] sm:text-[24px] leading-snug font-black text-start" data-testid="majlis-pron-sentence">
         {res ? res.marks.map((m, i) => <span key={i} data-mark={m.status} className={`${m.status === 'ok' ? 'text-emerald-600' : m.status === 'near' ? 'text-amber-500 underline decoration-wavy' : 'text-rose-600 underline decoration-2'}`}>{m.text}{i < res.marks.length - 1 ? ' ' : ''}</span>) : <span className="text-[#002147]">{item.en}</span>}
       </p>
-      <p className="text-[13px] font-bold text-slate-500">{item.ar}</p>
-      <div className="rounded-2xl bg-amber-50 border border-amber-200 px-3 py-2 text-[12.5px] font-bold text-[#7c4a03]">👄 {lang === 'en' ? SOUND_TIPS[item.focus].en : SOUND_TIPS[item.focus].ar}</div>
+      {!en && <p className="text-[13px] font-bold text-slate-500">{item.ar}</p>}
+      <div className="rounded-2xl bg-amber-50 border border-amber-200 px-3 py-2 text-[12.5px] font-bold text-[#7c4a03]">👄 {en ? SOUND_TIPS[item.focus].en : SOUND_TIPS[item.focus].ar}</div>
     </div>
   );
   const result = res ? (
@@ -83,14 +91,14 @@ export const Pronounce: React.FC<{ level: LevelPick; setLevel: (l: LevelPick) =>
   );
   const actions = (
     <div className="flex flex-col gap-2">
-      {rec.error && <p data-testid="majlis-pron-err" className="text-[12px] font-bold text-rose-600">{rec.error}</p>}
+      {recErr && <p data-testid="majlis-pron-err" className="text-[12px] font-bold text-rose-600">{recErr}</p>}
       {!rec.supported && <p className="text-[12px] font-bold text-rose-600">{tr('متصفحك ما يدعم التعرّف على الصوت. جرّب Chrome أو Safari.', 'Your browser has no speech recognition. Try Chrome or Safari.')}</p>}
       <div className="flex items-center gap-2">
-        <button type="button" onClick={() => go(-1)} aria-label={tr('السابق', 'Previous')} data-testid="majlis-pron-prev" className="p-3 rounded-2xl bg-white border border-slate-200 text-[#002147]">{lang === 'en' ? <ChevronLeft size={20} /> : <ChevronRight size={20} />}</button>
+        <button type="button" onClick={() => go(-1)} aria-label={tr('السابق', 'Previous')} data-testid="majlis-pron-prev" className="p-3 rounded-2xl bg-white border border-slate-200 text-[#002147]">{en ? <ChevronLeft size={20} /> : <ChevronRight size={20} />}</button>
         <HearBtn text={item.en} sp={sp} testId="majlis-pron-hear" />
         <button type="button" onClick={() => (rec.listening ? rec.abort() : listen())} disabled={!rec.supported} data-testid="majlis-pron-mic"
           className={`flex-1 inline-flex items-center justify-center gap-2 rounded-2xl py-3 text-[15px] font-black disabled:opacity-40 ${rec.listening ? 'bg-rose-600 text-white animate-pulse' : 'bg-[#002147] text-white'}`}><Mic size={18} />{rec.listening ? tr('أسمعك…', 'Listening…') : tr('قلها', 'Say it')}</button>
-        <button type="button" onClick={() => go(1)} aria-label={tr('التالي', 'Next')} data-testid="majlis-pron-next" className="p-3 rounded-2xl bg-[#C49E3A] text-[#002147]">{lang === 'en' ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}</button>
+        <button type="button" onClick={() => go(1)} aria-label={tr('التالي', 'Next')} data-testid="majlis-pron-next" className="p-3 rounded-2xl bg-[#C49E3A] text-[#002147]">{en ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}</button>
       </div>
       {consent.ok && <button type="button" onClick={consent.withdraw} className="self-start text-[11px] font-bold text-slate-400 underline">{tr('إلغاء موافقة المايك', 'Withdraw mic consent')}</button>}
     </div>
