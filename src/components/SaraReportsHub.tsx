@@ -7,6 +7,7 @@ import { SaraProgressPanel } from './SaraProgressPanel';
 /**
  * 📊 «تقارير سارة» — every Sara report that used to sit in the academy parent dashboard, now inside Sara's own area
  * (a SaraTools page). Same components and the same Firestore reads as before (read only): nothing new is written.
+ *  - ParentWeeklyStepsReport (weekly summary in 3 steps + the parent's weekly lesson goal)
  *  - SaraProgressPanel (Sara + Teachers' Class progress)
  *  - SaraParentCard (Sara chat sessions, words, mistakes)
  *  - SaraLevelTestsReport (end-of-level tests, exam prep, calls; image export)
@@ -16,6 +17,7 @@ import { SaraProgressPanel } from './SaraProgressPanel';
 const SaraParentCard = lazy(() => import('./SaraParentCard').then(m => ({ default: m.SaraParentCard })));
 const SaraLevelTestsReport = lazy(() => import('./SaraLevelTestsReport').then(m => ({ default: m.SaraLevelTestsReport })));
 const MentorParentReport = lazy(() => import('./mentor/MentorParentReport'));
+const ParentWeeklyStepsReport = lazy(() => import('./ParentWeeklyStepsReport').then(m => ({ default: m.ParentWeeklyStepsReport })));
 
 export const SARA_REPORTS_HASH = '#sara-reports';
 const NO_KIDS: LinkedChild[] = [];
@@ -51,7 +53,7 @@ export const SaraReportsHub: React.FC<Props> = ({ parentUid, kids: given }) => {
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             <div className="min-w-0 flex-1">
               <h2 className="text-[18px] sm:text-[22px] font-black text-[#E8C766] leading-tight">{T('📊 تقارير سارة', "📊 Sara's reports")}</h2>
-              <p className="mt-0.5 text-[12px] sm:text-[13px] font-bold text-white/80">{T('جلسات سارة، تقدم الدروس، اختبارات المستوى وتقرير المرشد — بيانات حقيقية فقط', "Sara's sessions, lesson progress, level tests and the Mentor's report — real data only")}</p>
+              <p className="mt-0.5 text-[12px] sm:text-[13px] font-bold text-white/80">{T('التقرير الأسبوعي، جلسات سارة، تقدم الدروس، اختبارات المستوى وتقرير المرشد — بيانات حقيقية فقط', "Weekly summary, Sara's sessions, lesson progress, level tests and the Mentor's report — real data only")}</p>
             </div>
             {kids && kids.length > 0 && (
               <div className="flex flex-wrap gap-1.5" role="group" aria-label={T('اختيار الطالب', 'Choose a student')} data-testid="sara-reports-filter">
@@ -88,7 +90,10 @@ export const SaraReportsHub: React.FC<Props> = ({ parentUid, kids: given }) => {
                   <SaraLevelTestsReport studentId={k.uid} isRtl={!en} level={k.level} />
                 </Suspense>
               </div>
-              <div className="min-w-0">
+              <div className="space-y-3 min-w-0">
+                <Suspense fallback={<Wait text={T('جاري تحميل التقرير الأسبوعي…', 'Loading the weekly summary…')} />}>
+                  <ParentWeeklyStepsReport student={{ uid: k.uid, displayName: k.displayName }} parentUid={me} />
+                </Suspense>
                 <Suspense fallback={<Wait text={T('جاري تحميل جلسات سارة…', 'Loading Sara sessions…')} />}>
                   <SaraParentCard studentId={k.uid} studentName={k.displayName || T('الطالب', 'Student')} lang={en ? 'en' : 'ar'} isRtl={!en} />
                 </Suspense>

@@ -38,6 +38,7 @@ test('Sara reports hub: «الجميع» + every linked child, each child gets a
   assert.equal(m.qa('[data-testid="sara-reports-child"]').length, 2);
   assert.equal(m.qa('[data-testid="sara-progress-panel"]').length >= 1, true, 'Sara + Teachers progress');
   assert.equal(m.qa('[data-testid="sara-level-tests-report"]').length, 2, 'level tests per child');
+  assert.equal(m.qa('[data-testid="parent-weekly-steps-report"]').length, 2, 'weekly summary per child');
   assert.ok(m.host.textContent!.includes('جلسات المعلمة سارة الذكية'), 'Sara sessions card');
   assert.ok(m.host.textContent!.includes('تدرب عبود على الألوان والأرقام'), 'real session summary shown');
   assert.equal(m.qa('[data-testid="mentor-parent-report"]').length, 1);
@@ -48,6 +49,8 @@ test('Sara reports hub: «الجميع» + every linked child, each child gets a
   const kids = m.qa('[data-testid="sara-reports-child"]');
   assert.equal(kids.length, 1); assert.ok(kids[0].textContent!.includes('عبود'));
   assert.equal(m.qa('[data-testid="sara-level-tests-report"]').length, 1);
+  assert.equal(m.qa('[data-testid="parent-weekly-steps-report"]').length, 1, 'weekly summary follows the filter');
+  assert.ok(m.qa('[data-testid="parent-weekly-steps-report"]')[0].textContent!.includes('عبود'));
   assert.equal(m.qa('[data-testid="mentor-parent-child"]').length, 1, 'mentor report follows the filter');
   // Back to everyone
   await click(m.qa('[data-testid="sara-reports-filter"] button')[0]); await m.settle();
@@ -71,7 +74,7 @@ test('the hub is a Sara tool page: «📊 تقارير سارة»', async () => 
   m.root.unmount();
 });
 
-test('the academy weekly report no longer carries the Sara progress panel', async () => {
+test('the weekly summary renders on its own (no duplicated Sara progress panel inside)', async () => {
   const m = await mount(<ParentWeeklyStepsReport student={{ uid: 'k1', displayName: 'عبود' }} parentUid="dad" />);
   assert.equal(m.qa('[data-testid="parent-weekly-steps-report"]').length, 1);
   assert.equal(m.qa('[data-testid="sara-progress-panel"]').length, 0);
@@ -82,7 +85,10 @@ test('wiring: parent dashboard links to Sara reports; Sara page shows the banner
   const app = fs.readFileSync(new URL('../src/AuthenticatedApp.tsx', import.meta.url), 'utf8');
   for (const gone of ['<SaraParentCard', '<SaraLevelTestsReport', '<MentorParentReport']) assert.ok(!app.includes(gone), `${gone} moved out of the academy dashboard`);
   assert.ok(app.includes('data-testid="open-sara-reports"') && app.includes("'#sara-reports'") && app.includes("onNavigate('sara-tutor')"));
-  assert.ok(app.includes('<ParentWeeklyStepsReport'), 'academy weekly report stays');
+  assert.ok(!app.includes('<ParentWeeklyStepsReport'), 'weekly summary moved to Sara reports');
+  const sa = fs.readFileSync(new URL('../src/components/Academic/SmartAnalytics.tsx', import.meta.url), 'utf8');
+  assert.ok(!sa.includes('<SaraProgressPanel') && !sa.includes('<SaraLevelTestsReport'), 'analytics page no longer carries Sara reports');
+  assert.ok(sa.includes('data-testid="analytics-open-sara-reports"') && sa.includes("'#sara-reports'"));
   const tutor = fs.readFileSync(new URL('../src/components/SaraTutor.tsx', import.meta.url), 'utf8');
   assert.ok(tutor.includes("window.location.hash === '#sara-reports' ? 'reports'"));
   assert.ok(/canSeeSaraReports && <div[^>]*>\{renderReportsBanner\(\)\}/.test(tutor));
