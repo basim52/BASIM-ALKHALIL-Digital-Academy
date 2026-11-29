@@ -219,12 +219,13 @@ test('firestore.rules: mentor data client-write false, owner/linked-parent read,
   assert.ok(readFileSync('src/server/mentor.ts', 'utf8').includes("from '../lib/mentor/core.js'"), 'native ESM import for serverless');
 });
 
-test('UI wiring: big banner right below «مدرسة حياة», mentor is React.lazy, parent report in parent area', () => {
+test('UI wiring: big banner right below «مدرسة حياة», mentor is React.lazy, parent report in «تقارير سارة»', () => {
   const st = readFileSync('src/components/SaraTutor.tsx', 'utf8');
   const hayat = st.indexOf('{renderHayatBanner()}'); const mentor = st.indexOf('{renderMentorBanner()}'); const majlis = st.indexOf('{renderMajlisBanner()}');
   assert.ok(hayat > 0 && mentor > hayat && majlis > mentor, 'order: Hayat → Mentor → Majlis');
   assert.match(readFileSync('src/components/SaraTools.tsx', 'utf8'), /const MentorHome = lazy\(\(\) => import\('\.\/mentor\/MentorHome'\)\)/);
-  assert.match(readFileSync('src/AuthenticatedApp.tsx', 'utf8'), /const MentorParentReport = lazy\(/);
+  // The parent report moved from the academy parent dashboard to Sara's area («تقارير سارة», a lazy SaraTools page).
+  assert.match(readFileSync('src/components/SaraReportsHub.tsx', 'utf8'), /const MentorParentReport = lazy\(/);
   const mh = readFileSync('src/components/mentor/MentorHome.tsx', 'utf8');
   assert.match(mh, /aria-live="polite"/); assert.match(mh, /lina_mic_consent|micConsented/); assert.doesNotMatch(mh, /onSnapshot/);
   const code = readFileSync('src/lib/mentor/client.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');

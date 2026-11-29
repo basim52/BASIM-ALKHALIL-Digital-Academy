@@ -2,7 +2,6 @@ import { L, useExplainLang } from '../lib/explainLang';
 import React, { useEffect, useMemo, useState } from 'react';
 import { collection, query, where, getDocs, doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
-import { SaraProgressPanel } from './SaraProgressPanel';
 
 /**
  * Parent weekly report in 3 one-page steps (التقرير / الأنشطة / الهدف).
@@ -293,7 +292,7 @@ export const ParentWeeklyStepsReport: React.FC<Props> = ({ student, parentUid, i
         <button disabled={step === 2} onClick={() => setStep(s => Math.min(2, s + 1))} className="px-4 py-1.5 rounded-xl text-[12px] font-black disabled:opacity-40" style={{ background: GOLD, color: NAVY }}>{L("التالي", "Next")}</button>
       </footer>
     </section>
-    <div className="mt-3"><SaraProgressPanel uid={student.uid} /></div>
+    {/* Sara + Teachers' Class progress moved to Sara's area («تقارير سارة»). */}
   </>);
 };
 

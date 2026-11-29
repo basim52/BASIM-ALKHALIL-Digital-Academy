@@ -124,7 +124,6 @@ const AdminDashboard = lazy(() => import('./components/AdminDashboard').then(m =
 const VideoLibrary = lazy(() => import('./components/VideoLibrary').then(m => ({ default: m.VideoLibrary })));
 const StoryLibrary = lazy(() => import('./components/StoryLibrary').then(m => ({ default: m.StoryLibrary })));
 const ParentAIInsights = lazy(() => import('./components/ParentAIInsights').then(m => ({ default: m.ParentAIInsights })));
-const MentorParentReport = lazy(() => import('./components/mentor/MentorParentReport'));
 const ParentWeeklyStepsReport = lazy(() => import('./components/ParentWeeklyStepsReport').then(m => ({ default: m.ParentWeeklyStepsReport })));
 const ParentWeeklyReportCard = lazy(() => import('./components/ParentWeeklyReportCard').then(m => ({ default: m.ParentWeeklyReportCard })));
 const ProgressRoadmap = lazy(() => import('./components/ProgressRoadmap').then(m => ({ default: m.ProgressRoadmap })));
@@ -178,8 +177,6 @@ const ReadingLab = lazy(() => import('./components/ReadingLab').then(m => ({ def
 const WritingSpellingStudio = lazy(() => import('./components/WritingSpellingStudio').then(m => ({ default: m.WritingSpellingStudio })));
 const SaraTutor = lazy(() => import('./components/SaraTutor').then(m => ({ default: m.SaraTutor })));
 import { cancelAllSpeech } from './lib/audio';
-const SaraLevelTestsReport = lazy(() => import('./components/SaraLevelTestsReport').then(m => ({ default: m.SaraLevelTestsReport })));
-const SaraParentCard = lazy(() => import('./components/SaraParentCard').then(m => ({ default: m.SaraParentCard })));
 import { Layers, Image as OxfordIcon, Library as OxfordClassicIcon, Languages } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { familyConstellationsLesson } from './data/lessons/r_a1_4';
@@ -3621,9 +3618,22 @@ Keep the tone encouraging, intellectual, and professional. Use markdown formatti
               </div>
             )}
 
-            {/* 🧭 تقرير المرشد: weekly report + goals for every linked child (filter «الجميع» / one child) */}
-            <div id="parent-mentor-report-section">
-              <Suspense fallback={null}><MentorParentReport parentUid={profile.uid} /></Suspense>
+            {/* 📊 Sara's reports (Sara sessions, Sara/Teachers' Class progress, level tests, 🧭 the Mentor's report) moved to
+                Sara's own area: SaraTools «تقارير سارة». This card only links there. */}
+            <div id="parent-sara-reports-link" data-testid="parent-sara-reports-link" className="rounded-3xl border border-[#C49E3A]/60 bg-gradient-to-l from-[#001a38] to-[#0a2d5c] px-4 py-4 sm:px-6 text-white shadow-md flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <span className="w-12 h-12 shrink-0 rounded-2xl border-2 border-[#C49E3A] bg-[#001a38] flex items-center justify-center text-[24px]">📊</span>
+                <div className="min-w-0">
+                  <p className="text-[16px] sm:text-[18px] font-black text-[#E8C766] leading-tight">{isRtl ? 'تقارير سارة صارت في قسم سارة' : "Sara's reports now live in Sara's section"}</p>
+                  <p className="mt-0.5 text-[12px] font-bold text-white/80">{isRtl ? 'جلسات سارة، تقدم الدروس، اختبارات المستوى وتقرير المرشد لكل ابن' : "Sara's sessions, lesson progress, level tests and the Mentor's report for each child"}</p>
+                </div>
+              </div>
+              {onNavigate && (
+                <button type="button" data-testid="open-sara-reports" onClick={() => { try { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + '#sara-reports'); } catch { /* ignore */ } onNavigate('sara-tutor'); }}
+                  className="shrink-0 min-h-[48px] rounded-2xl bg-[#C49E3A] hover:bg-[#d4ae4a] px-5 text-[14px] font-black text-[#002147] shadow-md">
+                  {isRtl ? 'افتح تقارير سارة ←' : "Open Sara's reports →"}
+                </button>
+              )}
             </div>
 
             {/* Old ParentWeeklyReportCard hidden: replaced by ParentWeeklyStepsReport (real data only) */}
@@ -3635,19 +3645,6 @@ Keep the tone encouraging, intellectual, and professional. Use markdown formatti
                 lang={lang}
               />
             </div>}
-
-            {/* 👩‍🏫 SARA AI TUTOR SESSIONS REPORT CARD PER LINKED CHILD */}
-            {currentStudent && (
-              <div id="parent-sara-sessions-section">
-                <SaraParentCard
-                  studentId={currentStudent.uid}
-                  studentName={currentStudent.displayName || 'الطالب'}
-                  lang={lang}
-                  isRtl={isRtl}
-                />
-                <div className="mt-4"><SaraLevelTestsReport studentId={currentStudent.uid} isRtl={isRtl} level={currentStudent.level} /></div>
-              </div>
-            )}
 
             {/* KPIs VISUAL CARDS GRID */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

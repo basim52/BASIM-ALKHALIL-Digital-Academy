@@ -595,7 +595,8 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
 
   // Plan 1: Voice & Speech Intelligence States (Phonetics, Hesitation, Role-Play)
   // 🏡 «مجلس سارة» has its own link: …#sara-majlis opens it directly.
-  const [saraTool, setSaraTool] = useState<SaraToolId | null>(() => (typeof window !== 'undefined' && window.location.hash === '#sara-majlis' ? 'majlis' : null));
+  // 📊 «تقارير سارة» too: …#sara-reports (the parent dashboard's link) opens it directly.
+  const [saraTool, setSaraTool] = useState<SaraToolId | null>(() => (typeof window === 'undefined' ? null : window.location.hash === '#sara-majlis' ? 'majlis' : window.location.hash === '#sara-reports' ? 'reports' : null));
   const BOARD_TEACHERS: [string, string, string][] = [['sara', 'سارة', 'Sara'], ['grammar', 'نورة', 'Noura'], ['business', 'محمد', 'Mohammed'], ['exams', 'علي', 'Ali'], ['roselina', 'روزلينا', 'Roselina'], ['lama', 'لمى', 'Lama'], ['reem', 'ريم', 'Reem'], ['haya', 'هيا', 'Haya'], ['jana', 'جنى', 'Jana'], ['lina', 'لينا', 'Lina']];
   /** 🧑‍🏫 فصل المعلمين — the first thing on Sara's page: a full-width navy & gold hero with all 10 teacher portraits. */
   const renderTeachersBanner = () => (
@@ -666,6 +667,26 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
               </span>
               <span className="inline-flex w-full sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-[#C49E3A] group-hover:bg-[#d4ae4a] text-[#002147] font-black text-[14px] px-5 py-3 shadow-md transition-colors min-h-[48px]">
                 {isRtl ? 'افتح المرشد' : 'Open the mentor'}{isRtl ? <ArrowLeft size={15} /> : <ArrowRight size={15} />}
+              </span>
+            </span>
+          </button>
+  );
+  /** 📊 تقارير سارة — parents/admins only: every Sara report for the linked children (moved here from the parent dashboard). */
+  const canSeeSaraReports = MASTER_ADMINS.includes(String((profile as any)?.email || auth.currentUser?.email || '').trim().toLowerCase()) || (profile as any)?.role === UserRole.PARENT || (profile as any)?.role === UserRole.ADMIN;
+  const renderReportsBanner = () => (
+          <button type="button" onClick={() => setSaraTool('reports')} data-testid="sara-reports-banner" aria-label={isRtl ? 'تقارير سارة' : "Sara's reports"}
+            className="group relative w-full overflow-hidden rounded-3xl border border-[#C49E3A]/70 bg-gradient-to-l from-[#001a38] via-[#002147] to-[#0a2d5c] px-4 py-4 sm:px-7 sm:py-5 text-start shadow-lg hover:shadow-xl hover:border-[#C49E3A] transition-all active:scale-[0.995] cursor-pointer">
+            <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-l from-transparent via-[#C49E3A] to-transparent" />
+            <span className="relative flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
+              <span className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                <span className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-2xl border-2 border-[#C49E3A] bg-[#001a38] flex items-center justify-center text-[28px] sm:text-[32px] shadow-inner">📊</span>
+                <span className="min-w-0">
+                  <span className="block text-[20px] sm:text-[26px] font-black text-[#E8C766] leading-tight">{isRtl ? 'تقارير سارة' : "Sara's reports"}</span>
+                  <span className="block mt-1 text-[12px] sm:text-[14px] font-bold text-white/85">{isRtl ? 'لولي الأمر: جلسات سارة، تقدم الدروس، اختبارات المستوى وتقرير المرشد لكل ابن' : "For parents: Sara's sessions, lesson progress, level tests and the Mentor's report for each child"}</span>
+                </span>
+              </span>
+              <span className="inline-flex w-full sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-[#C49E3A] group-hover:bg-[#d4ae4a] text-[#002147] font-black text-[14px] px-5 py-3 shadow-md transition-colors min-h-[48px]">
+                {isRtl ? 'افتح التقارير' : 'Open the reports'}{isRtl ? <ArrowLeft size={15} /> : <ArrowRight size={15} />}
               </span>
             </span>
           </button>
@@ -3512,6 +3533,7 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
         <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderTeachersBanner()}</div>
         <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderHayatBanner()}</div>
         <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderMentorBanner()}</div>
+        {canSeeSaraReports && <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderReportsBanner()}</div>}
         <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderMajlisBanner()}</div>
 
         
@@ -7364,7 +7386,7 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
         )}
       </AnimatePresence>
 
-      <SaraTools tool={saraTool} onClose={() => { cancelAllSpeech(); if (saraTool === 'majlis' && window.location.hash === '#sara-majlis') { try { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search); } catch { /* ignore */ } } if (saraTool === 'board') classReturnRef.current = false; setSaraTool(null); setSaraClassPersona(undefined); setSaraClassToolsOpen(false); }} uid={profile.uid} classTools={saraClassTools} classPersona={saraClassPersona} classToolsOpen={saraClassToolsOpen}
+      <SaraTools tool={saraTool} onClose={() => { cancelAllSpeech(); if ((saraTool === 'majlis' && window.location.hash === '#sara-majlis') || (saraTool === 'reports' && window.location.hash === '#sara-reports')) { try { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search); } catch { /* ignore */ } } if (saraTool === 'board') classReturnRef.current = false; setSaraTool(null); setSaraClassPersona(undefined); setSaraClassToolsOpen(false); }} uid={profile.uid} classTools={saraClassTools} classPersona={saraClassPersona} classToolsOpen={saraClassToolsOpen}
         onOpenTrack={id => { const m: Record<string, string> = { foundations: 'grammar', advanced_v2: 'grammar', conversation_v2: 'conversation', reading_v2: 'reading', writing_v2: 'writing', listening: 'listening', pronunciation: 'pronunciation', vocabulary: 'vocabulary', daily: 'daily' };
           if (id === 'exam-prep') setIsExamOpen(true); else handleOpenCurriculum(m[id] || 'all'); }}
         unlockAll={MASTER_ADMINS.includes(String((profile as any).email || auth.currentUser?.email || '').trim().toLowerCase()) || (profile as any).role === UserRole.PARENT || (profile as any).role === UserRole.ADMIN} />
