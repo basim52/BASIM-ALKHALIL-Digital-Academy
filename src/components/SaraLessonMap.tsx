@@ -55,6 +55,8 @@ interface Props<T extends MapLesson> {
   teacherEmoji?: string;
   /** Number lessons across the whole track (default) or inside each level (like the levelled lists). */
   numbering?: 'track' | 'level';
+  /** Tablet landscape (opt-in, e.g. لمى): teacher card + level tabs + level banner in a side column, the path scrolls on its own beside it. */
+  split?: boolean;
   /** Student uid for the streak / room / parent card row (default: signed-in user). Read only. */
   uid?: string;
 }
@@ -78,7 +80,7 @@ const TOP = 84;       // first node centre (px)
 const CEFR = /^[abc][12]$/i;
 
 /** 🗺️ Duolingo-style winding lesson map for Sara's and the other teachers' lesson lists (display + navigation only; never writes progress). */
-export function SaraLessonMap<T extends MapLesson>({ lessons, levels, sectionOf, unlocked, unlockAll, isOpen, lang, trackTitleAr, trackTitleEn, kind = 'grammar', colorOffset = 0, onOpen, onFreeChat, streak, renderLevelEnd, renderLevelBanner, saraImage = '/tutors/sara.webp', teacherImage, teacherNameAr = 'سارة', teacherNameEn = 'Sara', teacherEmoji = '👩‍🏫', numbering = 'track', uid }: Props<T>) {
+export function SaraLessonMap<T extends MapLesson>({ lessons, levels, sectionOf, unlocked, unlockAll, isOpen, lang, trackTitleAr, trackTitleEn, kind = 'grammar', colorOffset = 0, onOpen, onFreeChat, streak, renderLevelEnd, renderLevelBanner, saraImage = '/tutors/sara.webp', teacherImage, teacherNameAr = 'سارة', teacherNameEn = 'Sara', teacherEmoji = '👩‍🏫', numbering = 'track', uid, split = false }: Props<T>) {
   const [photoBad, setPhotoBad] = useState(false);
   const gamify = useGamifyData(uid);
   // 🧒 The student's character from "غرفتي" (device only) walks on the map.
@@ -120,7 +122,7 @@ export function SaraLessonMap<T extends MapLesson>({ lessons, levels, sectionOf,
     const RO = (window as any).ResizeObserver;
     if (!RO) return;
     const ro = new RO(measure); ro.observe(el); return () => ro.disconnect();
-  }, [section?.id]);
+  }, [section?.id, split]);
 
   // Show the floating "jump to my lesson" button whenever the current lesson is off-screen.
   useEffect(() => {
@@ -132,7 +134,7 @@ export function SaraLessonMap<T extends MapLesson>({ lessons, levels, sectionOf,
       setCurrentAbove(e.boundingClientRect.top < (e.rootBounds?.top ?? 0));
     }, { root, threshold: 0.6 });
     io.observe(el); return () => io.disconnect();
-  }, [section?.id, currentOrder]);
+  }, [section?.id, currentOrder, split]);
 
   const jumpToCurrent = (smooth = true) => {
     if (tab !== currentSection) { setTab(currentSection); requestAnimationFrame(() => setTimeout(() => jumpToCurrent(false), 30)); return; }
@@ -177,19 +179,8 @@ export function SaraLessonMap<T extends MapLesson>({ lessons, levels, sectionOf,
   const avTo = besideOf(Math.max(0, walkIdx));
   const avAt = walked ? avTo : avFrom;
 
-  return (
-    <div data-testid="sara-lesson-map" className="relative flex-1 min-h-0 flex flex-col bg-white" dir={rtl ? 'rtl' : 'ltr'}>
-      <style>{`
-        @keyframes slm-pulse { 0% { transform: scale(1); opacity: .55 } 100% { transform: scale(1.55); opacity: 0 } }
-        @keyframes slm-bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
-        .slm-pulse { animation: slm-pulse 1.6s ease-out infinite }
-        .slm-bob { animation: slm-bob 1.4s ease-in-out infinite }
-        @keyframes slm-hop { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-7px) } }
-        .slm-hop { animation: slm-hop .45s ease-in-out infinite }
-        @keyframes slm-pop { 0% { transform: scale(.6); opacity: 0 } 70% { transform: scale(1.08) } 100% { transform: scale(1); opacity: 1 } }
-        .slm-pop { animation: slm-pop .6s ease-out both }
-      `}</style>
-      <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-24">
+  // Teacher card + tabs + level banner / winding path / level end: one column, or (split) side column + path.
+  const topPart = <>
         {/* Teacher header (Sara by default) */}
         <div className="m-3 rounded-3xl bg-gradient-to-br from-[#002147] to-[#0b3d7a] text-white p-3 flex items-center gap-3 shadow-md">
           {photoBad
@@ -215,7 +206,7 @@ export function SaraLessonMap<T extends MapLesson>({ lessons, levels, sectionOf,
 
         {/* Level tabs */}
         {sections.length > 1 && (
-          <div className="flex gap-2 overflow-x-auto px-3 pb-1 no-scrollbar">
+          <div className={`flex gap-2 px-3 pb-1 ${split ? 'flex-wrap' : 'overflow-x-auto no-scrollbar'}`}>
             {sections.map((s, i) => {
               const c = colorOf(s.index); const active = i === tab;
               return (
@@ -242,6 +233,8 @@ export function SaraLessonMap<T extends MapLesson>({ lessons, levels, sectionOf,
           </div>
         </div>
 
+      </>;
+  const pathPart = <>
         {/* Winding path */}
         <div ref={pathBox} dir="ltr" className="relative mx-auto w-full mt-2" style={{ height }}>
           <MapZoneScene zone={zone} width={width} height={height} rows={pts} locked={zoneLocked} />
@@ -305,6 +298,8 @@ export function SaraLessonMap<T extends MapLesson>({ lessons, levels, sectionOf,
             </div>
           )}
         </div>
+      </>;
+  const endPart = <>
         {renderLevelEnd && <div className="px-3 pb-4">{renderLevelEnd(section.id)}</div>}
         {tab < sections.length - 1 && (
           <div className="px-3 pb-6">
@@ -314,7 +309,32 @@ export function SaraLessonMap<T extends MapLesson>({ lessons, levels, sectionOf,
             </button>
           </div>
         )}
-      </div>
+      </>;
+
+  return (
+    <div data-testid="sara-lesson-map" className="relative flex-1 min-h-0 flex flex-col bg-white" dir={rtl ? 'rtl' : 'ltr'}>
+      <style>{`
+        @keyframes slm-pulse { 0% { transform: scale(1); opacity: .55 } 100% { transform: scale(1.55); opacity: 0 } }
+        @keyframes slm-bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
+        .slm-pulse { animation: slm-pulse 1.6s ease-out infinite }
+        .slm-bob { animation: slm-bob 1.4s ease-in-out infinite }
+        @keyframes slm-hop { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-7px) } }
+        .slm-hop { animation: slm-hop .45s ease-in-out infinite }
+        @keyframes slm-pop { 0% { transform: scale(.6); opacity: 0 } 70% { transform: scale(1.08) } 100% { transform: scale(1); opacity: 1 } }
+        .slm-pop { animation: slm-pop .6s ease-out both }
+      `}</style>
+      {split ? (
+        <div data-testid="sara-map-split" className="flex-1 min-h-0 flex flex-row">
+          <div data-testid="sara-map-side" className="w-[min(40%,380px)] shrink-0 min-h-0 overflow-y-auto overscroll-contain pb-4 border-e border-slate-100">
+            {topPart}
+            <div className="h-3" />
+            {endPart}
+          </div>
+          <div ref={scroller} className="flex-1 min-w-0 min-h-0 overflow-y-auto overscroll-contain pb-24">{pathPart}</div>
+        </div>
+      ) : (
+        <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-24">{topPart}{pathPart}{endPart}</div>
+      )}
 
       {showJump && currentOrder !== null && (
         <button data-testid="sara-map-jump" onClick={() => jumpToCurrent()} aria-label={t('ارجع لدرسي', 'Go to my lesson')}
