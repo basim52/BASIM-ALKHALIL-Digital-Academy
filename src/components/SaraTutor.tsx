@@ -92,6 +92,7 @@ import { READING_TRACK as SARA_READ_T } from '../data/saraTracks/reading';
 import { WRITING_TRACK as SARA_WRITE_T } from '../data/saraTracks/writing';
 const saraBuilt = (...ts: { lessons: { content?: unknown }[] }[]) => ts.reduce((n, t) => n + t.lessons.filter(l => l.content).length, 0);
 import { SaraTools, type SaraToolId } from './SaraTools';
+import { markAppVisit } from '../lib/mentor/visit';
 import { MASTER_ADMINS, UserRole } from '../types';
 import { getScenarioEducationalContent } from '../data/saraScenarioCurriculumData';
 import { buildSaraLessonContext } from '../utils/saraLessonContext';
@@ -641,6 +642,31 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
               <span className="text-[20px] sm:text-[26px] font-black text-[#E8C766] leading-tight">🌿 {isRtl ? 'مدرسة حياة' : "Hayat's School"}</span>
               <span className="text-[12px] sm:text-[14px] font-bold text-white/85">{isRtl ? 'ما فيها شرح، أسئلة بس! من كل الفصول، بالصور والصوت والتحدي' : 'No lessons, only questions! From every class, with pictures, sound and a challenge'}</span>
               <span className="mt-1.5 inline-flex w-fit items-center gap-1.5 rounded-2xl bg-[#C49E3A] group-hover:bg-[#d4ae4a] text-[#002147] font-black text-[13px] px-4 py-2 shadow-md">{isRtl ? 'ابدأ الأسئلة' : 'Start the questions'}{isRtl ? <ArrowLeft size={15} /> : <ArrowRight size={15} />}</span>
+            </span>
+          </button>
+  );
+  /** 🧭 المرشد — big banner right under «مدرسة حياة»: follows the child's lessons, tests and daily homework (opens its own page). */
+  const [mentorAway] = useState<number>(() => { try { return profile?.uid ? markAppVisit(profile.uid) : 0; } catch { return 0; } });
+  const renderMentorBanner = () => (
+          <button type="button" onClick={() => setSaraTool('mentor')} data-testid="mentor-banner" aria-label={isRtl ? 'المرشد' : 'The Mentor'}
+            className="group relative w-full overflow-hidden rounded-3xl border border-[#C49E3A]/70 bg-gradient-to-l from-[#001a38] via-[#002147] to-[#0a2d5c] px-4 py-5 sm:px-7 sm:py-6 text-start shadow-lg hover:shadow-xl hover:border-[#C49E3A] transition-all active:scale-[0.995] cursor-pointer">
+            <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-l from-transparent via-[#C49E3A] to-transparent" />
+            <span aria-hidden className="pointer-events-none absolute -right-16 -bottom-16 w-56 h-56 rounded-full bg-[#C49E3A]/10 blur-3xl" />
+            <span className="relative flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
+              <span className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                <span className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-2xl border-2 border-[#C49E3A] bg-[#001a38] flex items-center justify-center text-[28px] sm:text-[32px] shadow-inner">🧭</span>
+                <span className="min-w-0">
+                  <span className="block text-[20px] sm:text-[26px] font-black text-[#E8C766] leading-tight">{isRtl ? 'المرشد' : 'The Mentor'}</span>
+                  <span className="block mt-1 text-[12px] sm:text-[14px] font-bold text-white/85">{isRtl ? 'يعرف وين وصلت مع كل معلم، يتابع اختباراتك، ويعطيك ٣ مهام يومية ونجوم' : 'Knows where you reached with every teacher, follows your tests, and gives you 3 daily tasks and stars'}</span>
+                  {mentorAway >= 2 && <span data-testid="mentor-banner-missed" className="mt-1.5 inline-block rounded-full bg-amber-300/20 px-2.5 py-0.5 text-[12px] font-black text-amber-200">{isRtl ? 'اشتقنا لك! 💛 واجبك جاهز' : 'We missed you! 💛 Your homework is ready'}</span>}
+                </span>
+              </span>
+              <span className="flex items-center gap-1.5 sm:gap-2 shrink-0" aria-hidden>
+                {['sara', 'lama', 'lina', 'grammar', 'roselina'].map(img => <img key={img} src={`/tutors/${img}.webp`} alt="" width={44} height={44} loading="lazy" decoding="async" className="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-cover bg-[#0a2d5c] border-2 border-[#C49E3A]/80 -ms-2 first:ms-0" />)}
+              </span>
+              <span className="inline-flex w-full sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-[#C49E3A] group-hover:bg-[#d4ae4a] text-[#002147] font-black text-[14px] px-5 py-3 shadow-md transition-colors min-h-[48px]">
+                {isRtl ? 'افتح المرشد' : 'Open the mentor'}{isRtl ? <ArrowLeft size={15} /> : <ArrowRight size={15} />}
+              </span>
             </span>
           </button>
   );
@@ -3485,6 +3511,7 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
       <main className="flex-1 max-w-4xl w-full mx-auto px-3 py-4 sm:px-5 sm:py-6 flex flex-col gap-5 overflow-hidden">
         <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderTeachersBanner()}</div>
         <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderHayatBanner()}</div>
+        <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderMentorBanner()}</div>
         <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderMajlisBanner()}</div>
 
         

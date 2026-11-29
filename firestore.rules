@@ -207,6 +207,44 @@ service cloud.firestore {
       }
     }
 
+    // --- «المرشد» (academic mentor): mentor/{uid}/… ---
+    // Stars, grades, homework, chat and alerts are written ONLY by the server (Admin SDK, verified ID token): client write = false.
+    // Read: the child (owner) or a linked parent (isParentOf) — single docs by path; no cross-user access.
+    // private/{day} holds the homework answer key: nobody reads it from the client.
+    // goals/{weekId}: weekly goals written by a linked parent only (child read-only), weekId = Riyadh week Sunday (YYYY-MM-DD).
+    match /mentor/{uid} {
+      allow get: if isOwner(uid) || isParentOf(uid);
+      allow list, write: if false;
+
+      match /homework/{day} {
+        allow read: if isOwner(uid) || isParentOf(uid);
+        allow write: if false;
+      }
+      match /chat/{msgId} {
+        allow read: if (isOwner(uid) || isParentOf(uid)) && (!('limit' in request.query) || request.query.limit <= 50);
+        allow write: if false;
+      }
+      match /alerts/{alertId} {
+        allow read: if isParentOf(uid) && (!('limit' in request.query) || request.query.limit <= 50);
+        allow write: if false;
+      }
+      match /private/{day} {
+        allow read, write: if false;
+      }
+      match /goals/{weekId} {
+        allow read: if isOwner(uid) || isParentOf(uid);
+        allow create, update: if isParentOf(uid) && !isOwner(uid) &&
+          weekId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+          request.resource.data.keys().hasOnly(['weekId', 'goals', 'setBy', 'updatedAt']) &&
+          request.resource.data.keys().hasAll(['weekId', 'goals', 'setBy', 'updatedAt']) &&
+          request.resource.data.weekId == weekId &&
+          request.resource.data.setBy == request.auth.uid &&
+          request.resource.data.goals is list && request.resource.data.goals.size() <= 12 &&
+          request.resource.data.updatedAt is int && request.resource.data.updatedAt > 0;
+        allow delete: if isParentOf(uid) && !isOwner(uid);
+      }
+    }
+
     // --- 5. Students Collection (Protected Economy & Gamification Fields) ---
     match /students/{studentId} {
       allow read: if isOwner(studentId) || isParentOf(studentId) || isAdmin();
