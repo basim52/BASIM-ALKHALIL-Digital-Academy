@@ -1,36 +1,48 @@
 tab-land-1280x650 | reports | children | 2 | twoColumns | true | filter visible | true | close btn | true | noHScroll | true
 tab-land-1280x650 | filter buttons < 44px | 0
+tab-land-1280x650 | weekly per child | 2
+tab-land-1280x650 | weekly next btn in view | true
 tab-land-1280x650 | after filter عبود | children | 1
 tab-land-1280x650 | mentor report | 1 | noHScroll | true
 tab-land-1280x650 | banner | present | true | under mentor | true | noHScroll | true
 tab-land-1280x650 | banner opens reports | 📊 تقارير سارة
 tab-land-1280x650 | student sees banner | 0
 tab-land-1280x650 | #sara-reports opens hub | true
+tab-land-1280x650 | analytics | link | true | sara panels left | 0 | noHScroll | true
 tab-land-1280x650 | page errors | []
 tab-land-1024x600 | reports | children | 2 | twoColumns | true | filter visible | true | close btn | true | noHScroll | true
 tab-land-1024x600 | filter buttons < 44px | 0
+tab-land-1024x600 | weekly per child | 2
+tab-land-1024x600 | weekly next btn in view | true
 tab-land-1024x600 | after filter عبود | children | 1
 tab-land-1024x600 | mentor report | 1 | noHScroll | true
 tab-land-1024x600 | banner | present | true | under mentor | true | noHScroll | true
 tab-land-1024x600 | banner opens reports | 📊 تقارير سارة
 tab-land-1024x600 | student sees banner | 0
 tab-land-1024x600 | #sara-reports opens hub | true
+tab-land-1024x600 | analytics | link | true | sara panels left | 0 | noHScroll | true
 tab-land-1024x600 | page errors | []
 tab-portrait-800x1150 | reports | children | 2 | twoColumns | false | filter visible | true | close btn | true | noHScroll | true
 tab-portrait-800x1150 | filter buttons < 44px | 0
+tab-portrait-800x1150 | weekly per child | 2
+tab-portrait-800x1150 | weekly next btn in view | true
 tab-portrait-800x1150 | after filter عبود | children | 1
 tab-portrait-800x1150 | mentor report | 1 | noHScroll | true
 tab-portrait-800x1150 | banner | present | true | under mentor | true | noHScroll | true
 tab-portrait-800x1150 | banner opens reports | 📊 تقارير سارة
 tab-portrait-800x1150 | student sees banner | 0
 tab-portrait-800x1150 | #sara-reports opens hub | true
+tab-portrait-800x1150 | analytics | link | true | sara panels left | 0 | noHScroll | true
 tab-portrait-800x1150 | page errors | []
 phone-390x844 | reports | children | 2 | twoColumns | false | filter visible | true | close btn | true | noHScroll | true
 phone-390x844 | filter buttons < 44px | 0
+phone-390x844 | weekly per child | 2
+phone-390x844 | weekly next btn in view | true
 phone-390x844 | after filter عبود | children | 1
 phone-390x844 | mentor report | 1 | noHScroll | true
 phone-390x844 | banner | present | true | under mentor | true | noHScroll | true
 phone-390x844 | banner opens reports | 📊 تقارير سارة
 phone-390x844 | student sees banner | 0
 phone-390x844 | #sara-reports opens hub | true
+phone-390x844 | analytics | link | true | sara panels left | 0 | noHScroll | true
 phone-390x844 | page errors | []

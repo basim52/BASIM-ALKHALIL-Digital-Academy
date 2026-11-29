@@ -1,4 +1,3 @@
-import { SaraLevelTestsReport } from '../SaraLevelTestsReport';
 import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -46,7 +45,6 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { db, auth } from '../../lib/firebase';
-import { SaraProgressPanel } from '../SaraProgressPanel';
 import { LinkedChildPicker } from '../LinkedChildPicker';
 import { collection, query, where, getDocs, orderBy, limit } from 'firebase/firestore';
 import { Language } from '../../lib/translations';
@@ -349,7 +347,14 @@ export const SmartAnalytics: React.FC<SmartAnalyticsProps> = ({
       </div>
 
       <LinkedChildPicker value={studentId} onChange={(u, n) => { setStudentId(u); setPickedName(n); }} />
-      {studentId && !studentId.startsWith('sim_') && !isDemoMode && <SaraProgressPanel uid={studentId} />}
+      {/* Sara + Teachers' Class progress and Sara's level tests moved to Sara's area («📊 تقارير سارة»). */}
+      {onNavigateToSection && (
+        <div data-testid="analytics-sara-reports-link" dir={isRtl ? 'rtl' : 'ltr'} className="rounded-2xl border border-[#C49E3A]/50 bg-[#002147] px-4 py-3 text-white flex flex-wrap items-center gap-3">
+          <p className="min-w-0 flex-1 text-[13px] font-black">📊 {isRtl ? 'تقدم سارة واختبارات المستوى صارت في «تقارير سارة»' : "Sara's progress and level tests are now in «Sara's reports»"}</p>
+          <button type="button" data-testid="analytics-open-sara-reports" onClick={() => { try { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + '#sara-reports'); } catch { /* ignore */ } onNavigateToSection('sara-tutor'); }}
+            className="shrink-0 min-h-[44px] rounded-xl bg-[#C49E3A] px-4 text-[13px] font-black text-[#002147]">{isRtl ? 'افتح تقارير سارة' : "Open Sara's reports"}</button>
+        </div>
+      )}
 
       {/* Demo Mode Alert Banner */}
       {isDemoMode && (
@@ -482,8 +487,6 @@ export const SmartAnalytics: React.FC<SmartAnalyticsProps> = ({
 
           </div>
 
-          {/* Sara end-of-level tests (all 5 tracks): latest/best, pass/fail, weak lessons */}
-          <SaraLevelTestsReport studentId={studentId} isRtl={isRtl} level={level} />
 
           {/* 12 ACADEMIC PILLARS MATRIX - Fully linked to each section */}
           <div className="bg-white p-6 md:p-8 rounded-[2.5rem] border border-slate-200/80 shadow-xs space-y-6">

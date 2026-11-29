@@ -124,7 +124,6 @@ const AdminDashboard = lazy(() => import('./components/AdminDashboard').then(m =
 const VideoLibrary = lazy(() => import('./components/VideoLibrary').then(m => ({ default: m.VideoLibrary })));
 const StoryLibrary = lazy(() => import('./components/StoryLibrary').then(m => ({ default: m.StoryLibrary })));
 const ParentAIInsights = lazy(() => import('./components/ParentAIInsights').then(m => ({ default: m.ParentAIInsights })));
-const ParentWeeklyStepsReport = lazy(() => import('./components/ParentWeeklyStepsReport').then(m => ({ default: m.ParentWeeklyStepsReport })));
 const ParentWeeklyReportCard = lazy(() => import('./components/ParentWeeklyReportCard').then(m => ({ default: m.ParentWeeklyReportCard })));
 const ProgressRoadmap = lazy(() => import('./components/ProgressRoadmap').then(m => ({ default: m.ProgressRoadmap })));
 const ReadingLesson = lazy(() => import('./components/ReadingLesson').then(m => ({ default: m.ReadingLesson })));
@@ -3611,21 +3610,14 @@ Keep the tone encouraging, intellectual, and professional. Use markdown formatti
             exit={{ opacity: 0, y: -15 }}
             className="space-y-8"
           >
-            {/* 📑 WEEKLY PROGRESS REPORT CARD FOR CURRENT CHILD */}
-            {currentStudent && (
-              <div id="parent-weekly-steps-report-section">
-                <ParentWeeklyStepsReport student={currentStudent} parentUid={profile.uid} isParentAdmin={profile.role === UserRole.ADMIN} />
-              </div>
-            )}
-
-            {/* 📊 Sara's reports (Sara sessions, Sara/Teachers' Class progress, level tests, 🧭 the Mentor's report) moved to
+            {/* 📊 Sara's reports (weekly summary, Sara sessions, Sara/Teachers' Class progress, level tests, 🧭 the Mentor's report) moved to
                 Sara's own area: SaraTools «تقارير سارة». This card only links there. */}
             <div id="parent-sara-reports-link" data-testid="parent-sara-reports-link" className="rounded-3xl border border-[#C49E3A]/60 bg-gradient-to-l from-[#001a38] to-[#0a2d5c] px-4 py-4 sm:px-6 text-white shadow-md flex flex-col sm:flex-row sm:items-center gap-3">
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <span className="w-12 h-12 shrink-0 rounded-2xl border-2 border-[#C49E3A] bg-[#001a38] flex items-center justify-center text-[24px]">📊</span>
                 <div className="min-w-0">
                   <p className="text-[16px] sm:text-[18px] font-black text-[#E8C766] leading-tight">{isRtl ? 'تقارير سارة صارت في قسم سارة' : "Sara's reports now live in Sara's section"}</p>
-                  <p className="mt-0.5 text-[12px] font-bold text-white/80">{isRtl ? 'جلسات سارة، تقدم الدروس، اختبارات المستوى وتقرير المرشد لكل ابن' : "Sara's sessions, lesson progress, level tests and the Mentor's report for each child"}</p>
+                  <p className="mt-0.5 text-[12px] font-bold text-white/80">{isRtl ? 'التقرير الأسبوعي، جلسات سارة، تقدم الدروس، اختبارات المستوى وتقرير المرشد لكل ابن' : "Weekly summary, Sara's sessions, lesson progress, level tests and the Mentor's report for each child"}</p>
                 </div>
               </div>
               {onNavigate && (
