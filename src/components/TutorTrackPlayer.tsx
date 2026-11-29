@@ -27,13 +27,17 @@ import { normalizeChoice } from '../lib/choiceQuestion';
 import { useBoardNextTransition, boardDrawMs, ExercisesDoneCue, LessonSteps } from './BoardNextTransition';
 import { extractLessonItems } from '../lib/repeatPractice';
 import type { RepeatTeacher } from './SaraRepeatPractice';
+import LamaListenPick from './lama/LamaListenPick';
+import LamaTraceLetter from './lama/LamaTraceLetter';
+import LamaPic from './lama/LamaPic';
+import { LAMA_TRACK_ID, lamaListenItems, lamaTraceLetters, lamaTraceWord, lamaCardPic, lamaEmojiPic } from '../data/tutorTracks/lamaPhase1';
 const TutorTldrawBoard = lazy(() => import('./TutorTldrawBoard'));
 const SaraRepeatPractice = lazy(() => import('./SaraRepeatPractice'));
 
 const saveUnlocked = saveTutorUnlocked;
 export { readTutorUnlocked };
 
-type Step = { k: 'board' } | { k: 'explain' } | { k: 'check' } | { k: 'ex'; i: number } | { k: 'spell'; i: number } | { k: 'done' };
+type Step = { k: 'board' } | { k: 'listen'; i: number } | { k: 'trace'; i: number } | { k: 'explain' } | { k: 'check' } | { k: 'ex'; i: number } | { k: 'spell'; i: number } | { k: 'done' };
 
 const useVoice = (voice: string) => {
   const [st, setSt] = useState<'idle' | 'loading' | 'failed' | 'blocked'>('idle');
@@ -46,7 +50,21 @@ const useVoice = (voice: string) => {
   };
 };
 
-const Choices: React.FC<{ q: SaraChoiceQuestion; picked: number | null; onPick: (i: number) => void; big?: boolean }> = ({ q: raw, picked, onPick, big }) => { const q = normalizeChoice(raw); return (
+const Choices: React.FC<{ q: SaraChoiceQuestion; picked: number | null; onPick: (i: number) => void; big?: boolean; pics?: boolean; land?: boolean }> = ({ q: raw, picked, onPick, big, pics, land }) => { const q = normalizeChoice(raw);
+  // لمى: an emoji answer whose word has a 3D picture → a picture button (neutral alt «الخيار N»: the alt never gives the answer away).
+  const picOf = (o: string) => (pics && !/[a-z\u0600-\u06FF]/i.test(o) ? lamaEmojiPic(o) : undefined);
+  if (pics && q.options.some(o => picOf(o))) return (
+    <div data-testid="lama-pic-options" className="grid grid-cols-3 gap-2 shrink-0" dir="ltr">
+      {q.options.map((o, i) => {
+        const ring = picked === null ? '#f9a8d4' : i === q.correctIndex ? '#10b981' : i === picked ? '#f43f5e' : '#e2e8f0';
+        return <button key={i} data-testid="tutor-option" data-pic={picOf(o) ? '1' : '0'} aria-label={`الخيار ${i + 1}`} disabled={picked !== null} onClick={() => onPick(i)}
+          className={`rounded-2xl bg-white border-4 p-1 flex items-center justify-center ${picked !== null && i !== q.correctIndex && i !== picked ? 'opacity-60' : ''}`} style={{ borderColor: ring }}>
+          <LamaPic src={picOf(o)} emoji={o} alt={`الخيار ${i + 1}`} eager={i === 0} className={land ? 'h-[min(30vh,190px)] w-auto max-w-full' : 'w-full h-auto max-h-[26vh]'} emojiClassName="text-[44px] py-3" testId="tutor-option-pic" />
+        </button>;
+      })}
+    </div>
+  );
+  return (
   <div className="grid gap-1.5 shrink-0">
     {q.options.map((o, i) => {
       const st = picked === null ? 'bg-white text-[#001a38] border-amber-300' : i === q.correctIndex ? 'bg-emerald-100 text-emerald-900 border-emerald-500' : i === picked ? 'bg-rose-100 text-rose-900 border-rose-500' : 'bg-white/60 text-slate-600 border-slate-200';
@@ -79,6 +97,11 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
   const [freeTalk, setFreeTalk] = useState(false); // «دردشة حرة» from the map: this teacher's existing chat, no lesson scope
   const calls = useMemo(() => (lesson?.board ? toToolCalls(lesson.board) : []), [lesson]);
   const kidsBoard = !!(persona.kids && lesson?.kids);
+  // 🔤 لمى (المرحلة 1): «اسمع واختر الحرف» (lessons 1–30) then «تتبّع الحرف» (1–5 + 30), between the board and the old questions.
+  const lamaTrack = track.id === LAMA_TRACK_ID;
+  const listenItems = useMemo(() => (lamaTrack && lessonRaw && !lessonRaw.pics ? lamaListenItems(lessonRaw) : []), [lamaTrack, lessonRaw]);
+  const traceLetters = useMemo(() => (lamaTrack && lessonRaw && !lessonRaw.pics ? lamaTraceLetters(lessonRaw) : []), [lamaTrack, lessonRaw]);
+  const afterBoard = (): Step => (listenItems.length ? { k: 'listen', i: 0 } : traceLetters.length ? { k: 'trace', i: 0 } : { k: 'check' });
   const boardNarration = lesson?.content ? (kidsBoard ? `${lesson.content.explanationAr} ${lesson.kids!.say}` : `${lesson.content.explanationAr} ${lesson.content.example.map(e => e.en).join('. ')}`) : '';
   // Board end → check question: this teacher's own cloud voice says the cue line, gold card + 3s countdown (first run only).
   const trans = useBoardNextTransition({
@@ -86,7 +109,7 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
     drawMs: kidsBoard ? 1500 : boardDrawMs(calls.length),
     say: (text, onEnd) => v.play(text, { done: onEnd, fail: onEnd }),
     stopSay: () => v.stop(),
-    onAdvance: () => { v.stop(); setPicked(null); setCheckWrong(false); setStep({ k: 'check' }); },
+    onAdvance: () => { v.stop(); setPicked(null); setCheckWrong(false); setStep(afterBoard()); },
     onReplay: () => { setReplay(r => r + 1); playBoard(boardNarration, true); },
     focusSel: '[data-testid=tutor-q]',
   });
@@ -117,6 +140,7 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
     );
   };
   const land = useLandscapeSplit(); // tablet landscape: picture lessons + result screen use two columns
+  const lamaLand = land && lamaTrack; // لمى: every lesson screen (board, listen, trace, questions, spelling) in two columns
 
   const shell = (head: React.ReactNode, body: React.ReactNode) => (
     <div data-testid="tutor-track" className="flex-1 min-h-0 p-3 flex flex-col gap-2 bg-[#001a38] text-white overflow-hidden">
@@ -126,7 +150,7 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
         <ExplainLangToggle />
         {lesson?.content && <button onClick={() => { v.stop(); setTalk(true); }} data-testid={`tutor-lesson-talk-${persona.id}`} className="shrink-0 px-2.5 py-1.5 rounded-xl bg-[#0a2d5c] border border-[#C49E3A] text-amber-300 text-[11px] font-black">💬 {t("محاورة", "Talk with")} {NM}</button>}
       </div>
-      {lesson?.content && !(land && lesson.pics) && <LessonSteps at={step.k === 'done' ? 2 : step.k === 'check' || step.k === 'ex' || step.k === 'spell' ? 1 : 0} repeat={repeatItems.length > 0} />}
+      {lesson?.content && !(land && lesson.pics) && !lamaLand && <LessonSteps at={step.k === 'done' ? 2 : step.k === 'check' || step.k === 'ex' || step.k === 'spell' || step.k === 'listen' || step.k === 'trace' ? 1 : 0} repeat={repeatItems.length > 0} />}
       {body}
       <TtsDebugOverlay />
     </div>
@@ -199,7 +223,7 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
             trackTitleAr={track.titleAr} trackTitleEn={(track as { titleEn?: string }).titleEn} kind={style.kind} colorOffset={style.colorOffset} numbering="level"
             teacherImage={`/tutors/${persona.id}.webp`} teacherNameAr={persona.nameAr} teacherNameEn={persona.nameEn} teacherEmoji={persona.emoji}
             onOpen={l => openLesson(l)} onFreeChat={() => { v.stop(); setFreeTalk(true); }}
-            renderLevelBanner={linaTrack ? linaBadge : roselinaTrack ? roselinaBanner : undefined} renderLevelEnd={linaTrack ? linaLevelEnd : undefined} />
+            renderLevelBanner={linaTrack ? linaBadge : roselinaTrack ? roselinaBanner : undefined} renderLevelEnd={linaTrack ? linaLevelEnd : undefined} split={lamaLand} />
         </div>
         <TtsDebugOverlay />
       </div>
@@ -208,7 +232,7 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
 
   const c = lesson.content!;
   if (talk) return <TutorConversation persona={persona} onBack={() => setTalk(false)} lesson={{ titleEn: lesson.titleEn, titleAr: lesson.titleAr, examples: c.example.map(e => e.en) }} />;
-  const total = lesson.pics ? picTotal(lesson.pics) : 1 + c.exercises.length + spellItems.length;
+  const total = lesson.pics ? picTotal(lesson.pics) : listenItems.length + 1 + c.exercises.length + spellItems.length;
   // 🏆 روزلينا: an end-of-level test only moves the counter on at the pass mark (70%); every other lesson behaves as before.
   const passMark = lesson.exam ? roselinaPassMark(total) : 0;
   const examPassed = correct >= passMark;
@@ -226,17 +250,48 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
     t={t} teacherNameAr={persona.nameAr} teacherNameEn={persona.nameEn} faceId={persona.id} speaking={v.st === 'loading'} say={text => v.play(text)} stop={v.stop}
     onDone={n => { setCorrect(n); finish(); }} />);
 
+  const toExercises = () => { v.stop(); setPicked(null); setCheckWrong(false); setStep(afterBoard()); };
+  /** لمى: tapping a card says only that card's word (no explanation, no other cards). */
+  const lamaCards = lamaTrack ? { pic: lamaCardPic, onCard: (card: { en: string }) => v.play(card.en) } : {};
+  if (step.k === 'board' && kids && lamaLand) return shell(head, <div data-testid="lama-board-split" data-layout="split" className="flex-1 min-h-0 flex flex-row gap-3">
+    <div className="flex-1 min-w-0 min-h-0">
+      <KidsCardBoard persona={persona} listTitle={kids.listTitle} cards={kids.cards} speaking={v.st === 'loading'} onSpeak={() => playBoard(narration)} wide {...lamaCards} />
+    </div>
+    <div className="w-[min(30%,280px)] shrink-0 min-h-0 flex flex-col gap-2">
+      <div onClickCapture={e => { if ((e.target as HTMLElement).closest('[data-testid=tutor-voice]')) setReplay(r => r + 1); }}><VoiceBtn text={narration} onPlay={() => playBoard(narration)} /></div>
+      <p className="text-[12px] leading-6 font-bold text-white/85 overflow-y-auto min-h-0" data-testid="lama-board-explain">{c.explanationAr}</p>
+      <p className="text-[11px] font-black text-amber-200">{t('👆 اضغط أي بطاقة وتسمع كلمتها', '👆 Tap a card to hear its word')}</p>
+      <div className="flex-1" />
+      {trans.banner}
+      {!trans.banner && nextBtn(t('التمارين', 'Exercises'), toExercises)}
+    </div>
+  </div>);
+
   if (step.k === 'board') return shell(head, <>
     <div onClickCapture={e => { if ((e.target as HTMLElement).closest('[data-testid=tutor-voice]')) setReplay(r => r + 1); }}><VoiceBtn text={narration} onPlay={() => playBoard(narration)} /></div>
     <div className="flex-1 min-h-0">
-      {kids ? <KidsCardBoard persona={persona} listTitle={kids.listTitle} cards={kids.cards} speaking={v.st === 'loading'} onSpeak={() => playBoard(narration)} /> :
+      {kids ? <KidsCardBoard persona={persona} listTitle={kids.listTitle} cards={kids.cards} speaking={v.st === 'loading'} onSpeak={() => playBoard(narration)} {...lamaCards} /> :
       <Suspense fallback={<div className="w-full h-full rounded-2xl border-2 border-amber-400/60 bg-[#0a2d5c] flex items-center justify-center text-[12px] font-bold text-amber-200">{t("جاري فتح السبورة…", "Opening the board…")}</div>}>
         <TutorTldrawBoard calls={calls} personaId={persona.id} lessonTitle={`${lesson.titleEn} (${lesson.titleAr})`} speaking={v.st === 'loading'} replayKey={replay} onSpeak={() => { setReplay(r => r + 1); playBoard(narration, true); }} />
       </Suspense>}
     </div>
     {trans.banner}
-    {!trans.banner && nextBtn(t('التمارين', 'Exercises'), () => { v.stop(); setPicked(null); setCheckWrong(false); setStep({ k: 'check' }); })}
+    {!trans.banner && nextBtn(t('التمارين', 'Exercises'), toExercises)}
   </>);
+
+  // 👂 لمى: «اسمع واختر الحرف» (counts in «جاوبت س من ص» only; nothing new is stored)
+  if (step.k === 'listen' && listenItems[step.i] && persona.kids) {
+    const li = step.i;
+    return shell(head, <LamaListenPick key={`${lesson.id}-l${li}`} item={listenItems[li]} n={li + 1} of={listenItems.length} qNo={li + 1} qTotal={total} k={persona.kids} t={t} land={lamaLand}
+      speaking={v.st === 'loading'} say={w => v.play(w)} onAnswer={right => { if (right) setCorrect(x => x + 1); }}
+      onNext={() => { v.stop(); setStep(li + 1 < listenItems.length ? { k: 'listen', i: li + 1 } : traceLetters.length ? { k: 'trace', i: 0 } : { k: 'check' }); }} />);
+  }
+  // ✍️ لمى: «تتبّع الحرف» (practice only: not scored, nothing stored)
+  if (step.k === 'trace' && traceLetters[step.i] && persona.kids) {
+    const ti = step.i; const L = traceLetters[ti];
+    return shell(head, <LamaTraceLetter key={`${lesson.id}-t${ti}`} letter={L} word={lamaTraceWord(L, kids?.cards)} n={ti + 1} of={traceLetters.length} k={persona.kids} t={t} land={lamaLand}
+      say={w => v.play(w)} onNext={() => { v.stop(); setPicked(null); setCheckWrong(false); setStep(ti + 1 < traceLetters.length ? { k: 'trace', i: ti + 1 } : { k: 'check' }); }} />);
+  }
 
   if (step.k === 'explain') return shell(head, <>
     <VoiceBtn text={narration} />
@@ -244,7 +299,9 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
       <p className="text-[14px] leading-7 font-bold" data-testid="tutor-explain">{c.explanationAr}</p>
       {c.example.map((e, i) => persona.kids ? (
         <div key={i} data-testid="kids-example" className="rounded-2xl bg-white px-3 py-2 flex items-center gap-2.5" style={{ border: `3px solid ${persona.kids.accent}` }}>
-          {kids?.cards[i] && <span className="text-[28px] leading-none shrink-0" aria-hidden>{kids.cards[i].emoji}</span>}
+          {kids?.cards[i] && (lamaTrack && lamaCardPic(kids.cards[i])
+            ? <LamaPic src={lamaCardPic(kids.cards[i])} emoji={kids.cards[i].emoji} eager={i === 0} className="w-12 h-12 shrink-0" emojiClassName="text-[28px]" />
+            : <span className="text-[28px] leading-none shrink-0" aria-hidden>{kids.cards[i].emoji}</span>)}
           <span className="min-w-0 flex-1"><p dir="ltr" className="text-[16px] font-black text-start" style={{ color: persona.kids.ink }}>{e.en}</p>{t(e.ar, '') && <p className="text-[12px] text-slate-500 font-bold">{e.ar}</p>}</span>
         </div>
       ) : (
@@ -259,8 +316,8 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
   if (step.k === 'spell' && spellItems[step.i]) {
     const si = step.i;
     return shell(head, <>
-      <p className="text-[12px] font-black text-amber-200 shrink-0">{t('تمرين', 'Exercise')} {c.exercises.length + si + 1} / {total - 1} · {t('إملاء', 'Spelling')}</p>
-      <div className="rounded-2xl bg-white p-3 overflow-y-auto">
+      <p className="text-[12px] font-black text-amber-200 shrink-0">{t('تمرين', 'Exercise')} {c.exercises.length + si + 1} / {total - 1 - listenItems.length} · {t('إملاء', 'Spelling')}</p>
+      <div data-testid="tutor-spell" data-layout={lamaLand ? 'split' : 'stack'} className={`rounded-2xl bg-white p-3 overflow-y-auto ${lamaLand ? 'w-full max-w-3xl mx-auto min-h-0 shrink' : ''}`}>
         <SpellingExercise key={`${lesson.id}-sp-${si}`} kids={!!persona.kids} item={spellItems[si]} speak={w => v.play(w)}
           onDone={first => { if (first) setCorrect(x => x + 1); if (si + 1 < spellItems.length) setStep({ k: 'spell', i: si + 1 }); else finish(); }} />
       </div>
@@ -270,15 +327,16 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
 
   if (step.k === 'check' || step.k === 'ex') {
     const q = step.k === 'check' ? c.check : c.exercises[step.i];
-    const n = step.k === 'check' ? 1 : step.i + 2;
+    const n = listenItems.length + (step.k === 'check' ? 1 : step.i + 2);
     const isLast = step.k === 'ex' && step.i === c.exercises.length - 1 && !spellItems.length;
     const lastEx = step.k === 'ex' && step.i === c.exercises.length - 1;
-    return shell(head, <>
+    const qHead = (
       <div className="flex items-center gap-2 shrink-0">
         <p data-testid="tutor-q" tabIndex={-1} className="flex-1 text-[11px] font-black text-amber-300 outline-none">{t('سؤال', 'Question')} {n} {t('من', 'of')} {total}</p>
         {step.k === 'check' && picked === null && <button onClick={() => { v.stop(); setStep({ k: 'explain' }); }} data-testid="tutor-read-explain" className="px-2 py-0.5 rounded-lg bg-white/10 text-[11px] font-black text-amber-200">{t('📖 اقرأ الشرح', '📖 Read the explanation')}</button>}
       </div>
-      {persona.kids ? (
+    );
+    const prompt = persona.kids ? (
         <div className="rounded-2xl bg-white p-3 shrink-0" style={{ border: `4px solid ${persona.kids.accent}`, background: persona.kids.soft }} data-testid="kids-question">
           <p className="text-[14px] font-black" style={{ color: persona.kids.ink }}><BidiText text={q.promptAr} /></p>
           {q.promptEn && <p dir="ltr" className="text-[18px] font-black text-start mt-1" style={{ color: persona.kids.ink }}>{q.promptEn.split('___').map((p, i, a) => <React.Fragment key={i}>{p}{i < a.length - 1 && <span className="inline-block w-12 mx-1 border-b-[3px] align-baseline" style={{ borderColor: persona.kids!.accent, background: '#fff' }}>&nbsp;</span>}</React.Fragment>)}</p>}
@@ -287,18 +345,30 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
       <div className="rounded-xl bg-[#0a2d5c] border border-amber-400/40 p-3 shrink-0">
         <p className="text-[14px] font-black"><BidiText text={q.promptAr} /></p>
         {q.promptEn && <p dir="ltr" className="text-[15px] font-black text-amber-200 text-start mt-1">{q.promptEn}</p>}
-      </div>)}
-      <Choices big={!!persona.kids} q={q} picked={picked} onPick={i => { setPicked(i); if (i === q.correctIndex) setCorrect(x => x + 1); else if (step.k === 'check') setCheckWrong(true); }} />
+      </div>);
+    const choices = <Choices big={!!persona.kids} pics={lamaTrack} land={lamaLand} q={q} picked={picked} onPick={i => { setPicked(i); if (i === q.correctIndex) setCorrect(x => x + 1); else if (step.k === 'check') setCheckWrong(true); }} />;
+    const feedback = <>
       {picked !== null && <p className={`text-[13px] font-black shrink-0 ${picked === q.correctIndex ? 'text-emerald-300' : 'text-rose-300'}`}>{picked === q.correctIndex ? <><CheckCircle2 size={15} className="inline" /> {t('صح!', 'Correct!')}</> : <><XCircle size={15} className="inline" /> {t('الجواب:', 'Answer:')} <span dir="ltr">{q.options[q.correctIndex]}</span></>}</p>}
-      {step.k === 'check' && checkWrong && <p className="text-[12px] leading-6 font-bold text-white/85 rounded-xl bg-white/5 p-2 overflow-hidden" data-testid="tutor-alt">{c.altExplanationAr}</p>}
-      <div className="flex-1" />
-      {nextBtn(isLast ? t('النتيجة', 'Result') : t('التالي', 'Next'), () => {
+      {step.k === 'check' && checkWrong && <p className={`text-[12px] leading-6 font-bold text-white/85 rounded-xl bg-white/5 p-2 ${lamaLand ? 'overflow-y-auto min-h-0' : 'overflow-hidden'}`} data-testid="tutor-alt">{c.altExplanationAr}</p>}
+    </>;
+    const next = nextBtn(isLast ? t('النتيجة', 'Result') : t('التالي', 'Next'), () => {
         setPicked(null);
         if (step.k === 'check') setStep({ k: 'ex', i: 0 });
         else if (!lastEx) setStep({ k: 'ex', i: step.i + 1 });
         else if (spellItems.length) setStep({ k: 'spell', i: 0 });
         else finish();
-      }, picked === null)}
+      }, picked === null);
+    if (lamaLand) return shell(head, <div data-testid="tutor-question-split" data-layout="split" className="flex-1 min-h-0 flex flex-row gap-3">
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-2">{qHead}{prompt}{feedback}</div>
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-2"><div className="flex-1" />{choices}<div className="flex-1" />{next}</div>
+    </div>);
+    return shell(head, <>
+      {qHead}
+      {prompt}
+      {choices}
+      {feedback}
+      <div className="flex-1" />
+      {next}
     </>);
   }
 
