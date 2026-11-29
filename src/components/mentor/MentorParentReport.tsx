@@ -12,7 +12,7 @@ import { ALL_TRACKS, PERSONA_AR, REAL_READERS, trackById, type ChildProgress, ty
  */
 interface ChildData { child: LinkedChild; progress: ChildProgress; summary: any; goals: WeeklyGoal[]; alerts: { id: string; excerpt: string; createdAt: number }[] }
 
-export const MentorParentReport: React.FC<{ parentUid?: string; kids?: LinkedChild[]; readers?: Partial<MentorReaders> }> = ({ parentUid, kids: given, readers }) => {
+export const MentorParentReport: React.FC<{ parentUid?: string; kids?: LinkedChild[]; readers?: Partial<MentorReaders>; /** «تقارير سارة» already has its own «الجميع»/child filter. */ hideFilter?: boolean }> = ({ parentUid, kids: given, readers, hideFilter = false }) => {
   const R = useMemo(() => ({ ...REAL_READERS, ...readers }), [readers]);
   const me = parentUid || auth.currentUser?.uid || '';
   const [data, setData] = useState<ChildData[] | null>(null);
@@ -35,12 +35,12 @@ export const MentorParentReport: React.FC<{ parentUid?: string; kids?: LinkedChi
     <section data-testid="mentor-parent-report" className="rounded-3xl border border-[#C49E3A]/70 bg-gradient-to-l from-[#001a38] to-[#0a2d5c] p-4 sm:p-5 text-white shadow-lg" dir="rtl">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-[19px] sm:text-[22px] font-black text-[#E8C766]">🧭 تقرير المرشد الأسبوعي</h2>
-        <div className="ms-auto flex flex-wrap gap-1.5" role="group" aria-label="اختيار الطالب">
+        {!hideFilter && <div className="ms-auto flex flex-wrap gap-1.5" role="group" aria-label="اختيار الطالب">
           {[{ uid: 'all', name: 'الجميع' }, ...(data || []).map(d => ({ uid: d.child.uid, name: d.child.displayName }))].map(o => (
             <button key={o.uid} onClick={() => setFilter(o.uid)} aria-pressed={filter === o.uid}
               className={`min-h-[44px] px-3.5 rounded-full text-[13px] font-black border ${filter === o.uid ? 'bg-[#C49E3A] text-[#002147] border-[#C49E3A]' : 'bg-[#002147] text-white border-[#C49E3A]/40'}`}><span className="max-w-[140px] truncate inline-block align-bottom">{o.name}</span></button>
           ))}
-        </div>
+        </div>}
       </div>
       {!data && <p className="mt-3 text-[13px] font-bold text-white/70">نجهّز التقرير…</p>}
       <div className="mt-3 grid gap-3 [@media(min-width:900px)]:grid-cols-2">
@@ -66,7 +66,7 @@ const ChildCard: React.FC<{ d: ChildData; parentUid: string; R: MentorReaders; o
   const [chatOpen, setChatOpen] = useState(false);
   const [chat, setChat] = useState<{ id: string; from: string; text: string }[] | null>(null);
   return (
-    <article data-testid="mentor-parent-child" className="rounded-2xl bg-white text-[#001a38] p-3.5 flex flex-col gap-2">
+    <article data-testid="mentor-parent-child" className="min-w-0 rounded-2xl bg-white text-[#001a38] p-3.5 flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <h3 className="text-[17px] font-black">{d.child.displayName}</h3>
         <span className="ms-auto rounded-full bg-amber-100 px-2.5 py-1 text-[12px] font-black">⭐ {Number(d.summary?.stars) || 0} نجمة</span>
@@ -115,7 +115,7 @@ const GoalsEditor: React.FC<{ childUid: string; parentUid: string; save: MentorR
           <button aria-label="حذف الهدف" onClick={() => { setList(l => l.filter(x => x.id !== g.id)); setState('idle'); }} className="shrink-0 w-11 h-11 flex items-center justify-center rounded-lg text-rose-700"><Trash2 size={15} /></button>
         </li>))}</ul>}
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <select value={trackId} onChange={e => setTrackId(e.target.value)} aria-label="المعلم والقسم" className="min-w-0 flex-1 min-h-[44px] rounded-lg border border-emerald-300 bg-white px-2 text-[12.5px] font-bold">
+        <select value={trackId} onChange={e => setTrackId(e.target.value)} aria-label="المعلم والقسم" className="min-w-0 flex-1 basis-full sm:basis-0 min-h-[44px] rounded-lg border border-emerald-300 bg-white px-2 text-[12.5px] font-bold">
           {ALL_TRACKS.map(t => <option key={t.id} value={t.id}>{PERSONA_AR[t.personaId] || 'سارة'} — {t.titleAr}</option>)}
         </select>
         <select value={target} onChange={e => setTarget(Number(e.target.value))} aria-label="عدد الدروس" className="min-h-[44px] rounded-lg border border-emerald-300 bg-white px-2 text-[12.5px] font-bold">
