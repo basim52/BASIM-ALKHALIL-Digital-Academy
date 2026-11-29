@@ -124,6 +124,7 @@ const AdminDashboard = lazy(() => import('./components/AdminDashboard').then(m =
 const VideoLibrary = lazy(() => import('./components/VideoLibrary').then(m => ({ default: m.VideoLibrary })));
 const StoryLibrary = lazy(() => import('./components/StoryLibrary').then(m => ({ default: m.StoryLibrary })));
 const ParentAIInsights = lazy(() => import('./components/ParentAIInsights').then(m => ({ default: m.ParentAIInsights })));
+const MentorParentReport = lazy(() => import('./components/mentor/MentorParentReport'));
 const ParentWeeklyStepsReport = lazy(() => import('./components/ParentWeeklyStepsReport').then(m => ({ default: m.ParentWeeklyStepsReport })));
 const ParentWeeklyReportCard = lazy(() => import('./components/ParentWeeklyReportCard').then(m => ({ default: m.ParentWeeklyReportCard })));
 const ProgressRoadmap = lazy(() => import('./components/ProgressRoadmap').then(m => ({ default: m.ProgressRoadmap })));
@@ -3619,6 +3620,11 @@ Keep the tone encouraging, intellectual, and professional. Use markdown formatti
                 <ParentWeeklyStepsReport student={currentStudent} parentUid={profile.uid} isParentAdmin={profile.role === UserRole.ADMIN} />
               </div>
             )}
+
+            {/* 🧭 تقرير المرشد: weekly report + goals for every linked child (filter «الجميع» / one child) */}
+            <div id="parent-mentor-report-section">
+              <Suspense fallback={null}><MentorParentReport parentUid={profile.uid} /></Suspense>
+            </div>
 
             {/* Old ParentWeeklyReportCard hidden: replaced by ParentWeeklyStepsReport (real data only) */}
             {false && <div id="parent-weekly-report-section">

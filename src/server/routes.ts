@@ -1,5 +1,6 @@
 import { abboudTeacherHandler } from './abboudTeacher.js';
 import { iceServersHandler } from './iceServers.js';
+import { mentorHandlers } from './mentor.js';
 import { LESSON_TRIGRAMS_B64 } from "./generated/lessonTrigrams.js";
 import { textTrigrams } from "./lessonTextNorm.js";
 import "dotenv/config";
@@ -2164,6 +2165,22 @@ ${JSON.stringify(texts)}`;
     });
     return result.text || '';
   }));
+
+  // 🧭 «المرشد»: stars/grades/chat are written ONLY here (Admin SDK); uid from the verified ID token.
+  const mentor = mentorHandlers({
+    db: () => getAdminDb(),
+    serverTimestamp: () => FieldValue.serverTimestamp(),
+    generate: async (prompt, systemInstruction) => {
+      if (!initAI() || !aiLive) throw new Error('AI_UNAVAILABLE');
+      const result = await callAiWithRetry({ contents: [{ role: 'user', parts: [{ text: prompt }] }], config: { systemInstruction, responseMimeType: 'application/json', temperature: 0.5 } }, 1);
+      return result.text || '';
+    },
+  });
+  app.post("/api/mentor/seen", mentor.seen);
+  app.post("/api/mentor/homework/issue", mentor.issue);
+  app.post("/api/mentor/homework/submit", mentor.submit);
+  app.post("/api/mentor/chat", mentor.chat);
+  app.post("/api/mentor/mood", mentor.mood);
 
   // Modern AI Omnipresent Instant Tutor Endpoint
   app.post("/api/ai/instant-tutor", async (req, res) => {
