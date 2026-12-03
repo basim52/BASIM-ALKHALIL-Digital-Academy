@@ -6,6 +6,7 @@ import {
   riyadhDate, riyadhWeekId, acceptableHomeworkDay, goalProgress, validGoals, weeklyReportLines, stampCompletedGoals, goalsNeedStamp, isGoalArchived, formatGoalCompletedDate, cleanMessage, mentorSystemPrompt, publicTask, praise,
   MAX_MSG_LEN, DAILY_MSG_LIMIT, type PoolLesson, type HomeworkTask,
 } from '../src/lib/mentor/core';
+import { collectGoalLists, EXPORT_WIDTH, EXPORT_PIXEL_RATIO, goalDateLabel } from '../src/lib/mentor/exportModel';
 import { mentorHandlers, cleanTasks } from '../src/server/mentor';
 
 // ───────────── fixtures ─────────────
@@ -255,4 +256,32 @@ test('UI wiring: big banner right below «مدرسة حياة», mentor is React
   const pr = readFileSync('src/components/mentor/MentorParentReport.tsx', 'utf8'); assert.match(pr, /الجميع/);
   assert.match(pr, /الأرشيف/); assert.match(pr, /تصدير صورة/);
   assert.match(readFileSync('src/lib/mentor/exportCard.ts', 'utf8'), /exportElementPng/);
+  assert.match(readFileSync('src/components/mentor/MentorExportSheet.tsx', 'utf8'), /mentor-export-sheet-inner/);
 });
+
+test('export model: archive + active lists, 1080px sheet at pixelRatio 2', () => {
+  const doneAt = Date.parse('2026-12-02T12:00:00Z');
+  const goals = [
+    { id: 'g-done', trackId: 'tutor-noura', teacherAr: 'نورة', trackAr: 'الأخطاء الشائعة', target: 5, baseline: 5, completedAt: doneAt },
+    { id: 'g-open', trackId: 'tutor-lama', teacherAr: 'لمى', trackAr: 'الحروف', target: 3, baseline: 4 },
+    { id: 'g-open2', trackId: 'foundations', teacherAr: 'سارة', trackAr: 'أساسيات الإنجليزي للمبتدئين', target: 4, baseline: 9 },
+  ];
+  const history = [{ weekId: '2026-11-22', goals: [
+    { id: 'g-old', trackId: 'tutor-noura', teacherAr: 'نورة', trackAr: 'الجملة الاسمية', target: 2, baseline: 0, completedAt: Date.parse('2026-11-24T10:00:00Z') },
+  ] }];
+  const { active, archived } = collectGoalLists(goals, history, { 'tutor-noura': 10, 'tutor-lama': 5, foundations: 11 });
+  assert.deepEqual(active.map(g => g.id), ['g-open', 'g-open2']);
+  assert.deepEqual(archived.map(g => g.id), ['g-done', 'g-old']);
+  assert.equal(active.find(g => g.id === 'g-open2')?.trackAr, 'أساسيات الإنجليزي للمبتدئين');
+  assert.equal(active.find(g => g.id === 'g-open2')?.done, 2);
+  assert.match(goalDateLabel(archived[0]), /ديسمبر|12|٢٠٢٦|2026/);
+  assert.equal(EXPORT_WIDTH, 1080);
+  assert.ok(EXPORT_PIXEL_RATIO >= 2);
+  const card = readFileSync('src/lib/mentor/exportCard.ts', 'utf8');
+  assert.match(card, /EXPORT_WIDTH/);
+  assert.match(card, /EXPORT_PIXEL_RATIO/);
+  const sheet = readFileSync('src/components/mentor/MentorExportSheet.tsx', 'utf8');
+  assert.match(sheet, /تقرير المرشد الأسبوعي/);
+  assert.match(sheet, /mentor-export-sheet-inner/);
+});
+
