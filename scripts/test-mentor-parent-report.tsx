@@ -38,11 +38,12 @@ const progress = (passedByTrack: Record<string, number>) => ({
 
 function readers(saves: unknown[]) {
   return {
-    loadChildProgress: async (uid: string) => progress(uid === 'k1' ? { 'tutor-noura': 10, 'tutor-lama': 5 } : { 'tutor-lama': 1 }),
+    loadChildProgress: async (uid: string) => progress(uid === 'k1' ? { 'tutor-noura': 10, 'tutor-lama': 5, foundations: 11 } : { 'tutor-lama': 1 }),
     loadSummary: async () => ({ stars: 12, weeks: { [riyadhWeekId()]: { hwDays: ['2026-12-01'], stars: 4, correctFirst: 3, total: 4 } } }),
     loadGoals: async (uid: string) => uid === 'k1' ? [
       { id: 'g-done', trackId: 'tutor-noura', teacherAr: 'نورة', trackAr: 'الأخطاء الشائعة', target: 5, baseline: 5 }, // 10-5=5 → تم 5 من 5
       { id: 'g-open', trackId: 'tutor-lama', teacherAr: 'لمى', trackAr: 'الحروف', target: 3, baseline: 4 }, // 5-4=1 → 1 من 3
+      { id: 'g-open2', trackId: 'foundations', teacherAr: 'سارة', trackAr: 'أساسيات الإنجليزي للمبتدئين', target: 4, baseline: 9 },
     ] : [],
     loadGoalHistory: async (uid: string) => uid === 'k1' ? [{ weekId: '2026-11-22', goals: [
       { id: 'g-old', trackId: 'tutor-noura', teacherAr: 'نورة', trackAr: 'الجملة الاسمية', target: 2, baseline: 0, completedAt: doneAt },
@@ -63,9 +64,11 @@ test('completed goals leave the weekly list and appear in a collapsed الأرش
   const abood = cards.find(c => c.textContent!.includes('Abood B'))!;
   assert.ok(abood);
   const rows = abood.querySelectorAll('[data-testid="mentor-goal-row"]');
-  assert.equal(rows.length, 1, 'only the unfinished goal stays in the weekly list');
-  assert.ok(rows[0].textContent!.includes('الحروف'));
-  assert.ok(rows[0].textContent!.includes('1 من 3'));
+  assert.equal(rows.length, 2, 'only the unfinished goals stay in the weekly list');
+  const rowText = [...rows].map(r => r.textContent || '').join('\n');
+  assert.ok(rowText.includes('الحروف'));
+  assert.ok(rowText.includes('1 من 3'));
+  assert.ok(rowText.includes('أساسيات الإنجليزي للمبتدئين') || rowText.includes('أساسيات'));
   assert.ok(!rows[0].textContent!.includes('الأخطاء الشائعة'));
   const archive = abood.querySelector('[data-testid="mentor-goals-archive"]') as HTMLDetailsElement;
   assert.ok(archive, 'archive section is present');
@@ -105,5 +108,31 @@ test('filter «الجميع» / one child, add+save still work, archive hidden w
   assert.ok(moh.textContent!.includes('انحفظت') || saves.length >= 1);
   await click(filter[0]); await m.settle();
   assert.equal(m.qa('[data-testid="mentor-parent-child"]').length, 2);
+  m.root.unmount();
+});
+
+test('dedicated export sheet lists every full goal and the report lines, without truncating', async () => {
+  const saves: unknown[] = [];
+  const m = await mount(<MentorParentReport parentUid="dad" kids={kids as any} readers={readers(saves)} />);
+  const sheet = document.querySelector('[data-testid="mentor-export-sheet"][data-child="k1"]') as HTMLElement;
+  assert.ok(sheet, 'export sheet is mounted (off-screen) for Abood B');
+  const text = sheet.textContent || '';
+  assert.ok(text.includes('تقرير المرشد الأسبوعي'));
+  assert.ok(text.includes('Abood B'));
+  assert.ok(text.includes('أساسيات الإنجليزي للمبتدئين'), 'full track title, not truncated');
+  assert.ok(text.includes('الأخطاء الشائعة'));
+  assert.ok(text.includes('الجملة الاسمية'));
+  assert.ok(text.includes('الحروف'));
+  assert.ok(text.includes('تم · 5 من 5'));
+  assert.ok(text.includes('ما تم بعد · 1 من 3') || text.includes('1 من 3'));
+  assert.ok(text.includes('ما تم بعد · 2 من 4') || text.includes('2 من 4'));
+  assert.equal(sheet.querySelectorAll('[data-testid="mentor-export-active-row"]').length, 2);
+  assert.equal(sheet.querySelectorAll('[data-testid="mentor-export-archive-row"]').length, 2);
+  assert.ok(sheet.querySelector('[data-testid="mentor-export-strength"]')?.textContent);
+  assert.ok(sheet.querySelector('[data-testid="mentor-export-follow"]')?.textContent);
+  assert.ok(sheet.querySelector('[data-testid="mentor-export-dinner"]')?.textContent);
+  assert.ok(!(sheet.textContent || '').includes('…'), 'sheet must not truncate with an ellipsis');
+  const style = (sheet.firstElementChild as HTMLElement)?.style;
+  assert.ok(style && (style.width === '1080px' || sheet.style.width === '1080px'));
   m.root.unmount();
 });

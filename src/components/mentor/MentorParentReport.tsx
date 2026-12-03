@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Plus, Trash2, Save, MessageCircle, AlertTriangle, ImageDown, ChevronDown } from 'lucide-react';
 import { auth } from '../../lib/firebase';
 import { loadLinkedChildren, type LinkedChild } from '../../lib/linkedChildren';
@@ -10,6 +11,8 @@ import {
 } from '../../lib/mentor/core';
 import { ALL_TRACKS, PERSONA_AR, REAL_READERS, trackById, type ChildProgress, type MentorReaders } from '../../lib/mentor/client';
 import { exportElementPng, exportFileName } from '../../lib/mentor/exportCard';
+import { collectGoalLists, type MentorExportPayload } from '../../lib/mentor/exportModel';
+import { MentorExportSheet } from './MentorExportSheet';
 
 /**
  * 🧭 «تقرير المرشد» in the parent area: per linked child (filter «الجميع» or one child) — 3-line weekly report, stuck flag,
@@ -81,12 +84,18 @@ const ChildCard: React.FC<{ d: ChildData; parentUid: string; R: MentorReaders; o
   const [chatOpen, setChatOpen] = useState(false);
   const [chat, setChat] = useState<{ id: string; from: string; text: string }[] | null>(null);
   const [exportState, setExportState] = useState<'idle' | 'busy' | 'shared' | 'downloaded' | 'failed'>('idle');
-  const cardRef = useRef<HTMLElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const lists = collectGoalLists(d.goals, d.history, d.progress.passedByTrack);
+  const payload: MentorExportPayload = {
+    childName: d.child.displayName, stars: Number(d.summary?.stars) || 0, weekId: week,
+    strength: lines.strength, followUp: lines.followUp, dinner: lines.dinner, stuck: lines.stuck, away: lines.away,
+    alerts: d.alerts, active: lists.active, archived: lists.archived,
+  };
   const exportCard = async () => {
-    if (!cardRef.current || exportState === 'busy') return;
+    if (!sheetRef.current || exportState === 'busy') return;
     setExportState('busy');
     try {
-      const result = await exportElementPng(cardRef.current, exportFileName(d.child.displayName, week));
+      const result = await exportElementPng(sheetRef.current, exportFileName(d.child.displayName, week));
       setExportState(result);
     } catch (e: unknown) {
       if ((e as { name?: string })?.name === 'AbortError') { setExportState('idle'); return; }
@@ -94,7 +103,7 @@ const ChildCard: React.FC<{ d: ChildData; parentUid: string; R: MentorReaders; o
     }
   };
   return (
-    <article ref={cardRef} data-testid="mentor-parent-child" className="min-w-0 rounded-2xl bg-white text-[#001a38] p-3.5 flex flex-col gap-2" style={{ fontFamily: 'Cairo, "IBM Plex Sans Arabic", "Noto Naskh Arabic", Tahoma, sans-serif' }}>
+    <article data-testid="mentor-parent-child" className="min-w-0 rounded-2xl bg-white text-[#001a38] p-3.5 flex flex-col gap-2" style={{ fontFamily: 'Cairo, "IBM Plex Sans Arabic", "Noto Naskh Arabic", Tahoma, sans-serif' }}>
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-[17px] font-black">{d.child.displayName}</h3>
         <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[12px] font-black">⭐ {Number(d.summary?.stars) || 0} نجمة</span>
@@ -122,6 +131,13 @@ const ChildCard: React.FC<{ d: ChildData; parentUid: string; R: MentorReaders; o
       <GoalsEditor childUid={d.child.uid} parentUid={parentUid} save={R.saveGoals} goals={d.goals} history={d.history} progress={d.progress} onSaved={onGoals} />
       <button data-export-hide onClick={async () => { setChatOpen(o => !o); if (!chat) setChat((await R.loadChatPage(d.child.uid)).items); }} className="self-start min-h-[44px] inline-flex items-center gap-1.5 px-3 rounded-xl bg-slate-100 text-[12.5px] font-black"><MessageCircle size={15} />{chatOpen ? 'إخفاء محادثة المرشد' : 'شوف محادثة المرشد'}</button>
       {chatOpen && <div data-export-hide className="max-h-56 overflow-y-auto rounded-xl bg-slate-50 p-2 grid gap-1 text-[12.5px] font-bold">{(chat || []).length ? chat!.map(m => <p key={m.id} dir="auto" className={m.from === 'child' ? 'text-slate-800' : 'text-[#0a2d5c]'}>{m.from === 'child' ? `${name}: ` : 'المرشد: '}<BidiText text={m.text} /></p>) : <p className="text-slate-500">ما فيه محادثات (تنحذف تلقائياً بعد ٣٠ يوم).</p>}</div>}
+      {typeof document !== 'undefined' && createPortal(
+        <div ref={sheetRef} data-testid="mentor-export-sheet" data-child={d.child.uid}
+          style={{ position: 'fixed', left: -12000, top: 0, width: 1080, background: '#ffffff', pointerEvents: 'none' }}>
+          <MentorExportSheet data={payload} />
+        </div>,
+        document.body,
+      )}
     </article>
   );
 };
