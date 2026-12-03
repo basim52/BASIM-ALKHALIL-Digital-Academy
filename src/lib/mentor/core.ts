@@ -258,15 +258,38 @@ export const badgesFor = (stars: number) => BADGES.filter(b => stars >= b.stars)
 export const nextBadge = (stars: number) => BADGES.find(b => stars < b.stars) || null;
 
 // ───────────── parent weekly goals ─────────────
-export interface WeeklyGoal { id: string; trackId: string; teacherAr: string; trackAr: string; target: number; baseline: number }
+export interface WeeklyGoal {
+  id: string; trackId: string; teacherAr: string; trackAr: string; target: number; baseline: number;
+  /** Unix ms when the goal was first fully met (done === target). Stays on the same goals array (no extra Firestore field). */
+  completedAt?: number;
+}
 export interface GoalProgress extends WeeklyGoal { done: number; met: boolean }
 /** done = lessons passed on that track since the goal was set (current passed − baseline), read-only on progress. */
 export const goalProgress = (goals: WeeklyGoal[], passedByTrack: Record<string, number>): GoalProgress[] =>
   goals.map(g => { const done = Math.max(0, Math.min(g.target, (Number(passedByTrack[g.trackId]) || 0) - (Number(g.baseline) || 0))); return { ...g, done, met: done >= g.target }; });
+export const isGoalArchived = (g: WeeklyGoal | GoalProgress) => Number((g as WeeklyGoal).completedAt) > 0 || (g as GoalProgress).met === true;
+export const activeGoalList = (p: GoalProgress[]) => p.filter(g => !isGoalArchived(g));
+export const archivedGoalList = (p: GoalProgress[]) => p.filter(g => isGoalArchived(g));
+/** Stamp completedAt on newly met goals (pure). Existing timestamps are kept. */
+export function stampCompletedGoals(goals: WeeklyGoal[], passedByTrack: Record<string, number>, now = Date.now()): WeeklyGoal[] {
+  return goalProgress(goals, passedByTrack).map(p => {
+    const { id, trackId, teacherAr, trackAr, target, baseline, completedAt } = p;
+    const g: WeeklyGoal = { id, trackId, teacherAr, trackAr, target, baseline, ...(Number(completedAt) > 0 ? { completedAt } : {}) };
+    if (p.met && !(Number(g.completedAt) > 0)) g.completedAt = now;
+    return g;
+  });
+}
+export const goalsNeedStamp = (before: WeeklyGoal[], after: WeeklyGoal[]) =>
+  after.some((g, i) => Number(g.completedAt) > 0 && Number(before[i]?.completedAt) !== Number(g.completedAt));
+export function formatGoalCompletedDate(ms: number, timeZone = 'Asia/Riyadh'): string {
+  if (!(ms > 0) || !Number.isFinite(ms)) return '';
+  return new Date(ms).toLocaleDateString('ar-SA', { timeZone, day: 'numeric', month: 'short', year: 'numeric' });
+}
 export function validGoals(v: unknown): v is WeeklyGoal[] {
   return Array.isArray(v) && v.length <= MAX_GOALS && v.every(g => g && typeof g === 'object' && typeof g.id === 'string' && g.id.length <= 40 && typeof g.trackId === 'string' && g.trackId.length <= 60
     && typeof g.teacherAr === 'string' && g.teacherAr.length <= 30 && typeof g.trackAr === 'string' && g.trackAr.length <= 120
-    && Number.isInteger(g.target) && g.target >= 1 && g.target <= 14 && Number.isInteger(g.baseline) && g.baseline >= 0 && g.baseline <= 1000);
+    && Number.isInteger(g.target) && g.target >= 1 && g.target <= 14 && Number.isInteger(g.baseline) && g.baseline >= 0 && g.baseline <= 1000
+    && (g.completedAt === undefined || (Number.isInteger(g.completedAt) && g.completedAt > 0)));
 }
 export const goalEncouragement = (p: GoalProgress[], name = '') => {
   if (!p.length) return null;

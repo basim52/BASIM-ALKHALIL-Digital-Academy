@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# local preview fonts (copied from the box, not part of the app)
+scripts/mentor-preview/public/fonts/

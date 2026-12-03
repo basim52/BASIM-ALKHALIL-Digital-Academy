@@ -1,0 +1,5 @@
+@import "../../src/index.css";
+/* Vite preview root is this folder; scan the real component so utility classes are generated. */
+@source "../../src/components/mentor/**/*.{ts,tsx}";
+@source "../../src/lib/mentor/**/*.{ts,tsx}";
+@source "./**/*.{ts,tsx}";
