@@ -18,4 +18,5 @@ jobs:
       - run: npm run test:hayat
       - run: npm run test:majlis
       - run: npm run test:mentor
+      - run: npm run test:mentor-report
       - run: npm run build

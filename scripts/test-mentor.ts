@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   buildHomework, judgeTry, hintFor, gradeHomework, nextLevel, updateReview, stuckItems, gentleStreak, missedYouMessage, scanMessage, parseMentorReply,
-  riyadhDate, riyadhWeekId, acceptableHomeworkDay, goalProgress, validGoals, weeklyReportLines, cleanMessage, mentorSystemPrompt, publicTask, praise,
+  riyadhDate, riyadhWeekId, acceptableHomeworkDay, goalProgress, validGoals, weeklyReportLines, stampCompletedGoals, goalsNeedStamp, isGoalArchived, formatGoalCompletedDate, cleanMessage, mentorSystemPrompt, publicTask, praise,
   MAX_MSG_LEN, DAILY_MSG_LIMIT, type PoolLesson, type HomeworkTask,
 } from '../src/lib/mentor/core';
 import { mentorHandlers, cleanTasks } from '../src/server/mentor';
@@ -123,6 +123,27 @@ test('parent goals: progress = passed since baseline (read only), validation, en
   assert.match(lines.strength, /4 أيام/); assert.match(lines.followUp, /حرف b/); assert.match(lines.dinner, /الألوان/); assert.ok(lines.stuck); assert.match(lines.goals!, /1 من 2/);
 });
 
+test('parent goals: completed (done === target) are stamped and treated as archived', () => {
+  const goals = [
+    { id: 'g1', trackId: 'tutor-noura', teacherAr: 'نورة', trackAr: 'أخطاء', target: 3, baseline: 5 },
+    { id: 'g2', trackId: 'tutor-lama', teacherAr: 'لمى', trackAr: 'الحروف', target: 5, baseline: 8 },
+  ];
+  const passed = { 'tutor-noura': 7, 'tutor-lama': 13 }; // g1: 2/3 open, g2: 5/5 done
+  const p = goalProgress(goals, passed);
+  assert.equal(p[0].met, false); assert.equal(p[1].met, true);
+  assert.equal(isGoalArchived(p[0]), false); assert.equal(isGoalArchived(p[1]), true);
+  const now = Date.parse('2026-12-03T15:00:00Z');
+  const stamped = stampCompletedGoals(goals, passed, now);
+  assert.equal(stamped[0].completedAt, undefined);
+  assert.equal(stamped[1].completedAt, now);
+  assert.ok(goalsNeedStamp(goals, stamped));
+  assert.ok(!goalsNeedStamp(stamped, stampCompletedGoals(stamped, passed, now + 1000)), 'already stamped stays');
+  assert.ok(validGoals(stamped));
+  assert.ok(!validGoals([{ ...stamped[1], completedAt: -1 }]));
+  const dated = formatGoalCompletedDate(now, 'Asia/Riyadh');
+  assert.ok(dated.length > 0);
+});
+
 // ───────────── server (fake Admin Firestore) ─────────────
 function fakeDb() {
   const store = new Map<string, any>(); let auto = 0;
@@ -232,4 +253,6 @@ test('UI wiring: big banner right below «مدرسة حياة», mentor is React
   assert.doesNotMatch(code, /saveTutorUnlocked|pushTrackProgress|updateDoc|addDoc|\bxp\b|certificate|'users'/i, 'progress/XP/certificates never written');
   assert.equal((code.match(/setDoc\(/g) || []).length, 1, 'only client write: parent goals');
   const pr = readFileSync('src/components/mentor/MentorParentReport.tsx', 'utf8'); assert.match(pr, /الجميع/);
+  assert.match(pr, /الأرشيف/); assert.match(pr, /تصدير صورة/);
+  assert.match(readFileSync('src/lib/mentor/exportCard.ts', 'utf8'), /exportElementPng/);
 });

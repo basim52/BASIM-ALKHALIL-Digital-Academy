@@ -122,6 +122,18 @@ export async function loadAlerts(uid: string): Promise<{ id: string; excerpt: st
 export async function loadGoals(uid: string, weekId = riyadhWeekId()): Promise<WeeklyGoal[]> {
   try { const d = (await getDoc(doc(db, 'mentor', uid, 'goals', weekId))).data(); return Array.isArray(d?.goals) ? (d!.goals as WeeklyGoal[]) : []; } catch { return []; }
 }
+/** Previous weeks' goal docs (read only), newest first — used to fill the parent archive. Skips the current week. */
+export async function loadGoalHistory(uid: string, weeks = 8, now = Date.now()): Promise<{ weekId: string; goals: WeeklyGoal[] }[]> {
+  const ids: string[] = [];
+  for (let i = 1; i < weeks; i++) ids.push(riyadhWeekId(now - i * 7 * 864e5));
+  try {
+    const snaps = await Promise.all(ids.map(id => getDoc(doc(db, 'mentor', uid, 'goals', id))));
+    return snaps.flatMap((s, i) => {
+      const goals = Array.isArray(s.data()?.goals) ? (s.data()!.goals as WeeklyGoal[]) : [];
+      return goals.length ? [{ weekId: ids[i], goals }] : [];
+    });
+  } catch { return []; }
+}
 /** Parent only (rules: linked parent, exact fields). */
 export async function saveGoals(childUid: string, parentUid: string, goals: WeeklyGoal[], weekId = riyadhWeekId()): Promise<boolean> {
   try { await setDoc(doc(db, 'mentor', childUid, 'goals', weekId), { weekId, goals, setBy: parentUid, updatedAt: Date.now() }); return true; } catch (e) { console.debug('mentor goals save note:', e); return false; }
@@ -141,5 +153,5 @@ export const addMinute = (uid: string, day = riyadhDate()) => { const n = readMi
 export { markAppVisit } from './visit';
 
 /** Injectable reads (tests / offline preview). Defaults are the real read-only loaders above. */
-export interface MentorReaders { loadChildProgress: typeof loadChildProgress; loadGoals: typeof loadGoals; loadSummary: typeof loadSummary; loadAlerts: typeof loadAlerts; loadChatPage: typeof loadChatPage; saveGoals: typeof saveGoals }
-export const REAL_READERS: MentorReaders = { loadChildProgress, loadGoals, loadSummary, loadAlerts, loadChatPage, saveGoals };
+export interface MentorReaders { loadChildProgress: typeof loadChildProgress; loadGoals: typeof loadGoals; loadGoalHistory?: typeof loadGoalHistory; loadSummary: typeof loadSummary; loadAlerts: typeof loadAlerts; loadChatPage: typeof loadChatPage; saveGoals: typeof saveGoals }
+export const REAL_READERS: MentorReaders = { loadChildProgress, loadGoals, loadGoalHistory, loadSummary, loadAlerts, loadChatPage, saveGoals };
