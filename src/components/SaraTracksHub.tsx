@@ -32,11 +32,11 @@ export const SaraTracksHub: React.FC<Props> = ({ isOpen, onClose, uid, unlockAll
   }, [isOpen, uid]);
   if (!isOpen) return null;
   const advancedOpen = !!unlockAll || readUnlocked(FOUNDATIONS_TRACK.id, uid) >= 2;
-  // 🚀 Part 2 opens only after the whole of Part 1 (all its lessons) is passed. Additive gate: Part 1 progress
-  // is only read, never changed; students who already started Part 2 (counter ≥ 2) keep their access.
+  // 🚀 Part 2 opens only after the whole of Part 1 is passed. Additive: Part 1 and Part 2 progress are only
+  // read, never changed — early starters stay locked until 150/150, but their saved Part 2 progress is kept.
   const p1Total = ADVANCED_TRACK.lessons.length;
   const p1Done = Math.min(p1Total, Math.max(0, readUnlocked(ADVANCED_TRACK.id, uid) - 1));
-  const p2Open = !!unlockAll || p1Done >= p1Total || readUnlocked(ADVANCED_PART2_TRACK.id, uid) >= 2;
+  const p2Open = !!unlockAll || p1Done >= p1Total;
   // 💬, 📖 and ✍️ each have a single track: open it directly (its list shows the level sections) once unlocked.
   const direct = filter === 'conversation' || ((filter === 'reading' || filter === 'writing') && advancedOpen); // conversation is always open
   if (blankOpen) return <SaraFillBlankPlayer isOpen onClose={() => setBlankOpen(false)} uid={uid} unlockAll={unlockAll} />;
