@@ -1,6 +1,7 @@
 // Validates Sara's foundations track: all fields, answers in range, 3–4 exercises, no duplicate questions.
 import { FOUNDATIONS_TRACK } from '../src/data/saraTracks/foundations';
 import { ADVANCED_TRACK } from '../src/data/saraTracks/advanced';
+import { ADVANCED_PART2_TRACK } from '../src/data/saraTracks/advancedPart2';
 import { CONVERSATION_TRACK } from '../src/data/saraTracks/conversation';
 import { READING_TRACK } from '../src/data/saraTracks/reading';
 import { WRITING_TRACK } from '../src/data/saraTracks/writing';
@@ -18,7 +19,7 @@ const checkQ = (id: string, label: string, q: any) => {
   const key = `${q.promptAr}|${q.promptEn || ''}|${(q.options || []).join('/')}`;
   if (seen.has(key)) err(`${id} ${label}: duplicate of ${seen.get(key)}`); else seen.set(key, `${id} ${label}`);
 };
-for (const TRACK of [FOUNDATIONS_TRACK, ADVANCED_TRACK, CONVERSATION_TRACK, READING_TRACK, WRITING_TRACK, ...TUTOR_TRACKS] as typeof FOUNDATIONS_TRACK[]) {
+for (const TRACK of [FOUNDATIONS_TRACK, ADVANCED_TRACK, ADVANCED_PART2_TRACK, CONVERSATION_TRACK, READING_TRACK, WRITING_TRACK, ...TUTOR_TRACKS] as typeof FOUNDATIONS_TRACK[]) {
 const counts: string[] = [];
 const ids = new Set<string>();
 let titlesOnly = 0;

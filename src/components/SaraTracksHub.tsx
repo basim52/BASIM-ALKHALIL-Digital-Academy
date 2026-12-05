@@ -6,6 +6,7 @@ import { X, Lock } from 'lucide-react';
 import { SaraTrackPlayer, readUnlocked } from './SaraTrackPlayer';
 import { FOUNDATIONS_TRACK } from '../data/saraTracks/foundations';
 import { ADVANCED_TRACK } from '../data/saraTracks/advanced';
+import { ADVANCED_PART2_TRACK } from '../data/saraTracks/advancedPart2';
 import { CONVERSATION_TRACK } from '../data/saraTracks/conversation';
 import { READING_TRACK } from '../data/saraTracks/reading';
 import { WRITING_TRACK } from '../data/saraTracks/writing';
@@ -25,7 +26,7 @@ export const SaraTracksHub: React.FC<Props> = ({ isOpen, onClose, uid, unlockAll
   useEffect(() => {
     if (!isOpen || !uid) return;
     let alive = true;
-    syncTrackProgress(uid, [FOUNDATIONS_TRACK, ADVANCED_TRACK, CONVERSATION_TRACK, READING_TRACK, WRITING_TRACK].map(t => t.id))
+    syncTrackProgress(uid, [FOUNDATIONS_TRACK, ADVANCED_TRACK, ADVANCED_PART2_TRACK, CONVERSATION_TRACK, READING_TRACK, WRITING_TRACK].map(t => t.id))
       .then(changed => { if (alive && changed) setSyncTick(n => n + 1); });
     return () => { alive = false; };
   }, [isOpen, uid]);
@@ -43,6 +44,8 @@ export const SaraTracksHub: React.FC<Props> = ({ isOpen, onClose, uid, unlockAll
     { track: FOUNDATIONS_TRACK, open: true, note: t(`${FOUNDATIONS_TRACK.lessons.length} درس`, `${FOUNDATIONS_TRACK.lessons.length} lessons`), icon: '🌱' },
     { track: ADVANCED_TRACK, open: advancedOpen, icon: '🎓',
       note: advancedOpen ? t(`${ADVANCED_TRACK.levels!.length} مستويات · ${built(ADVANCED_TRACK)} درس جاهز`, `${ADVANCED_TRACK.levels!.length} levels · ${built(ADVANCED_TRACK)} lessons ready`) : t('يفتح بعد إنهاء الدرس الأول من الأساسيات', 'Opens after the first Foundations lesson') },
+    { track: ADVANCED_PART2_TRACK, open: advancedOpen, icon: '🚀',
+      note: advancedOpen ? t(`الجزء الثاني · ${ADVANCED_PART2_TRACK.levels!.length} وحدات · ${built(ADVANCED_PART2_TRACK)} درس مصوّر`, `Part 2 · ${ADVANCED_PART2_TRACK.levels!.length} units · ${built(ADVANCED_PART2_TRACK)} illustrated lessons`) : t('يفتح بعد إنهاء الدرس الأول من الأساسيات', 'Opens after the first Foundations lesson') },
     { track: CONVERSATION_TRACK, open: true, icon: '💬',
       note: true ? t(`${CONVERSATION_TRACK.levels!.length} مستويات · ${built(CONVERSATION_TRACK)} درس جاهز`, `${CONVERSATION_TRACK.levels!.length} levels · ${built(CONVERSATION_TRACK)} lessons ready`) : t('يفتح بعد إنهاء الدرس الأول من الأساسيات', 'Opens after the first Foundations lesson') },
     { track: READING_TRACK, open: advancedOpen, icon: '📖',
@@ -50,7 +53,7 @@ export const SaraTracksHub: React.FC<Props> = ({ isOpen, onClose, uid, unlockAll
     { track: WRITING_TRACK, open: advancedOpen, icon: '✍️',
       note: advancedOpen ? t(`${WRITING_TRACK.levels!.length} مستويات · ${built(WRITING_TRACK)} درس جاهز`, `${WRITING_TRACK.levels!.length} levels · ${built(WRITING_TRACK)} lessons ready`) : t('يفتح بعد إنهاء الدرس الأول من الأساسيات', 'Opens after the first Foundations lesson') }
   ].filter(c => filter === 'all'
-    || (filter === 'grammar' ? (c.track.id === FOUNDATIONS_TRACK.id || c.track.id === ADVANCED_TRACK.id)
+    || (filter === 'grammar' ? (c.track.id === FOUNDATIONS_TRACK.id || c.track.id === ADVANCED_TRACK.id || c.track.id === ADVANCED_PART2_TRACK.id)
       : filter === 'reading' ? c.track.id === READING_TRACK.id : filter === 'writing' ? c.track.id === WRITING_TRACK.id : c.track.id === CONVERSATION_TRACK.id));
   return (
     <div className="fixed inset-0 z-[210] bg-slate-950/60 flex items-stretch justify-center" dir={t("rtl", "ltr")}>

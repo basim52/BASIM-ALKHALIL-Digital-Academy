@@ -9,6 +9,7 @@ import crypto from "node:crypto";
 import { GoogleGenAI, Type } from "@google/genai";
 import { FOUNDATIONS_TRACK } from "../src/data/saraTracks/foundations";
 import { ADVANCED_TRACK } from "../src/data/saraTracks/advanced";
+import { ADVANCED_PART2_TRACK } from "../src/data/saraTracks/advancedPart2";
 import { CONVERSATION_TRACK } from "../src/data/saraTracks/conversation";
 import { READING_TRACK } from "../src/data/saraTracks/reading";
 import { WRITING_TRACK } from "../src/data/saraTracks/writing";
@@ -23,7 +24,7 @@ type Entry = { sig: string; texts: string[] };
 
 async function main() {
   const lessons: { id: string; texts: string[] }[] = [];
-  for (const t of [FOUNDATIONS_TRACK, ADVANCED_TRACK, CONVERSATION_TRACK, READING_TRACK, WRITING_TRACK, ...TUTOR_TRACKS] as any[])
+  for (const t of [FOUNDATIONS_TRACK, ADVANCED_TRACK, ADVANCED_PART2_TRACK, CONVERSATION_TRACK, READING_TRACK, WRITING_TRACK, ...TUTOR_TRACKS] as any[])
     for (const l of t.lessons) if (l.content) lessons.push({ id: l.id, texts: lessonTextsForEnglish(l) });
   let out: Record<string, Entry> = {};
   try { out = JSON.parse(fs.readFileSync(OUT, "utf8")); } catch { /* first run */ }
