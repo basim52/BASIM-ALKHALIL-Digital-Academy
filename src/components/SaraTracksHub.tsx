@@ -32,6 +32,11 @@ export const SaraTracksHub: React.FC<Props> = ({ isOpen, onClose, uid, unlockAll
   }, [isOpen, uid]);
   if (!isOpen) return null;
   const advancedOpen = !!unlockAll || readUnlocked(FOUNDATIONS_TRACK.id, uid) >= 2;
+  // 🚀 Part 2 opens only after the whole of Part 1 (all its lessons) is passed. Additive gate: Part 1 progress
+  // is only read, never changed; students who already started Part 2 (counter ≥ 2) keep their access.
+  const p1Total = ADVANCED_TRACK.lessons.length;
+  const p1Done = Math.min(p1Total, Math.max(0, readUnlocked(ADVANCED_TRACK.id, uid) - 1));
+  const p2Open = !!unlockAll || p1Done >= p1Total || readUnlocked(ADVANCED_PART2_TRACK.id, uid) >= 2;
   // 💬, 📖 and ✍️ each have a single track: open it directly (its list shows the level sections) once unlocked.
   const direct = filter === 'conversation' || ((filter === 'reading' || filter === 'writing') && advancedOpen); // conversation is always open
   if (blankOpen) return <SaraFillBlankPlayer isOpen onClose={() => setBlankOpen(false)} uid={uid} unlockAll={unlockAll} />;
@@ -44,8 +49,8 @@ export const SaraTracksHub: React.FC<Props> = ({ isOpen, onClose, uid, unlockAll
     { track: FOUNDATIONS_TRACK, open: true, note: t(`${FOUNDATIONS_TRACK.lessons.length} درس`, `${FOUNDATIONS_TRACK.lessons.length} lessons`), icon: '🌱' },
     { track: ADVANCED_TRACK, open: advancedOpen, icon: '🎓',
       note: advancedOpen ? t(`${ADVANCED_TRACK.levels!.length} مستويات · ${built(ADVANCED_TRACK)} درس جاهز`, `${ADVANCED_TRACK.levels!.length} levels · ${built(ADVANCED_TRACK)} lessons ready`) : t('يفتح بعد إنهاء الدرس الأول من الأساسيات', 'Opens after the first Foundations lesson') },
-    { track: ADVANCED_PART2_TRACK, open: advancedOpen, icon: '🚀',
-      note: advancedOpen ? t(`الجزء الثاني · ${ADVANCED_PART2_TRACK.levels!.length} وحدات · ${built(ADVANCED_PART2_TRACK)} درس مصوّر`, `Part 2 · ${ADVANCED_PART2_TRACK.levels!.length} units · ${built(ADVANCED_PART2_TRACK)} illustrated lessons`) : t('يفتح بعد إنهاء الدرس الأول من الأساسيات', 'Opens after the first Foundations lesson') },
+    { track: ADVANCED_PART2_TRACK, open: p2Open, icon: '🚀',
+      note: p2Open ? t(`الجزء الثاني · ${ADVANCED_PART2_TRACK.levels!.length} وحدات · ${built(ADVANCED_PART2_TRACK)} درس مصوّر`, `Part 2 · ${ADVANCED_PART2_TRACK.levels!.length} units · ${built(ADVANCED_PART2_TRACK)} illustrated lessons`) : t(`🔒 يفتح بعد إنهاء الجزء الأول كاملًا · أنجزت ${p1Done}/${p1Total} درس`, `🔒 Opens after you finish all of Part 1 · ${p1Done}/${p1Total} lessons done`) },
     { track: CONVERSATION_TRACK, open: true, icon: '💬',
       note: true ? t(`${CONVERSATION_TRACK.levels!.length} مستويات · ${built(CONVERSATION_TRACK)} درس جاهز`, `${CONVERSATION_TRACK.levels!.length} levels · ${built(CONVERSATION_TRACK)} lessons ready`) : t('يفتح بعد إنهاء الدرس الأول من الأساسيات', 'Opens after the first Foundations lesson') },
     { track: READING_TRACK, open: advancedOpen, icon: '📖',
@@ -66,12 +71,17 @@ export const SaraTracksHub: React.FC<Props> = ({ isOpen, onClose, uid, unlockAll
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto p-3 grid gap-2 content-start">
           {cards.map(c => (
-            <button key={c.track.id} disabled={!c.open} onClick={() => setActive(c.track)}
-              className={`w-full min-w-0 overflow-hidden flex items-center gap-3 p-3 rounded-2xl border-2 text-start ${c.open ? 'bg-white border-amber-300 shadow-sm' : 'bg-slate-100 border-slate-200 opacity-60'}`}>
+            <button key={c.track.id} disabled={!c.open} onClick={() => setActive(c.track)} data-testid={`track-card-${c.track.id}`} data-locked={!c.open || undefined}
+              className={`w-full min-w-0 overflow-hidden flex items-center gap-3 p-3 rounded-2xl border-2 text-start ${c.open ? 'bg-white border-amber-300 shadow-sm' : `bg-slate-100 border-slate-200 ${c.track.id === ADVANCED_PART2_TRACK.id ? 'opacity-90 border-dashed' : 'opacity-60'}`}`}>
               <span className="text-2xl">{c.icon}</span>
               <span className="flex-1 min-w-0">
                 <span className="block text-[14px] font-black text-[#002147]">{T(c.track)}</span>
-                <span className="block text-[11px] text-slate-500">{c.note}</span>
+                <span className={`block text-[11px] ${!c.open && c.track.id === ADVANCED_PART2_TRACK.id ? 'text-slate-700 font-bold' : 'text-slate-500'}`}>{c.note}</span>
+                {!c.open && c.track.id === ADVANCED_PART2_TRACK.id && (
+                  <span data-testid="p2-lock-progress" className="mt-1 block h-1.5 w-full rounded-full bg-slate-300 overflow-hidden" aria-hidden>
+                    <span className="block h-full bg-amber-500" style={{ width: `${Math.round((p1Done / p1Total) * 100)}%` }} />
+                  </span>
+                )}
                 {c.track.levels && <span className="block text-[11px] text-amber-700 font-bold truncate">{c.track.levels.map(l => T(l as any)).join(' · ')}</span>}
               </span>
               {!c.open && <Lock size={16} className="text-slate-400" />}

@@ -40,8 +40,8 @@ export const SaraP2Examples: React.FC<Props> = ({ examples, images, format, acti
       </div>
       {z && zoom !== null && (
         <div className="fixed inset-0 z-[260] bg-slate-950/80 flex items-center justify-center p-3" onClick={() => setZoom(null)} data-testid="p2-zoom">
-          <div className="w-full max-w-xl max-h-[96dvh] bg-[#fdfaf3] rounded-2xl p-3 grid gap-3 overflow-y-auto [@media(orientation:landscape)_and_(min-width:640px)]:grid-cols-2 items-center" onClick={ev => ev.stopPropagation()}>
-            <img src={images[zoom]} alt={z.en} className="w-full aspect-square object-cover rounded-xl max-h-[60dvh] [@media(orientation:landscape)]:max-h-[80dvh] mx-auto" />
+          <div className="w-full max-w-xl max-h-[96dvh] bg-[#fdfaf3] rounded-2xl p-3 grid gap-3 overflow-y-auto [@media(orientation:landscape)_and_(min-width:640px)]:max-w-4xl [@media(orientation:landscape)_and_(min-width:640px)]:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] items-center" onClick={ev => ev.stopPropagation()}>
+            <img src={images[zoom]} alt={z.en} className="w-full aspect-square object-cover rounded-xl max-w-[60dvh] [@media(orientation:landscape)]:max-w-[82dvh] mx-auto" />
             <div className="flex flex-col gap-2 min-w-0">
               <p dir="ltr" className="text-[15px] font-black text-[#002147] text-start" style={{ direction: 'ltr' }}>{z.en}</p>
               <p className="text-[13px] font-semibold text-slate-600">{z.ar}</p>
