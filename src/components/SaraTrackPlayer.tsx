@@ -183,6 +183,8 @@ export function lessonBoardActions(lesson: SaraTrackLesson, useAlt: boolean): Bo
 import { SpellingExercise } from './SpellingExercise';
 import VisualCardsGrid from './VisualCardsGrid';
 import { visualCardsFor, visualTitleFor } from '../data/saraVisualCards';
+import { p2VisualFor } from '../data/saraP2Visuals';
+import { SaraP2Examples } from './SaraP2Examples';
 import { spellingItemsFor } from '../lib/spelling';
 
 const Choice: React.FC<{ q: SaraChoiceQuestion; picked: number | null; onPick: (i: number) => void; locked?: boolean }> = ({ q: raw, picked, onPick, locked }) => { const q = normalizeChoice(raw); return (
@@ -202,12 +204,12 @@ const Choice: React.FC<{ q: SaraChoiceQuestion; picked: number | null; onPick: (
 
 /** Every Sara whiteboard track is shown as the zigzag lesson map: emoji family + first level colour per track. */
 const MAP_STYLE: Record<string, { kind: MapKind; colorOffset: number }> = {
-  foundations: { kind: 'grammar', colorOffset: 0 }, advanced_v2: { kind: 'grammar', colorOffset: 0 },
+  foundations: { kind: 'grammar', colorOffset: 0 }, advanced_v2: { kind: 'grammar', colorOffset: 0 }, advanced_p2: { kind: 'grammar', colorOffset: 0 },
   conversation_v2: { kind: 'conversation', colorOffset: 1 }, reading_v2: { kind: 'reading', colorOffset: 3 }, writing_v2: { kind: 'writing', colorOffset: 2 },
 };
 const mapStyleOf = (trackId: string) => MAP_STYLE[trackId] || { kind: 'grammar' as MapKind, colorOffset: 0 };
 /** Tracks that get «حاور سارة» after the exercises (Conversation + Grammar: foundations, advanced). */
-const CALL_TRACKS: Record<string, 'conversation' | 'grammar'> = { conversation_v2: 'conversation', foundations: 'grammar', advanced_v2: 'grammar' };
+const CALL_TRACKS: Record<string, 'conversation' | 'grammar'> = { conversation_v2: 'conversation', foundations: 'grammar', advanced_v2: 'grammar', advanced_p2: 'grammar' };
 
 export const SaraTrackPlayer: React.FC<Props> = ({ isOpen, onClose, track, uid, unlockAll, initialLessonId }) => {
   const [unlockedRaw, setUnlocked] = useState(() => readUnlocked(track.id, uid));
@@ -454,12 +456,16 @@ export const SaraTrackPlayer: React.FC<Props> = ({ isOpen, onClose, track, uid, 
               {useAlt && <p className="text-[11px] font-black text-sky-700 mb-1">{L("سارة تشرحها لك بطريقة ثانية 👇", "Sara explains it another way 👇")}</p>}
               <p className="text-[13px] leading-relaxed font-semibold text-slate-800">{useAlt ? lesson.content.altExplanationAr : lesson.content.explanationAr}</p>
             </div>
+            {p2VisualFor(lesson.id) ? (
+              <SaraP2Examples examples={lesson.content.example} images={p2VisualFor(lesson.id)!.images} format={p2VisualFor(lesson.id)!.format} activeSeg={activeSeg} L={L} say={t => { stop(); sayLine(t); }} />
+            ) : (
             <div className="rounded-2xl p-2.5 bg-[#002147] text-white space-y-1">
               <p className="text-[10px] font-black text-amber-300">{L("مثال حي", "Live example")}</p>
               {lesson.content.example.map((e, i) => (
                 <p key={i} className={`text-[13px] leading-snug rounded-lg px-1 ${activeSeg === i + 2 ? 'bg-amber-400/30' : ''}`}><span dir="ltr" className="block font-bold text-start" style={{ direction: 'ltr' }}>{e.en}</span><span className="block text-[11px] text-amber-100/80">{e.ar}</span></p>
               ))}
             </div>
+            )}
             <div data-testid="lesson-check" tabIndex={-1} className="rounded-2xl p-2.5 bg-amber-50 border-2 border-amber-300 outline-none focus:ring-4 focus:ring-[#C49E3A]/60">
               <div className="flex items-center gap-2 mb-1">
                 <p className="text-[10px] font-black text-amber-700">{L("سؤال فهم", "Check question")}</p>
