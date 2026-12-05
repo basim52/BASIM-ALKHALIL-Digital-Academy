@@ -296,7 +296,7 @@ export const SaraBoardTutor: React.FC<{ uid?: string; unlockAll?: boolean; tools
       </div>
     )}
     {vocabOpen && <SaraVocabPlayer isOpen uid={uid} unlockAll={unlockAll} onClose={() => { cancelAllSpeech(); setVocabOpen(false); }} />}
-    {saraHub && <SaraTracksHub isOpen uid={uid} onClose={() => setSaraHub(false)} />}
+    {saraHub && <SaraTracksHub isOpen uid={uid} unlockAll={unlockAll} onClose={() => setSaraHub(false)} />}
     {personaTrack && (
       <button onClick={() => { voice.stop(); setTrack(personaTrack); }} data-testid="tutor-track-open"
         className="shrink-0 rounded-xl border border-amber-400/60 bg-[#0a2d5c] px-3 py-2 text-start flex items-center gap-2">

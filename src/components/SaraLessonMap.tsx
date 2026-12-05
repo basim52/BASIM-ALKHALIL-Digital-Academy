@@ -146,7 +146,7 @@ export function SaraLessonMap<T extends MapLesson>({ lessons, levels, sectionOf,
   if (!section) return null;
   const colorOf = (i: number) => levelColor('', i, colorOffset);
   const color = colorOf(section.index);
-  const doneIn = (s: typeof section) => s.lessons.filter(l => mapNodeState(l.order, unlocked) === 'done').length;
+  const doneIn = (s: typeof section) => s.lessons.filter(l => mapNodeState(l.order, unlocked, unlockAll) === 'done').length;
   const shortOf = (s: typeof section) => s.shortAr ? t(s.shortAr, s.shortEn || s.shortAr) : CEFR.test(s.id) ? s.id.toUpperCase() : t(`المستوى ${s.index + 1}`, `Level ${s.index + 1}`);
   const sign = rtl ? -1 : 1; // first bend goes toward the reading direction
   const pts = section.lessons.map((_, i) => ({ x: width / 2 + sign * zigzagOffset(i) * STEP, y: TOP + i * ROW }));
@@ -157,7 +157,7 @@ export function SaraLessonMap<T extends MapLesson>({ lessons, levels, sectionOf,
   }).join(' ');
   const height = TOP + (section.lessons.length - 1) * ROW + 90;
   // Path colour: coloured up to the current lesson, grey after it.
-  const lastDoneIdx = section.lessons.reduce((acc, l, i) => (mapNodeState(l.order, unlocked) !== 'locked' ? i : acc), -1);
+  const lastDoneIdx = section.lessons.reduce((acc, l, i) => (mapNodeState(l.order, unlocked, unlockAll) !== 'locked' ? i : acc), -1);
   const doneD = lastDoneIdx > 0 ? pathD.split(' C ').slice(0, lastDoneIdx + 1).join(' C ') : '';
   const showJump = !currentVisible || tab !== currentSection;
   const posInLevel = (l: T) => section.lessons.indexOf(l) + 1;
@@ -244,7 +244,7 @@ export function SaraLessonMap<T extends MapLesson>({ lessons, levels, sectionOf,
             <path d={pathD} fill="none" stroke="#ffffff" strokeWidth={3} strokeDasharray="2 12" strokeLinecap="round" opacity={0.9} />
           </svg>
           {section.lessons.map((l, i) => {
-            const state: MapNodeState = mapNodeState(l.order, unlocked);
+            const state: MapNodeState = mapNodeState(l.order, unlocked, unlockAll);
             const open = openOf(l);
             const p = pts[i];
             const isCurrent = state === 'current' && open;
