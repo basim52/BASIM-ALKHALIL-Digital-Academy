@@ -1,3 +1,4 @@
+import { BidiText } from './BidiText';
 import React, { useState } from 'react';
 import { P2_FORMAT_LABEL, type P2Format } from '../data/saraP2Visuals';
 
@@ -33,7 +34,7 @@ export const SaraP2Examples: React.FC<Props> = ({ examples, images, format, acti
             )}
             <button type="button" onClick={() => say(e.en)} className="flex-1 min-w-0 text-start" aria-label={L('اسمع الجملة', 'Hear the sentence')}>
               <span dir="ltr" className="block text-[13px] leading-snug font-bold text-start" style={{ direction: 'ltr' }}>{e.en}</span>
-              <span className="block text-[11px] leading-snug text-amber-100/80">{e.ar}</span>
+              <span className="block text-[11px] leading-snug text-amber-100/80"><BidiText text={e.ar} /></span>
             </button>
           </div>
         ))}
@@ -44,7 +45,7 @@ export const SaraP2Examples: React.FC<Props> = ({ examples, images, format, acti
             <img src={images[zoom]} alt={z.en} className="w-full aspect-square object-cover rounded-xl max-w-[60dvh] [@media(orientation:landscape)]:max-w-[82dvh] mx-auto" />
             <div className="flex flex-col gap-2 min-w-0">
               <p dir="ltr" className="text-[15px] font-black text-[#002147] text-start" style={{ direction: 'ltr' }}>{z.en}</p>
-              <p className="text-[13px] font-semibold text-slate-600">{z.ar}</p>
+              <p className="text-[13px] font-semibold text-slate-600"><BidiText text={z.ar} /></p>
               <div className="flex gap-2">
                 <button type="button" onClick={() => say(z.en)} data-testid="p2-zoom-say" className="flex-1 py-2 rounded-xl bg-amber-400 text-slate-950 text-[13px] font-black">🔊 {L('اسمع', 'Listen')}</button>
                 {examples.length > 1 && <button type="button" onClick={() => setZoom((zoom + 1) % examples.length)} className="flex-1 py-2 rounded-xl bg-white border-2 border-[#002147]/20 text-[#002147] text-[13px] font-black">{L('الصورة التالية', 'Next picture')}</button>}

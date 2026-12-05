@@ -454,7 +454,7 @@ export const SaraTrackPlayer: React.FC<Props> = ({ isOpen, onClose, track, uid, 
             </div>
             <div className={`rounded-2xl p-2.5 border-2 transition-all ${activeSeg === 1 ? 'ring-4 ring-amber-300/70' : ''} ${useAlt ? 'bg-sky-50 border-sky-300' : 'bg-white border-amber-200'}`}>
               {useAlt && <p className="text-[11px] font-black text-sky-700 mb-1">{L("سارة تشرحها لك بطريقة ثانية 👇", "Sara explains it another way 👇")}</p>}
-              <p className="text-[13px] leading-relaxed font-semibold text-slate-800">{useAlt ? lesson.content.altExplanationAr : lesson.content.explanationAr}</p>
+              <p className="text-[13px] leading-relaxed font-semibold text-slate-800 [&_bdi]:block [&_bdi]:text-left" data-testid="lesson-explain"><BidiText text={useAlt ? lesson.content.altExplanationAr : lesson.content.explanationAr} /></p>
             </div>
             {p2VisualFor(lesson.id) ? (
               <SaraP2Examples examples={lesson.content.example} images={p2VisualFor(lesson.id)!.images} format={p2VisualFor(lesson.id)!.format} activeSeg={activeSeg} L={L} say={t => { stop(); sayLine(t); }} />
@@ -462,7 +462,7 @@ export const SaraTrackPlayer: React.FC<Props> = ({ isOpen, onClose, track, uid, 
             <div className="rounded-2xl p-2.5 bg-[#002147] text-white space-y-1">
               <p className="text-[10px] font-black text-amber-300">{L("مثال حي", "Live example")}</p>
               {lesson.content.example.map((e, i) => (
-                <p key={i} className={`text-[13px] leading-snug rounded-lg px-1 ${activeSeg === i + 2 ? 'bg-amber-400/30' : ''}`}><span dir="ltr" className="block font-bold text-start" style={{ direction: 'ltr' }}>{e.en}</span><span className="block text-[11px] text-amber-100/80">{e.ar}</span></p>
+                <p key={i} className={`text-[13px] leading-snug rounded-lg px-1 ${activeSeg === i + 2 ? 'bg-amber-400/30' : ''}`}><span dir="ltr" className="block font-bold text-start" style={{ direction: 'ltr' }}>{e.en}</span><span className="block text-[11px] text-amber-100/80"><BidiText text={e.ar} /></span></p>
               ))}
             </div>
             )}
