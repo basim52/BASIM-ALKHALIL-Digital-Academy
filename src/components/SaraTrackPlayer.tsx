@@ -1,4 +1,5 @@
-import { BidiText } from './BidiText';
+import { BidiText, bidiParts } from './BidiText';
+import { useLandscapeSplit } from '../lib/useLandscapeSplit';
 import { trackSpeech, watchSpeechElement } from '../lib/speechLevel';
 import ExplainLangToggle from './ExplainLangToggle';
 import { useExplainLang, useLessonView, englishLessonAsync, L } from '../lib/explainLang';
@@ -211,8 +212,20 @@ const mapStyleOf = (trackId: string) => MAP_STYLE[trackId] || { kind: 'grammar' 
 /** Tracks that get «حاور سارة» after the exercises (Conversation + Grammar: foundations, advanced). */
 const CALL_TRACKS: Record<string, 'conversation' | 'grammar'> = { conversation_v2: 'conversation', foundations: 'grammar', advanced_v2: 'grammar', advanced_p2: 'grammar' };
 
+/** Lesson explanation: English runs are LTR isolates; whole English sentences (3+ words) sit on their own left-aligned line
+ *  so they never shuffle when the line wraps, while short words (will, going to) stay inline. Text is unchanged. */
+const ExplainText: React.FC<{ text: string }> = ({ text }) => {
+  if (!/[\u0600-\u06FF]/.test(text)) return <>{text}</>;
+  // A run like «sit)» (its «(» sits in the Arabic text) gives the «)» back to the Arabic side so the pair mirrors correctly.
+  const parts = bidiParts(text).flatMap(p => { const m = p.ltr && !p.t.includes('(') ? p.t.match(/\)[.?!,؛]*$/) : null; return m ? [{ t: p.t.slice(0, m.index), ltr: true }, { t: m[0], ltr: false }] : [p]; });
+  const sentence = (t: string) => /[.?!]["’]?$/.test(t.trim()) || t.trim().split(/\s+/).length >= 5;
+  return <>{parts.map((p, i) => !p.ltr ? <React.Fragment key={i}>{p.t}</React.Fragment>
+    : sentence(p.t) ? <bdi key={i} dir="ltr" className="block text-left">{p.t}</bdi> : <bdi key={i} dir="ltr">{p.t}</bdi>)}</>;
+};
+
 export const SaraTrackPlayer: React.FC<Props> = ({ isOpen, onClose, track, uid, unlockAll, initialLessonId }) => {
   const [unlockedRaw, setUnlocked] = useState(() => readUnlocked(track.id, uid));
+  const land = useLandscapeSplit(); // tablet landscape: wider page, lesson in two columns (portrait/phone unchanged)
   const [cert, setCert] = useState<CertificateData | null>(null);
   const unlocked = unlockAll ? track.lessons.length : unlockedRaw;
   const [lessonId, setLessonId] = useState<string | null>(initialLessonId || null);
@@ -397,7 +410,7 @@ export const SaraTrackPlayer: React.FC<Props> = ({ isOpen, onClose, track, uid, 
 
   return (
     <div className="fixed inset-0 z-[210] bg-slate-950/60 flex items-stretch justify-center" dir={lang === "en" ? "ltr" : "rtl"}>
-      <div data-testid="sara-track-page" className="relative w-full max-w-xl h-[100dvh] bg-[#fdfaf3] flex flex-col overflow-hidden">
+      <div data-testid="sara-track-page" className={`relative w-full ${land ? 'max-w-6xl' : 'max-w-xl'} h-[100dvh] bg-[#fdfaf3] flex flex-col overflow-hidden`}>
         {/* Header */}
         <div className="shrink-0 flex items-center gap-2 px-3 py-2 bg-[#002147] text-white">
           {lesson || test ? (
@@ -421,7 +434,7 @@ export const SaraTrackPlayer: React.FC<Props> = ({ isOpen, onClose, track, uid, 
         {!lesson && !test && (
           <SaraLessonMap lessons={track.lessons} levels={mapLevels} kind={mapStyle.kind} colorOffset={mapStyle.colorOffset} unlocked={unlockedRaw} unlockAll={unlockAll} lang={lang === 'en' ? 'en' : 'ar'}
             trackTitleAr={track.titleAr} trackTitleEn={track.titleEn} onOpen={openLesson} streak={streak} uid={uid}
-            onFreeChat={() => { unlockNarrator(); stop(); setMapChatOpen(true); }}
+            onFreeChat={() => { unlockNarrator(); stop(); setMapChatOpen(true); }} split={land}
             renderLevelEnd={id => <div className="grid">{levelTestButton(levels.find(v => v.id === id))}</div>} />
         )}
 
@@ -436,7 +449,8 @@ export const SaraTrackPlayer: React.FC<Props> = ({ isOpen, onClose, track, uid, 
         {/* One-page lesson (no scrolling) */}
         {lesson?.content && (mode === 'board' || mode === 'learn' || mode === 'exercises') && <div className="px-3 pt-2"><LessonSteps at={mode === 'exercises' ? (exIdx < lesson.content.exercises.length + spellItems.length ? 1 : 2) : 0} repeat={repeatItems.length > 0} /></div>}
         {lesson?.content && mode === 'learn' && (
-          <div className="flex-1 min-h-0 flex flex-col gap-1.5 p-2.5 overflow-hidden">
+          <div data-testid="lesson-learn" className={land ? 'flex-1 min-h-0 grid grid-cols-2 gap-3 p-3 overflow-hidden' : 'flex-1 min-h-0 flex flex-col gap-1.5 p-2.5 overflow-y-auto'}>
+            <div data-testid="lesson-col-explain" className={land ? 'min-h-0 flex flex-col gap-1.5 overflow-y-auto' : 'contents'}>
             <div className="flex items-center gap-2">
               <div className={`w-8 h-8 rounded-full bg-[#002147] text-amber-300 border-2 border-amber-400 flex items-center justify-center font-black shrink-0 ${speaking ? 'animate-pulse ring-4 ring-amber-300/60' : ''}`}>س</div>
               <button onClick={speak} data-testid="sara-explain" className={`px-2 py-1 rounded-xl bg-amber-400 text-slate-950 text-[11px] font-black shrink-0 ${blocked ? 'animate-bounce' : ''}`}>🔊 {L("اشرحي يا سارة", "Explain, Sara")}</button>
@@ -454,7 +468,7 @@ export const SaraTrackPlayer: React.FC<Props> = ({ isOpen, onClose, track, uid, 
             </div>
             <div className={`rounded-2xl p-2.5 border-2 transition-all ${activeSeg === 1 ? 'ring-4 ring-amber-300/70' : ''} ${useAlt ? 'bg-sky-50 border-sky-300' : 'bg-white border-amber-200'}`}>
               {useAlt && <p className="text-[11px] font-black text-sky-700 mb-1">{L("سارة تشرحها لك بطريقة ثانية 👇", "Sara explains it another way 👇")}</p>}
-              <p className="text-[13px] leading-relaxed font-semibold text-slate-800 [&_bdi]:block [&_bdi]:text-left" data-testid="lesson-explain"><BidiText text={useAlt ? lesson.content.altExplanationAr : lesson.content.explanationAr} /></p>
+              <p className="text-[13px] leading-relaxed font-semibold text-slate-800" data-testid="lesson-explain"><ExplainText text={useAlt ? lesson.content.altExplanationAr : lesson.content.explanationAr} /></p>
             </div>
             {p2VisualFor(lesson.id) ? (
               <SaraP2Examples examples={lesson.content.example} images={p2VisualFor(lesson.id)!.images} format={p2VisualFor(lesson.id)!.format} activeSeg={activeSeg} L={L} say={t => { stop(); sayLine(t); }} />
@@ -466,6 +480,8 @@ export const SaraTrackPlayer: React.FC<Props> = ({ isOpen, onClose, track, uid, 
               ))}
             </div>
             )}
+            </div>
+            <div data-testid="lesson-col-actions" className={land ? 'min-h-0 flex flex-col gap-1.5 overflow-y-auto' : 'contents'}>
             <div data-testid="lesson-check" tabIndex={-1} className="rounded-2xl p-2.5 bg-amber-50 border-2 border-amber-300 outline-none focus:ring-4 focus:ring-[#C49E3A]/60">
               <div className="flex items-center gap-2 mb-1">
                 <p className="text-[10px] font-black text-amber-700">{L("سؤال فهم", "Check question")}</p>
@@ -488,6 +504,7 @@ export const SaraTrackPlayer: React.FC<Props> = ({ isOpen, onClose, track, uid, 
             {passed && track.id === 'conversation_v2' && (
               <button onClick={() => { stop(); setMode('sentences'); }} data-testid="open-sentence-builder" className="w-full py-2 rounded-xl bg-white border-2 border-[#C49E3A] text-[#002147] text-[13px] font-black">{L("🧩 ابنِ جملك — 5 بطاقات", "🧩 Build your sentences, 5 cards")}</button>
             )}
+            </div>
           </div>
         )}
 
@@ -593,7 +610,7 @@ export const SaraTrackPlayer: React.FC<Props> = ({ isOpen, onClose, track, uid, 
 
         {/* Optional exercises (one per screen, same page frame) */}
         {lesson?.content && mode === 'exercises' && (() => { const exN = lesson.content.exercises.length; const exTotal = exN + spellItems.length; return (
-          <div className="flex-1 min-h-0 flex flex-col gap-3 p-3 overflow-hidden">
+          <div className={`flex-1 min-h-0 flex flex-col gap-3 p-3 overflow-hidden ${land ? 'w-full max-w-3xl mx-auto' : ''}`}>
             {exIdx >= exN && exIdx < exTotal ? (
               <>
                 <p className="text-[11px] font-black text-slate-500">{L('تمرين', 'Exercise')} {exIdx + 1} {L('من', 'of')} {exTotal} · {L('إملاء', 'Spelling')}</p>
