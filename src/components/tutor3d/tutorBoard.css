@@ -229,22 +229,26 @@
 .tutor-video-clip.on{opacity:1}
 @media (prefers-reduced-motion: reduce){.tutor-video-clip{transition:none}}
 
-/* Board toolbar: wraps cleanly on tablet/desktop (nothing clipped), scrolls in one row on phones. */
+/* Board toolbar: wraps on every size so no tool is clipped. Phone-only: tools take a full row under the title and wrap. */
 .tutor-board-toolbar-fluid {
   height: auto;
   min-height: 48px;
   padding: 6px 10px;
   flex-wrap: wrap;
   row-gap: 6px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 .tutor-board-toolbar-fluid .board-actions-group {
   flex-wrap: wrap;
   row-gap: 6px;
   min-width: 0;
+  flex: 1 1 auto;
 }
 .tutor-board-toolbar-fluid .board-tool-action-btn { white-space: nowrap; flex-shrink: 0; }
 @media (max-width: 599px) {
-  .tutor-board-toolbar-fluid { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-  .tutor-board-toolbar-fluid::-webkit-scrollbar { display: none; }
-  .tutor-board-toolbar-fluid .board-actions-group { flex-wrap: nowrap; }
+  .tutor-board-toolbar-fluid { flex-wrap: wrap; overflow: visible; }
+  .tutor-board-toolbar-fluid .board-title-group { flex: 1 1 auto; }
+  .tutor-board-toolbar-fluid .board-actions-group { flex: 1 1 100%; flex-wrap: wrap; }
 }

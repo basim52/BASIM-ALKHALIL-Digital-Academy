@@ -281,7 +281,7 @@ const TutorTldrawBoard: React.FC<Props> = ({ calls, personaId, speaking = false,
       <div className="flex-1 min-w-0 min-h-0 flex flex-col">
         <div className="magic-board-toolbar tutor-board-toolbar-fluid">
           <div className="board-title-group shrink-0"><span className="board-title-badge">📋 {t("السبورة التفاعلية", "Interactive board")}</span><span className="board-coach-tag">{persona.emoji} {NM}</span></div>
-          <div className="board-actions-group" dir={t("rtl", "ltr")}>
+          <div className="board-actions-group" data-testid="board-toolbar-actions" dir={t("rtl", "ltr")}>
             <ExplainLangToggle />
             <button className="board-tool-action-btn" data-testid="board-expand" onClick={() => { toggleExpanded(); setTimeout(() => ed.current && fit(ed.current), 80); }}><span>🖥️</span><span>{expanded ? t('تصغير', 'Shrink') : t('توسيع السبورة', 'Expand board')}</span></button>
             <button className="board-tool-action-btn tool-inspect" onClick={() => draw(true)} data-testid="board-replay"><span>📋</span><span>{t("قالب الدرس", "Lesson template")}</span></button>

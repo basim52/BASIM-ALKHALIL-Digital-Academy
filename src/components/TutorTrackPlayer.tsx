@@ -365,7 +365,7 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
       }, picked === null);
     if (lamaLand || splitLand) return shell(head, <div data-testid="tutor-question-split" data-layout="split" className="flex-1 min-h-0 flex flex-row gap-3">
       <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-2">{qHead}{prompt}{feedback}</div>
-      <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-2"><div className="flex-1" />{choices}<div className="flex-1" />{next}</div>
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col justify-center gap-2 overflow-y-auto">{choices}{next}</div>
     </div>);
     return shell(head, <>
       {qHead}
