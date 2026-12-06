@@ -407,6 +407,12 @@ export const SaraTrackPlayer: React.FC<Props> = ({ isOpen, onClose, track, uid, 
 
   if (!isOpen) return null;
   const passed = !!lesson?.content && checkPick === lesson.content.check.correctIndex;
+  const boardChips = <>
+    <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-amber-400 text-[#001a38]">{L("👩‍💼 سارة على السبورة", "👩‍💼 Sara on the board")}</span>
+    {speaking && <button onClick={togglePause} data-testid="sara-board-pause" className="px-2 py-0.5 rounded-lg bg-white/10 text-white text-[11px] font-black">{paused ? L('▶️ كملي', '▶️ Continue') : L('⏸️ إيقاف مؤقت', '⏸️ Pause')}</button>}
+    {failed && !speaking && <button onClick={() => { setBoardReplay(r => r + 1); speakBoard(); }} className="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-black">{L("🔄 إعادة المحاولة", "🔄 Try again")}</button>}
+    {blocked && !speaking && <span className="text-[10px] font-bold text-white/70">{L("اضغط 🔊 فوق", "Tap 🔊 above")}</span>}
+  </>;
 
   return (
     <div className="fixed inset-0 z-[210] bg-slate-950/60 flex items-stretch justify-center" dir={lang === "en" ? "ltr" : "rtl"}>
@@ -514,7 +520,7 @@ export const SaraTrackPlayer: React.FC<Props> = ({ isOpen, onClose, track, uid, 
           if (test.result) {
             const r = test.result;
             return (
-              <div data-testid="level-test-result" className="flex-1 min-h-0 flex flex-col gap-2 p-3 overflow-hidden">
+              <div data-testid="level-test-result" className={land ? 'flex-1 min-h-0 grid grid-cols-2 gap-3 p-3 overflow-hidden w-full max-w-5xl mx-auto' : 'flex-1 min-h-0 flex flex-col gap-2 p-3 overflow-hidden'}>
                 <div className={`rounded-2xl p-3 text-center border-2 ${r.passed ? 'bg-emerald-50 border-emerald-400' : 'bg-rose-50 border-rose-300'}`}>
                   <p className="text-3xl font-black text-[#002147]">{r.items ? `${r.score}/100` : `${r.score}%`}</p>
                   <p className={`text-[14px] font-black ${r.passed ? 'text-emerald-700' : 'text-rose-700'}`}>{r.passed ? '🎉 ناجح' : `لم تنجح بعد — النجاح من ${LEVEL_TEST_PASS}%`}</p>
@@ -523,8 +529,9 @@ export const SaraTrackPlayer: React.FC<Props> = ({ isOpen, onClose, track, uid, 
                   <LevelQuota uid={uid} trackId={track.id} levelId={test.levelId} refresh={r.createdAtMs}>{q => <p data-testid="level-test-quota-after" className="text-[11px] font-black text-[#C49E3A]">«آخر محاولة» هي اللي تنحسب في تقريرك{q.loading ? '' : ` · ${quotaLabel(q)}`}</p>}</LevelQuota>
                   {!r.passed && <p className="text-[11px] font-bold text-slate-600">تقدر تكمل الدروس والمستوى اللي بعده عادي، الاختبار ما يوقف تقدمك.</p>}
                 </div>
+                <div className={land ? 'min-h-0 flex flex-col gap-2' : 'contents'}>
                 {r.weakLessons.length > 0 && <p className="text-[12px] font-black text-slate-700">دروس تحتاج مراجعة:</p>}
-                <div className="flex-1 min-h-0 grid gap-1.5 content-start overflow-hidden">
+                <div className="flex-1 min-h-0 grid gap-1.5 content-start overflow-y-auto">
                   {r.weakLessons.slice(0, 5).map(w => (
                     <button key={w.id} data-testid="weak-lesson" onClick={() => { const l = track.lessons.find(x => x.id === w.id); setTest(null); if (l) openLesson(l); }}
                       className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-amber-300 text-start">
@@ -540,21 +547,22 @@ export const SaraTrackPlayer: React.FC<Props> = ({ isOpen, onClose, track, uid, 
                   {r.passed && <button data-testid="level-test-cert" onClick={() => setCert({ unitId: `${track.id}:${test.levelId}`, unitTitle: `${track.titleAr} — ${test.levelTitleAr} (${r.score}%)`, unitTitleAr: `${track.titleAr} — ${test.levelTitleAr} (${r.score}%)`, completedAt: r.createdAtMs, studentName: auth.currentUser?.displayName || undefined })} className="flex-1 py-2 rounded-xl bg-[#C49E3A] text-[#002147] text-[13px] font-black">🎓 شهادتي</button>}
                   <button onClick={() => setTest(null)} className="flex-1 py-2 rounded-xl bg-[#002147] text-white text-[13px] font-black">{L("رجوع للدروس", "Back to lessons")}</button>
                 </div>
+                </div>
               </div>
             );
           }
           const cur = test.qs[test.idx];
           return (
-            <div data-testid="level-test" className="flex-1 min-h-0 flex flex-col gap-2.5 p-3 overflow-hidden">
+            <div data-testid="level-test" className={`flex-1 min-h-0 flex flex-col gap-2.5 p-3 overflow-hidden ${land ? 'w-full max-w-5xl mx-auto' : ''}`}>
               <div className="shrink-0">
                 <div className="flex items-center justify-between text-[11px] font-black text-slate-600 mb-1">
                   <span>🏁 اختبار {test.levelTitleAr}</span><span>سؤال {test.idx + 1} من {total}</span>
                 </div>
                 <div className="h-2 rounded-full bg-slate-200 overflow-hidden"><div className="h-full bg-amber-400 transition-all" style={{ width: `${(test.idx / total) * 100}%` }} /></div>
               </div>
-              <div className="rounded-2xl p-3 bg-white border-2 border-amber-200">
+              <div className={`rounded-2xl p-3 bg-white border-2 border-amber-200 ${land ? 'grid grid-cols-2 gap-4 items-start min-h-0 overflow-y-auto' : ''}`}>
                 {/* no instant hint: the pick is only highlighted, right/wrong is revealed at the end */}
-                <p className="text-[13px] font-black text-slate-800 leading-snug mb-1.5"><BidiText text={cur.q.promptAr} />{cur.q.promptEn && <span dir="ltr" className="block text-[#002147] font-bold">{cur.q.promptEn}</span>}</p>
+                <p data-testid="level-test-prompt" className={`font-black text-slate-800 leading-snug mb-1.5 ${land ? 'text-[16px]' : 'text-[13px]'}`}><BidiText text={cur.q.promptAr} />{cur.q.promptEn && <span dir="ltr" className="block text-[#002147] font-bold">{cur.q.promptEn}</span>}</p>
                 <div className="grid gap-1.5">
                   {cur.q.options.map(optionText).map((o, i) => (
                     <button key={i} dir="auto" data-testid="test-option" onClick={() => setTest({ ...test, pick: i })}
@@ -576,21 +584,25 @@ export const SaraTrackPlayer: React.FC<Props> = ({ isOpen, onClose, track, uid, 
 
         {/* Tutor tldraw board (same board + writing style as Noura's lessons): the lesson is written step by step while Sara narrates it */}
         {lesson?.content && mode === 'board' && (
-          <div data-testid="lesson-board" className="flex-1 min-h-0 flex flex-col gap-2 p-2 overflow-hidden bg-[#001a38]">
-            <div className="shrink-0 flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-amber-400 text-[#001a38]">{L("👩‍💼 سارة على السبورة", "👩‍💼 Sara on the board")}</span>
-              {speaking && <button onClick={togglePause} data-testid="sara-board-pause" className="px-2 py-0.5 rounded-lg bg-white/10 text-white text-[11px] font-black">{paused ? L('▶️ كملي', '▶️ Continue') : L('⏸️ إيقاف مؤقت', '⏸️ Pause')}</button>}
-              {failed && !speaking && <button onClick={() => { setBoardReplay(r => r + 1); speakBoard(); }} className="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-black">{L("🔄 إعادة المحاولة", "🔄 Try again")}</button>}
-              {blocked && !speaking && <span className="text-[10px] font-bold text-white/70">{L("اضغط 🔊 فوق", "Tap 🔊 above")}</span>}
-            </div>
+          <div data-testid="lesson-board" data-layout={land ? 'split' : 'stack'} className="flex-1 min-h-0 flex flex-col gap-2 p-2 overflow-hidden bg-[#001a38]">
+            {!land && <div className="shrink-0 flex items-center gap-2">
+              {boardChips}
+            </div>}
             <div className="flex-1 min-h-0">
               <Suspense fallback={<div className="w-full h-full rounded-2xl border-2 border-amber-400/60 bg-[#0a2d5c] flex items-center justify-center text-[12px] font-bold text-amber-200">{L("جاري فتح السبورة…", "Opening the board…")}</div>}>
                 <TutorTldrawBoard key={lesson.id + (useAlt ? '-alt' : '')} calls={boardCalls} personaId="sara" lessonTitle={`${lesson.titleEn} (${lesson.titleAr})`} speaking={speaking}
                   replayKey={boardReplay} onSpeak={() => { unlockNarrator(); setBoardReplay(r => r + 1); startNarration(lesson, useAlt, { replay: true }); }} />
               </Suspense>
             </div>
+            {/* tablet landscape: status chips and the action share one row so the board keeps the height */}
+            <div className={land ? 'shrink-0 flex items-center gap-2' : 'contents'}>
+              {land && <>
+              {boardChips}
+                <span className="flex-1" />
+              </>}
             {trans.banner}
-            {!trans.banner && <button data-testid="board-to-check" onClick={() => { stop(); setMode('learn'); }} className="shrink-0 w-full py-2.5 rounded-xl bg-amber-400 text-[#001a38] text-[14px] font-black">{passed ? L('رجوع للدرس ←', 'Back to the lesson →') : L('سؤال الفهم ←', 'Check question →')}</button>}
+            {!trans.banner && <button data-testid="board-to-check" onClick={() => { stop(); setMode('learn'); }} className={`shrink-0 py-2.5 rounded-xl bg-amber-400 text-[#001a38] text-[14px] font-black ${land ? 'w-[min(40%,360px)] px-6' : 'w-full'}`}>{passed ? L('رجوع للدرس ←', 'Back to the lesson →') : L('سؤال الفهم ←', 'Check question →')}</button>}
+            </div>
           </div>
         )}
 
