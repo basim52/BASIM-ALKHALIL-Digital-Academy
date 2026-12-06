@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { syncTrackProgress } from '../lib/saraProgressSync';
 import { X, Lock } from 'lucide-react';
 import { SaraTrackPlayer, readUnlocked } from './SaraTrackPlayer';
+import { useLandscapeSplit } from '../lib/useLandscapeSplit';
 import { FOUNDATIONS_TRACK } from '../data/saraTracks/foundations';
 import { ADVANCED_TRACK } from '../data/saraTracks/advanced';
 import { ADVANCED_PART2_TRACK } from '../data/saraTracks/advancedPart2';
@@ -20,6 +21,7 @@ interface Props { isOpen: boolean; onClose: () => void; uid?: string; unlockAll?
 export const SaraTracksHub: React.FC<Props> = ({ isOpen, onClose, uid, unlockAll, filter = 'all' }) => {
   const t = useT(); const T = (o: { titleAr: string; titleEn?: string }) => t(o.titleAr, o.titleEn || o.titleAr);
   const [active, setActive] = useState<SaraTrack | null>(null);
+  const land = useLandscapeSplit(); // tablet landscape: wider page, cards in two columns
   const [blankOpen, setBlankOpen] = useState(false);
   const [, setSyncTick] = useState(0);
   // Pull cloud progress (other device / reinstall) when the hub opens; push anything newer from this device.
@@ -62,14 +64,14 @@ export const SaraTracksHub: React.FC<Props> = ({ isOpen, onClose, uid, unlockAll
       : filter === 'reading' ? c.track.id === READING_TRACK.id : filter === 'writing' ? c.track.id === WRITING_TRACK.id : c.track.id === CONVERSATION_TRACK.id));
   return (
     <div className="fixed inset-0 z-[210] bg-slate-950/60 flex items-stretch justify-center" dir={t("rtl", "ltr")}>
-      <div className="w-full max-w-xl h-[100dvh] bg-[#fdfaf3] flex flex-col overflow-hidden">
+      <div className={`w-full ${land ? 'max-w-5xl' : 'max-w-xl'} h-[100dvh] bg-[#fdfaf3] flex flex-col overflow-hidden`}>
         <div className="shrink-0 flex items-center gap-2 px-3 py-2 bg-[#002147] text-white">
           <span className="text-lg">📚</span>
           <p className="flex-1 text-sm font-black">{t("مناهج سارة", "Sara's Curricula")}</p>
           <ExplainLangToggle />
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/10" aria-label="close"><X size={18} /></button>
         </div>
-        <div className="flex-1 min-h-0 overflow-y-auto p-3 grid gap-2 content-start">
+        <div className={`flex-1 min-h-0 overflow-y-auto p-3 grid gap-2 content-start ${land ? 'grid-cols-2' : ''}`}>
           {cards.map(c => (
             <button key={c.track.id} disabled={!c.open} onClick={() => setActive(c.track)} data-testid={`track-card-${c.track.id}`} data-locked={!c.open || undefined}
               className={`w-full min-w-0 overflow-hidden flex items-center gap-3 p-3 rounded-2xl border-2 text-start ${c.open ? 'bg-white border-amber-300 shadow-sm' : `bg-slate-100 border-slate-200 ${c.track.id === ADVANCED_PART2_TRACK.id ? 'opacity-90 border-dashed' : 'opacity-60'}`}`}>

@@ -141,6 +141,7 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
   };
   const land = useLandscapeSplit(); // tablet landscape: picture lessons + result screen use two columns
   const lamaLand = land && lamaTrack; // لمى: every lesson screen (board, listen, trace, questions, spelling) in two columns
+  const splitLand = land && !lamaTrack; // other teachers: board action row, explanation and questions in two columns (Lama keeps her own layout)
 
   const shell = (head: React.ReactNode, body: React.ReactNode) => (
     <div data-testid="tutor-track" className="flex-1 min-h-0 p-3 flex flex-col gap-2 bg-[#001a38] text-white overflow-hidden">
@@ -267,16 +268,18 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
     </div>
   </div>);
 
+  const boardVoice = <div onClickCapture={e => { if ((e.target as HTMLElement).closest('[data-testid=tutor-voice]')) setReplay(r => r + 1); }}><VoiceBtn text={narration} onPlay={() => playBoard(narration)} /></div>;
   if (step.k === 'board') return shell(head, <>
-    <div onClickCapture={e => { if ((e.target as HTMLElement).closest('[data-testid=tutor-voice]')) setReplay(r => r + 1); }}><VoiceBtn text={narration} onPlay={() => playBoard(narration)} /></div>
+    {!splitLand && boardVoice}
     <div className="flex-1 min-h-0">
       {kids ? <KidsCardBoard persona={persona} listTitle={kids.listTitle} cards={kids.cards} speaking={v.st === 'loading'} onSpeak={() => playBoard(narration)} {...lamaCards} /> :
       <Suspense fallback={<div className="w-full h-full rounded-2xl border-2 border-amber-400/60 bg-[#0a2d5c] flex items-center justify-center text-[12px] font-bold text-amber-200">{t("جاري فتح السبورة…", "Opening the board…")}</div>}>
         <TutorTldrawBoard calls={calls} personaId={persona.id} lessonTitle={`${lesson.titleEn} (${lesson.titleAr})`} speaking={v.st === 'loading'} replayKey={replay} onSpeak={() => { setReplay(r => r + 1); playBoard(narration, true); }} />
       </Suspense>}
     </div>
-    {trans.banner}
-    {!trans.banner && nextBtn(t('التمارين', 'Exercises'), toExercises)}
+    {splitLand
+      ? <div data-testid="tutor-board-actions" data-layout="split" className="shrink-0 flex items-center gap-3">{boardVoice}<div className="flex-1 min-w-0">{trans.banner}</div>{!trans.banner && <div className="w-[min(40%,360px)]">{nextBtn(t('التمارين', 'Exercises'), toExercises)}</div>}</div>
+      : <>{trans.banner}{!trans.banner && nextBtn(t('التمارين', 'Exercises'), toExercises)}</>}
   </>);
 
   // 👂 لمى: «اسمع واختر الحرف» (counts in «جاوبت س من ص» only; nothing new is stored)
@@ -295,8 +298,9 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
 
   if (step.k === 'explain') return shell(head, <>
     <VoiceBtn text={narration} />
-    <div className="flex-1 min-h-0 overflow-hidden flex flex-col gap-2">
-      <p className="text-[14px] leading-7 font-bold" data-testid="tutor-explain">{c.explanationAr}</p>
+    <div data-layout={splitLand ? 'split' : 'stack'} className={splitLand ? 'flex-1 min-h-0 grid grid-cols-2 gap-3 overflow-hidden' : 'flex-1 min-h-0 overflow-hidden flex flex-col gap-2'}>
+      <p className={`text-[14px] leading-7 font-bold ${splitLand ? 'min-h-0 overflow-y-auto' : ''}`} data-testid="tutor-explain">{c.explanationAr}</p>
+      <div className={splitLand ? 'min-h-0 overflow-y-auto flex flex-col gap-2' : 'contents'}>
       {c.example.map((e, i) => persona.kids ? (
         <div key={i} data-testid="kids-example" className="rounded-2xl bg-white px-3 py-2 flex items-center gap-2.5" style={{ border: `3px solid ${persona.kids.accent}` }}>
           {kids?.cards[i] && (lamaTrack && lamaCardPic(kids.cards[i])
@@ -309,6 +313,7 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
           <p dir="ltr" className="text-[14px] font-black text-start">{e.en}</p><p className="text-[12px] text-white/70 font-bold">{e.ar}</p>
         </div>
       ))}
+      </div>
     </div>
     {nextBtn(t('سؤال سريع', 'Quick question'), () => { setPicked(null); setCheckWrong(false); setStep({ k: 'check' }); })}
   </>);
@@ -317,7 +322,7 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
     const si = step.i;
     return shell(head, <>
       <p className="text-[12px] font-black text-amber-200 shrink-0">{t('تمرين', 'Exercise')} {c.exercises.length + si + 1} / {total - 1 - listenItems.length} · {t('إملاء', 'Spelling')}</p>
-      <div data-testid="tutor-spell" data-layout={lamaLand ? 'split' : 'stack'} className={`rounded-2xl bg-white p-3 overflow-y-auto ${lamaLand ? 'w-full max-w-3xl mx-auto min-h-0 shrink' : ''}`}>
+      <div data-testid="tutor-spell" data-layout={lamaLand || splitLand ? 'split' : 'stack'} className={`rounded-2xl bg-white p-3 overflow-y-auto ${lamaLand || splitLand ? 'w-full max-w-3xl mx-auto min-h-0 shrink' : ''}`}>
         <SpellingExercise key={`${lesson.id}-sp-${si}`} kids={!!persona.kids} item={spellItems[si]} speak={w => v.play(w)}
           onDone={first => { if (first) setCorrect(x => x + 1); if (si + 1 < spellItems.length) setStep({ k: 'spell', i: si + 1 }); else finish(); }} />
       </div>
@@ -349,7 +354,7 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
     const choices = <Choices big={!!persona.kids} pics={lamaTrack} land={lamaLand} q={q} picked={picked} onPick={i => { setPicked(i); if (i === q.correctIndex) setCorrect(x => x + 1); else if (step.k === 'check') setCheckWrong(true); }} />;
     const feedback = <>
       {picked !== null && <p className={`text-[13px] font-black shrink-0 ${picked === q.correctIndex ? 'text-emerald-300' : 'text-rose-300'}`}>{picked === q.correctIndex ? <><CheckCircle2 size={15} className="inline" /> {t('صح!', 'Correct!')}</> : <><XCircle size={15} className="inline" /> {t('الجواب:', 'Answer:')} <span dir="ltr">{q.options[q.correctIndex]}</span></>}</p>}
-      {step.k === 'check' && checkWrong && <p className={`text-[12px] leading-6 font-bold text-white/85 rounded-xl bg-white/5 p-2 ${lamaLand ? 'overflow-y-auto min-h-0' : 'overflow-hidden'}`} data-testid="tutor-alt">{c.altExplanationAr}</p>}
+      {step.k === 'check' && checkWrong && <p className={`text-[12px] leading-6 font-bold text-white/85 rounded-xl bg-white/5 p-2 ${lamaLand || splitLand ? 'overflow-y-auto min-h-0' : 'overflow-hidden'}`} data-testid="tutor-alt">{c.altExplanationAr}</p>}
     </>;
     const next = nextBtn(isLast ? t('النتيجة', 'Result') : t('التالي', 'Next'), () => {
         setPicked(null);
@@ -358,9 +363,9 @@ export const TutorTrackPlayer: React.FC<{ track: TutorTrack; uid?: string; onBac
         else if (spellItems.length) setStep({ k: 'spell', i: 0 });
         else finish();
       }, picked === null);
-    if (lamaLand) return shell(head, <div data-testid="tutor-question-split" data-layout="split" className="flex-1 min-h-0 flex flex-row gap-3">
+    if (lamaLand || splitLand) return shell(head, <div data-testid="tutor-question-split" data-layout="split" className="flex-1 min-h-0 flex flex-row gap-3">
       <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-2">{qHead}{prompt}{feedback}</div>
-      <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-2"><div className="flex-1" />{choices}<div className="flex-1" />{next}</div>
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col justify-center gap-2 overflow-y-auto">{choices}{next}</div>
     </div>);
     return shell(head, <>
       {qHead}
