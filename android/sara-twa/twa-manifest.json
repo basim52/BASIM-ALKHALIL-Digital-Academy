@@ -1,0 +1,42 @@
+{
+  "packageId": "com.basimalkhalil.sara",
+  "host": "basim-alkhalil-digital-academy.vercel.app",
+  "name": "سارة – معلمتك الذكية",
+  "launcherName": "سارة",
+  "display": "standalone",
+  "orientation": "any",
+  "themeColor": "#002147",
+  "themeColorDark": "#002147",
+  "navigationColor": "#002147",
+  "navigationColorDark": "#002147",
+  "navigationDividerColor": "#002147",
+  "navigationDividerColorDark": "#002147",
+  "backgroundColor": "#002147",
+  "enableNotifications": false,
+  "startUrl": "/?app=sara",
+  "iconUrl": "https://basim-alkhalil-digital-academy.vercel.app/sara-app/sara-icon-512.png",
+  "maskableIconUrl": "https://basim-alkhalil-digital-academy.vercel.app/sara-app/sara-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "../keys/sara-release.keystore",
+    "alias": "sara"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://basim-alkhalil-digital-academy.vercel.app/",
+  "minSdkVersion": 24,
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "appVersion": "1.0.0"
+}

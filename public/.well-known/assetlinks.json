@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.basimalkhalil.sara",
+      "sha256_cert_fingerprints": [
+        "89:F0:2D:0F:A1:F2:E7:3A:AA:69:47:82:89:34:F3:B7:6E:D1:DC:D9:1B:2A:A9:74:21:3B:E7:CB:51:32:14:5C"
+      ]
+    }
+  }
+]

@@ -4,7 +4,7 @@
  */
 
 import { useExplainLang } from './lib/explainLang';
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useMemo, Suspense, lazy } from 'react';
 import { 
   ArrowRight, 
   ArrowLeft, 
@@ -31,6 +31,7 @@ import { translations, Language } from './lib/translations';
 import { UserRole } from './types';
 import { AcademyIntroSplash } from './components/AcademyIntroSplash';
 import { EntryChooser } from './components/EntryChooser';
+import { isSaraAppMode } from './lib/saraApp';
 import { LandingPage } from './components/LandingPage';
 
 // Code splitting: Load the heavy authenticated app only after sign-in
@@ -216,7 +217,9 @@ const LoginScreen: React.FC<LoginScreenProps> = ({
 export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showAuthScreen, setShowAuthScreen] = useState(false);
+  // Android «سارة» app (TWA): it opens /?app=sara — straight to sign-in, then straight to Sara (no landing page, no chooser).
+  const saraApp = useMemo(() => isSaraAppMode(), []);
+  const [showAuthScreen, setShowAuthScreen] = useState(saraApp);
   // One site-wide language: the same ع/EN preference as Sara's explanations (localStorage + users/{uid}.explainLang).
   const [lang, setLangPref] = useExplainLang();
   const setLang = (v: Language | ((l: Language) => Language)) => setLangPref(typeof v === 'function' ? v(lang) : v);
@@ -281,6 +284,7 @@ export default function App() {
   }, []);
 
   const [entryChoice, setEntryChoice] = useState<'sara' | 'academy' | null>(() => {
+    if (saraApp) return 'sara';
     try { const v = sessionStorage.getItem('academy_entry_choice'); return v === 'sara' || v === 'academy' ? v : null; } catch { return null; }
   });
 
@@ -341,7 +345,7 @@ export default function App() {
         currentUser={currentUser} 
         initialLang={lang} 
         initialView={entryChoice === 'sara' ? 'sara-tutor' : undefined}
-        onSignOut={async () => { try { sessionStorage.removeItem('academy_entry_choice'); } catch { /* ignore */ } setEntryChoice(null); await handleSignOut(); }} 
+        onSignOut={async () => { try { sessionStorage.removeItem('academy_entry_choice'); } catch { /* ignore */ } setEntryChoice(saraApp ? 'sara' : null); if (saraApp) setShowAuthScreen(true); await handleSignOut(); }} 
       />
     </Suspense>
   );
