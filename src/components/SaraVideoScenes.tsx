@@ -43,7 +43,12 @@ const SaraVideoScenes: React.FC = () => {
     if (!cur) return;
     const v = vref.current;
     if (v) { v.currentTime = 0; v.play().then(() => setPlaying(true)).catch(() => setPlaying(false)); }
-    listRef.current?.querySelector<HTMLElement>(`[data-scene-row="${cur}"]`)?.scrollIntoView({ block: 'nearest' });
+    // Keep the current row in view inside the landscape list only (never scroll the page away from the video).
+    const box = listRef.current; const row = box?.querySelector<HTMLElement>(`[data-scene-row="${cur}"]`);
+    if (box && row && getComputedStyle(box).overflowY === 'auto' && box.scrollHeight > box.clientHeight) {
+      const top = row.offsetTop - box.offsetTop;
+      if (top < box.scrollTop || top + row.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTo({ top: Math.max(0, top - 6) });
+    }
   }, [cur]);
 
   const chips = (
@@ -119,8 +124,8 @@ const SaraVideoScenes: React.FC = () => {
           <button type="button" data-testid="sara-video-next" onClick={() => go(1)} className={`${ctl} bg-white/10 text-white hover:bg-white/20`} aria-label={T('التالي', 'Next')}><span className="hidden sm:inline">{T('التالي', 'Next')}</span><Next size={18} /></button>
         </div>
       </div>
-      <div className="landscape:min-h-0 landscape:overflow-y-auto p-3 sm:p-4 flex flex-col gap-3">
-        <div data-testid="sara-video-caption" className="rounded-2xl bg-white border-2 border-[#C49E3A] px-4 py-3 text-center shadow-sm">
+      <div className="landscape:min-h-0 landscape:overflow-hidden p-3 sm:p-4 flex flex-col gap-3">
+        <div data-testid="sara-video-caption" className="shrink-0 rounded-2xl bg-white border-2 border-[#C49E3A] px-4 py-3 text-center shadow-sm">
           <p className="text-[12px] font-bold text-slate-500 mb-1">{pos + 1} / {list.length} · {catMeta ? `${catMeta.icon} ${T(catMeta.ar, catMeta.en)}` : ''} · {T(s.placeAr, s.placeEn)}</p>
           {s.lines.map((l, i) => (
             <div key={i} className={i > 0 ? 'mt-2 pt-2 border-t border-dashed border-amber-300' : ''}>
@@ -130,7 +135,7 @@ const SaraVideoScenes: React.FC = () => {
             </div>
           ))}
         </div>
-        <div ref={listRef} className="grid gap-1.5" data-testid="sara-video-list">
+        <div ref={listRef} className="relative grid content-start gap-1.5 landscape:flex-1 landscape:min-h-0 landscape:overflow-y-auto landscape:pe-1" data-testid="sara-video-list">
           {list.map(x => (
             <button key={x.id} type="button" data-scene-row={x.id} onClick={() => setCur(x.id)} aria-current={x.id === s.id}
               className={`flex items-center gap-2.5 rounded-xl p-1.5 text-start border transition-colors ${x.id === s.id ? 'bg-amber-50 border-[#C49E3A]' : 'bg-white border-slate-200 hover:border-amber-300'}`}>
