@@ -899,7 +899,7 @@ export const SaraTools: React.FC<Props> = ({ tool, onClose, uid, unlockAll, onPl
         {tool === 'majlis' && <Suspense fallback={<div className="flex-1 flex items-center justify-center text-[13px] font-bold text-slate-500">{T("سارة تجهّز المجلس…", "Sara is getting the majlis ready…")}</div>}><SaraMajlis /></Suspense>}
         {tool === 'mentor' && <Suspense fallback={<div className="flex-1 flex items-center justify-center text-[13px] font-bold text-slate-500">{L("المرشد يجهّز صفحتك…", "The mentor is getting ready…")}</div>}><MentorHome uid={uid} /></Suspense>}
         {tool === 'reports' && <Suspense fallback={<div className="flex-1 flex items-center justify-center text-[13px] font-bold text-slate-500">{L("نجهّز تقارير سارة…", "Getting Sara's reports ready…")}</div>}><SaraReportsHub /></Suspense>}
-        {tool === 'videos' && <Suspense fallback={<div className="flex-1 flex items-center justify-center text-[13px] font-bold text-slate-500">{L("نجهّز المواقف…", "Getting the scenes ready…")}</div>}><SaraVideoScenes /></Suspense>}
+        {tool === 'videos' && <Suspense fallback={<div className="flex-1 flex items-center justify-center text-[13px] font-bold text-slate-500">{L("نجهّز المواقف…", "Getting the scenes ready…")}</div>}><SaraVideoScenes uid={uid} /></Suspense>}
         {tool === 'board' && <SaraBoardTutor uid={uid} unlockAll={unlockAll} tools={classTools} initialPersona={classPersona} initialToolsOpen={classToolsOpen} />}
       </div>
     </div>

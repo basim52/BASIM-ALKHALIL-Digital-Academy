@@ -7,9 +7,11 @@
  * Local only: no Firestore reads or writes, no progress / XP.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, LayoutGrid, Pause, Play, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, LayoutGrid, Pause, Play, RotateCcw, X } from 'lucide-react';
 import { useExplainLang } from '../lib/explainLang';
 import { SARA_VIDEO_SCENES, SCENE_CATEGORIES, SPEAKER_LABEL, sceneVideo, scenePoster, type SaraVideoScene, type SceneCategory } from '../data/saraVideoScenes';
+import { masteryStars, pickChoices, readStars, saveSceneStars, type PracticeLang, type SceneStars, type StarsMap } from '../lib/saraVideoPractice';
+import { OrderActivity, QuizActivity, RepeatActivity, RoleActivity, Stars, TouchActivity, sceneHasRole, stopActivityAudio, type ActivityId } from './SaraVideoActivities';
 
 type Filter = 'all' | SceneCategory;
 
@@ -25,7 +27,15 @@ const Phrase: React.FC<{ s: SaraVideoScene }> = ({ s }) => (
   </span>
 );
 
-const SaraVideoScenes: React.FC = () => {
+const ACTIVITIES: { id: ActivityId; icon: string; ar: string; en: string }[] = [
+  { id: 'repeat', icon: '🎤', ar: 'ردّدي بعدي', en: 'Repeat after me' },
+  { id: 'quiz', icon: '❓', ar: 'وش تقولين هنا؟', en: 'What would you say?' },
+  { id: 'order', icon: '🧩', ar: 'رتّبي الكلمات', en: 'Order the words' },
+  { id: 'touch', icon: '👆', ar: 'المسي الكلمة', en: 'Touch a word' },
+  { id: 'role', icon: '🎭', ar: 'دوري أنا', en: 'My turn' },
+];
+
+const SaraVideoScenes: React.FC<{ uid?: string }> = ({ uid }) => {
   const [lang] = useExplainLang();
   const T = (ar: string, en: string) => (lang === 'en' ? en : ar);
   const rtl = lang !== 'en';
@@ -33,7 +43,14 @@ const SaraVideoScenes: React.FC = () => {
   const [cur, setCurRaw] = useState<string | null>(null);
   const [ended, setEnded] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const setCur = (id: string | null) => { setEnded(false); setCurRaw(id); };
+  const [stars, setStars] = useState<StarsMap>(() => readStars(uid));
+  const [activity, setActivity] = useState<ActivityId | null>(null);
+  const [pLang, setPLang] = useState<PracticeLang>('ar');
+  const [quiz, setQuiz] = useState<{ choices: SaraVideoScene[]; ready: boolean; answered: boolean } | null>(null);
+  const setCur = (id: string | null) => { stopActivityAudio(); setEnded(false); setActivity(null); setQuiz(null); setCurRaw(id); };
+  const award = (id: string, patch: SceneStars) => setStars(saveSceneStars(uid, id, patch));
+  const mastered = SARA_VIDEO_SCENES.filter(x => masteryStars(stars[x.id]) === 3).length;
+  const totalStars = SARA_VIDEO_SCENES.reduce((n, x) => n + masteryStars(stars[x.id]), 0);
   const vref = useRef<HTMLVideoElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const list = useMemo(() => (filter === 'all' ? SARA_VIDEO_SCENES : SARA_VIDEO_SCENES.filter(s => s.cat === filter)), [filter]);
@@ -71,6 +88,14 @@ const SaraVideoScenes: React.FC = () => {
     return (
       <div data-testid="sara-videos-gallery" className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 sm:p-5">
         <p className="mb-2 text-[13px] sm:text-[15px] font-bold text-slate-600">{T('اختاري موقفاً وشاهديه: الجملة تظهر بالعربي والإنجليزي وتسمعينها بالصوت.', 'Pick a situation: the phrase shows in Arabic and English and you hear both.')}</p>
+        <div data-testid="sara-video-board" className="mb-3 flex items-center gap-3 rounded-2xl bg-[#002147] text-white px-3 py-2">
+          <span className="text-[26px] leading-none" aria-hidden>⭐</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14px] sm:text-[16px] font-black text-amber-300">{T(`أتقنتِ ${mastered} من ${SARA_VIDEO_SCENES.length} موقفاً`, `Mastered ${mastered} of ${SARA_VIDEO_SCENES.length} scenes`)}</span>
+            <span className="block text-[11px] sm:text-[12px] font-bold text-white/80">{T(`مجموع نجومكِ ${totalStars} · نجمة للمشاهدة، ونجمة للسؤال أو الترتيب، ونجمة للنطق`, `${totalStars} stars · one for watching, one for the quiz or word order, one for speaking`)}</span>
+          </span>
+          <span className="hidden sm:block w-28 h-2.5 rounded-full bg-white/15 overflow-hidden"><span className="block h-full bg-amber-400" style={{ width: `${(mastered / SARA_VIDEO_SCENES.length) * 100}%` }} /></span>
+        </div>
         <div className="mb-3">{chips}</div>
         <div className="grid grid-cols-2 sm:grid-cols-3 landscape:grid-cols-4 lg:grid-cols-4 gap-3 sm:gap-4">
           {list.map(s => (
@@ -80,6 +105,7 @@ const SaraVideoScenes: React.FC = () => {
                 <img src={scenePoster(s)} alt="" loading="lazy" decoding="async" width={640} height={360} className="absolute inset-0 w-full h-full object-cover" />
                 <span className="absolute inset-0 flex items-center justify-center"><span className="w-11 h-11 rounded-full bg-[#002147]/80 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform"><Play size={20} className="ms-0.5" fill="currentColor" /></span></span>
                 <span className="absolute top-1.5 start-1.5 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-bold text-white">{T(s.placeAr, s.placeEn)}</span>
+                {masteryStars(stars[s.id]) > 0 && <span data-testid="sara-video-card-stars" className="absolute top-1.5 end-1.5 rounded-full bg-white/90 px-1.5 py-0.5"><Stars n={masteryStars(stars[s.id])} size="text-[12px]" /></span>}
                 {s.lines.length > 1 && <span className="absolute bottom-1.5 end-1.5 rounded-full bg-[#C49E3A] px-2 py-0.5 text-[10px] font-black text-[#002147]">{T('حوار', 'Dialogue')}</span>}
               </span>
               <span className="block px-2.5 py-2"><Phrase s={s} /></span>
@@ -99,6 +125,22 @@ const SaraVideoScenes: React.FC = () => {
   const Next = rtl ? ChevronLeft : ChevronRight;
   const ctl = 'inline-flex items-center justify-center gap-1 rounded-xl min-h-[44px] px-3 text-[13px] font-black transition-colors active:scale-95';
   const catMeta = SCENE_CATEGORIES.find(c => c.id === s.cat);
+  const open = (a: ActivityId) => {
+    stopActivityAudio();
+    const v = vref.current;
+    if (a === 'quiz') {
+      setQuiz({ choices: pickChoices(s, SARA_VIDEO_SCENES, x => x.lines[0].ar), ready: false, answered: false });
+      if (v) { v.currentTime = 0; setEnded(false); v.play().then(() => setPlaying(true)).catch(() => { setQuiz(q => (q ? { ...q, ready: true } : q)); }); }
+    } else { setQuiz(null); v?.pause(); }
+    setActivity(a);
+  };
+  const closeActivity = () => { stopActivityAudio(); setActivity(null); setQuiz(null); };
+  const onTime = () => {
+    const v = vref.current;
+    if (v && activity === 'quiz' && quiz && !quiz.ready && !quiz.answered && v.currentTime >= 0.3) { v.pause(); setQuiz({ ...quiz, ready: true }); }
+  };
+  const acts = ACTIVITIES.filter(a => a.id !== 'role' || sceneHasRole(s));
+  const curAct = ACTIVITIES.find(a => a.id === activity);
   const multi = s.lines.length > 1;
 
   return (
@@ -106,8 +148,9 @@ const SaraVideoScenes: React.FC = () => {
       <div className="shrink-0 landscape:min-h-0 flex flex-col bg-[#001a38]">
         <div className="relative w-full aspect-video landscape:aspect-auto landscape:flex-1 landscape:min-h-0 bg-black">
           <video key={s.id} ref={vref} data-testid="sara-video" src={sceneVideo(s)} poster={scenePoster(s)} playsInline preload="metadata"
-            onPlay={() => { setPlaying(true); setEnded(false); }} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); setEnded(true); }} onClick={toggle}
+            onPlay={() => { setPlaying(true); setEnded(false); }} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); setEnded(true); award(s.id, { watched: true }); }} onTimeUpdate={onTime} onClick={toggle}
             className="absolute inset-0 w-full h-full object-contain" />
+          {activity === 'quiz' && quiz?.ready && !quiz.answered && <div className="absolute top-2 inset-x-0 flex justify-center pointer-events-none"><span className="rounded-full bg-[#002147]/90 text-amber-300 font-black text-[14px] px-4 py-1.5 shadow">⏸ {T('وش تقولين هنا؟', 'What would you say?')}</span></div>}
           {ended && (
             <div className="absolute inset-0 flex items-center justify-center gap-3 bg-black/45">
               <button type="button" onClick={replay} className={`${ctl} bg-white text-[#002147]`}><RotateCcw size={16} />{T('أعيديه', 'Replay')}</button>
@@ -125,8 +168,8 @@ const SaraVideoScenes: React.FC = () => {
         </div>
       </div>
       <div className="landscape:min-h-0 landscape:overflow-hidden p-3 sm:p-4 flex flex-col gap-3">
-        <div data-testid="sara-video-caption" className="shrink-0 rounded-2xl bg-white border-2 border-[#C49E3A] px-4 py-3 text-center shadow-sm">
-          <p className="text-[12px] font-bold text-slate-500 mb-1">{pos + 1} / {list.length} · {catMeta ? `${catMeta.icon} ${T(catMeta.ar, catMeta.en)}` : ''} · {T(s.placeAr, s.placeEn)}</p>
+        {!activity && <div data-testid="sara-video-caption" className="shrink-0 rounded-2xl bg-white border-2 border-[#C49E3A] px-4 py-3 text-center shadow-sm">
+          <p className="text-[12px] font-bold text-slate-500 mb-1">{pos + 1} / {list.length} · {catMeta ? `${catMeta.icon} ${T(catMeta.ar, catMeta.en)}` : ''} · {T(s.placeAr, s.placeEn)} · <Stars n={masteryStars(stars[s.id])} size="text-[14px]" /></p>
           {s.lines.map((l, i) => (
             <div key={i} className={i > 0 ? 'mt-2 pt-2 border-t border-dashed border-amber-300' : ''}>
               <p className="text-[11px] font-black text-slate-400">{T(`${SPEAKER_LABEL[l.who].ar} تقول`, `${SPEAKER_LABEL[l.who].en} says`)}</p>
@@ -134,13 +177,40 @@ const SaraVideoScenes: React.FC = () => {
               <span dir="ltr" lang="en" className={`block font-bold text-[#8a6a12] leading-snug ${multi ? 'text-[16px] sm:text-[21px] landscape:text-[14px] lg:landscape:text-[19px]' : 'text-[18px] sm:text-[24px] landscape:text-[16px] lg:landscape:text-[22px]'}`}>{l.en}</span>
             </div>
           ))}
+        </div>}
+        <div data-testid="sara-video-activities" className="shrink-0 flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 [scrollbar-width:none]">
+          {acts.map(a => (
+            <button key={a.id} type="button" data-testid={`sv-open-${a.id}`} aria-pressed={activity === a.id} onClick={() => (activity === a.id ? closeActivity() : open(a.id))}
+              className={`shrink-0 inline-flex items-center gap-1.5 rounded-2xl min-h-[44px] px-3 text-[13px] sm:text-[14px] font-black border-2 transition-colors ${activity === a.id ? 'bg-[#C49E3A] border-[#C49E3A] text-[#002147]' : 'bg-white border-amber-300 text-[#002147] hover:border-amber-500'}`}>
+              <span aria-hidden>{a.icon}</span>{T(a.ar, a.en)}
+            </button>
+          ))}
         </div>
-        <div ref={listRef} className="relative grid content-start gap-1.5 landscape:flex-1 landscape:min-h-0 landscape:overflow-y-auto landscape:pe-1" data-testid="sara-video-list">
+        {activity && curAct && (
+          <div data-testid="sara-video-activity" className="rounded-2xl bg-[#fffaf0] border-2 border-[#C49E3A] p-3 landscape:flex-1 landscape:min-h-0 landscape:overflow-y-auto">
+            <div className="flex items-center gap-2 mb-2">
+              <p className="flex-1 min-w-0 text-[15px] font-black text-[#002147] truncate">{curAct.icon} {T(curAct.ar, curAct.en)}</p>
+              {(activity === 'repeat' || activity === 'order' || activity === 'role') && (
+                <span className="inline-flex rounded-xl border border-slate-300 overflow-hidden shrink-0" role="group">
+                  {(['ar', 'en'] as PracticeLang[]).map(l => <button key={l} type="button" data-testid={`sv-lang-${l}`} aria-pressed={pLang === l} onClick={() => setPLang(l)} className={`min-h-[36px] px-3 text-[13px] font-black ${pLang === l ? 'bg-[#002147] text-white' : 'bg-white text-slate-600'}`}>{l === 'ar' ? 'عربي' : 'English'}</button>)}
+                </span>
+              )}
+              <button type="button" data-testid="sv-close-activity" onClick={closeActivity} className="shrink-0 w-10 h-10 rounded-xl bg-white border border-slate-300 flex items-center justify-center" aria-label={T('إغلاق النشاط', 'Close activity')}><X size={18} /></button>
+            </div>
+            {activity === 'repeat' && <RepeatActivity key={s.id} scene={s} lang={pLang} T={T} onStars={n => award(s.id, { repeat: n })} />}
+            {activity === 'quiz' && quiz && <QuizActivity key={s.id} scene={s} choices={quiz.choices} ready={quiz.ready} T={T} onAnswer={(ok, first) => { if (!ok) return; if (first) award(s.id, { quiz: true }); setQuiz(q => (q ? { ...q, answered: true } : q)); setTimeout(() => { vref.current?.play().catch(() => {}); }, 900); }} />}
+            {activity === 'order' && <OrderActivity key={`${s.id}-${pLang}`} scene={s} lang={pLang} T={T} onSolved={() => award(s.id, { order: true })} />}
+            {activity === 'touch' && <TouchActivity key={s.id} scene={s} T={T} />}
+            {activity === 'role' && <RoleActivity key={`${s.id}-${pLang}`} scene={s} lang={pLang} T={T} onStars={n => award(s.id, { role: n })} />}
+          </div>
+        )}
+        <div ref={listRef} hidden={!!activity} className="relative grid content-start gap-1.5 landscape:flex-1 landscape:min-h-0 landscape:overflow-y-auto landscape:pe-1" data-testid="sara-video-list">
           {list.map(x => (
             <button key={x.id} type="button" data-scene-row={x.id} onClick={() => setCur(x.id)} aria-current={x.id === s.id}
               className={`flex items-center gap-2.5 rounded-xl p-1.5 text-start border transition-colors ${x.id === s.id ? 'bg-amber-50 border-[#C49E3A]' : 'bg-white border-slate-200 hover:border-amber-300'}`}>
               <img src={scenePoster(x)} alt="" loading="lazy" decoding="async" width={96} height={54} className="w-[72px] h-[41px] rounded-lg object-cover shrink-0" />
               <Phrase s={x} />
+              {masteryStars(stars[x.id]) > 0 && <span className="ms-auto shrink-0"><Stars n={masteryStars(stars[x.id])} size="text-[12px]" /></span>}
             </button>
           ))}
         </div>
