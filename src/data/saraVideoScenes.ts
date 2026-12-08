@@ -1,31 +1,69 @@
 /**
- * 🎬 مواقف بالفيديو — short 3D-cartoon clips (≈12 s each), one everyday phrase per clip.
- * Arabic + English captions and both voices are burnt into each mp4 (public/sara-videos/).
+ * 🎬 مواقف بالفيديو — short 3D-cartoon clips, one everyday situation per clip (a sentence or a short two-line exchange).
+ * Arabic + English captions and voices are burnt into each mp4 (public/sara-videos/); clips load only when played.
  * Static content only: nothing is read from or written to Firestore (no progress/XP).
  */
+export type SceneSpeaker = 'girl' | 'mom' | 'dad' | 'grandma';
+export type SceneCategory = 'feelings' | 'manners' | 'home' | 'school' | 'outings' | 'family';
+export interface SceneLine { who: SceneSpeaker; ar: string; en: string }
 export interface SaraVideoScene {
   id: string;
-  ar: string;
-  en: string;
-  /** Who says it in the clip. */
-  who: 'girl' | 'mom';
+  cat: SceneCategory;
   placeAr: string;
   placeEn: string;
   /** Seconds (rounded). */
   duration: number;
+  /** One line = a sentence; two lines = a short exchange (in speaking order). */
+  lines: SceneLine[];
 }
 
+export const SCENE_CATEGORIES: { id: SceneCategory; ar: string; en: string; icon: string }[] = [
+  { id: 'feelings', ar: 'مشاعر', en: 'Feelings', icon: '💛' },
+  { id: 'manners', ar: 'آداب', en: 'Manners', icon: '🌸' },
+  { id: 'home', ar: 'البيت', en: 'Home', icon: '🏠' },
+  { id: 'school', ar: 'المدرسة', en: 'School', icon: '🎒' },
+  { id: 'outings', ar: 'الخروج', en: 'Outings', icon: '🌳' },
+  { id: 'family', ar: 'العائلة', en: 'Family', icon: '👨‍👩‍👧‍👦' },
+];
+
+export const SPEAKER_LABEL: Record<SceneSpeaker, { ar: string; en: string }> = {
+  girl: { ar: 'البنت', en: 'The girl' },
+  mom: { ar: 'الأم', en: 'Mum' },
+  dad: { ar: 'الأب', en: 'Dad' },
+  grandma: { ar: 'الجدة', en: 'Grandma' },
+};
+
 export const SARA_VIDEO_SCENES: SaraVideoScene[] = [
-  { id: '01-wait', ar: 'انتظريني!', en: 'Wait for me!', who: 'girl', placeAr: 'في الحديقة', placeEn: 'At the park', duration: 12 },
-  { id: '02-hold-hand', ar: 'امسكي يدي', en: 'Hold my hand.', who: 'mom', placeAr: 'عند الشارع', placeEn: 'Crossing the street', duration: 12 },
-  { id: '03-cup', ar: 'أعطيني الكأس، من فضلك', en: 'Give me the cup, please.', who: 'girl', placeAr: 'على السفرة', placeEn: 'At the table', duration: 12 },
-  { id: '04-come-here', ar: 'تعالي هنا!', en: 'Come here!', who: 'mom', placeAr: 'في المجلس', placeEn: 'In the living room', duration: 12 },
-  { id: '05-sit-with-me', ar: 'اجلسي معي', en: 'Sit with me.', who: 'girl', placeAr: 'وقت القصة', placeEn: 'Story time', duration: 12 },
-  { id: '06-open-door', ar: 'افتحي الباب، من فضلك', en: 'Open the door, please.', who: 'girl', placeAr: 'في البيت', placeEn: 'At home', duration: 12 },
-  { id: '07-wash-hands', ar: 'اغسلي يديكِ', en: 'Wash your hands.', who: 'mom', placeAr: 'قبل الأكل', placeEn: 'Before eating', duration: 12 },
-  { id: '08-help-me', ar: 'ساعديني، من فضلك', en: 'Help me, please.', who: 'girl', placeAr: 'في الغرفة', placeEn: 'In the bedroom', duration: 12 },
-  { id: '09-good-night', ar: 'تصبحين على خير', en: 'Good night.', who: 'mom', placeAr: 'وقت النوم', placeEn: 'Bedtime', duration: 12 },
-  { id: '10-thank-you', ar: 'شكراً يا أمي!', en: 'Thank you, Mom!', who: 'girl', placeAr: 'في المطبخ', placeEn: 'In the kitchen', duration: 12 },
+  { id: '01-wait', cat: 'outings', placeAr: 'في الحديقة', placeEn: 'At the park', duration: 12, lines: [{ who: 'girl', ar: 'انتظريني!', en: 'Wait for me!' }] },
+  { id: '02-hold-hand', cat: 'outings', placeAr: 'عند الشارع', placeEn: 'Crossing the street', duration: 12, lines: [{ who: 'mom', ar: 'امسكي يدي', en: 'Hold my hand.' }] },
+  { id: '03-cup', cat: 'manners', placeAr: 'على السفرة', placeEn: 'At the table', duration: 12, lines: [{ who: 'girl', ar: 'أعطيني الكأس، من فضلك', en: 'Give me the cup, please.' }] },
+  { id: '04-come-here', cat: 'family', placeAr: 'في المجلس', placeEn: 'In the living room', duration: 12, lines: [{ who: 'mom', ar: 'تعالي هنا!', en: 'Come here!' }] },
+  { id: '05-sit-with-me', cat: 'family', placeAr: 'وقت القصة', placeEn: 'Story time', duration: 12, lines: [{ who: 'girl', ar: 'اجلسي معي', en: 'Sit with me.' }] },
+  { id: '06-open-door', cat: 'manners', placeAr: 'في البيت', placeEn: 'At home', duration: 12, lines: [{ who: 'girl', ar: 'افتحي الباب، من فضلك', en: 'Open the door, please.' }] },
+  { id: '07-wash-hands', cat: 'home', placeAr: 'قبل الأكل', placeEn: 'Before eating', duration: 12, lines: [{ who: 'mom', ar: 'اغسلي يديكِ', en: 'Wash your hands.' }] },
+  { id: '08-help-me', cat: 'manners', placeAr: 'في الغرفة', placeEn: 'In the bedroom', duration: 12, lines: [{ who: 'girl', ar: 'ساعديني، من فضلك', en: 'Help me, please.' }] },
+  { id: '09-good-night', cat: 'home', placeAr: 'وقت النوم', placeEn: 'Bedtime', duration: 12, lines: [{ who: 'mom', ar: 'تصبحين على خير', en: 'Good night.' }] },
+  { id: '10-thank-you', cat: 'feelings', placeAr: 'في المطبخ', placeEn: 'In the kitchen', duration: 12, lines: [{ who: 'girl', ar: 'شكراً يا أمي!', en: 'Thank you, Mom!' }] },
+  { id: '11-dont-be-afraid', cat: 'feelings', placeAr: 'ليلة مطر', placeEn: 'A stormy night', duration: 15, lines: [{ who: 'mom', ar: 'لا تخافي يا حبيبتي، أنا معكِ دائماً.', en: 'Don\'t be afraid, sweetheart. I\'m always with you.' }] },
+  { id: '12-broken-toy', cat: 'feelings', placeAr: 'في المجلس', placeEn: 'In the living room', duration: 16, lines: [{ who: 'girl', ar: 'أنا حزينة لأن لعبتي انكسرت.', en: 'I\'m sad because my toy broke.' }, { who: 'mom', ar: 'لا بأس يا حبيبتي، سنصلحها معاً.', en: 'It\'s okay, sweetheart. We\'ll fix it together.' }] },
+  { id: '13-proud', cat: 'feelings', placeAr: 'في المطبخ', placeEn: 'In the kitchen', duration: 17, lines: [{ who: 'mom', ar: 'أنا فخورة بكِ، لقد اجتهدتِ كثيراً!', en: 'I\'m proud of you. You worked really hard!' }] },
+  { id: '14-missed-grandma', cat: 'family', placeAr: 'عند الباب', placeEn: 'At the door', duration: 15, lines: [{ who: 'girl', ar: 'اشتقت إليكِ كثيراً يا جدتي!', en: 'I missed you so much, Grandma!' }, { who: 'grandma', ar: 'وأنا اشتقت إليكِ أكثر يا حلوتي.', en: 'And I missed you even more, my sweet.' }] },
+  { id: '15-may-i-come-in', cat: 'manners', placeAr: 'قبل الدخول', placeEn: 'Before coming in', duration: 17, lines: [{ who: 'girl', ar: 'هل يمكنني الدخول؟', en: 'May I come in?' }, { who: 'mom', ar: 'تفضلي يا حبيبتي.', en: 'Come in, sweetheart.' }] },
+  { id: '16-sorry', cat: 'manners', placeAr: 'على السفرة', placeEn: 'At the table', duration: 15, lines: [{ who: 'girl', ar: 'أنا آسفة يا أمي، لم أقصد ذلك.', en: 'I\'m sorry, Mom. I didn\'t mean to.' }, { who: 'mom', ar: 'لا بأس، أنا أسامحكِ.', en: 'It\'s okay, I forgive you.' }] },
+  { id: '17-another-piece', cat: 'manners', placeAr: 'عند جدتي', placeEn: 'At Grandma\'s', duration: 15, lines: [{ who: 'girl', ar: 'هل يمكنني أن آخذ قطعة أخرى، من فضلكِ؟', en: 'May I have another piece, please?' }, { who: 'grandma', ar: 'نعم يا حبيبتي، تفضلي.', en: 'Yes, dear. Here you go.' }] },
+  { id: '18-thanks-gift', cat: 'manners', placeAr: 'هدية من جدتي', placeEn: 'A gift from Grandma', duration: 15, lines: [{ who: 'girl', ar: 'شكراً على الهدية يا جدتي، إنها جميلة جداً!', en: 'Thank you for the gift, Grandma. It\'s really beautiful!' }] },
+  { id: '19-share-toys', cat: 'family', placeAr: 'وقت اللعب', placeEn: 'Playtime', duration: 15, lines: [{ who: 'mom', ar: 'شاركي ألعابكِ مع أخيكِ الصغير.', en: 'Share your toys with your little brother.' }] },
+  { id: '20-tidy-room', cat: 'home', placeAr: 'في الغرفة', placeEn: 'In the bedroom', duration: 15, lines: [{ who: 'mom', ar: 'هيا نرتب الغرفة قبل أن نلعب.', en: 'Let\'s tidy up the room before we play.' }] },
+  { id: '21-help-kitchen', cat: 'home', placeAr: 'في المطبخ', placeEn: 'In the kitchen', duration: 15, lines: [{ who: 'girl', ar: 'هل يمكنني مساعدتكِ في المطبخ؟', en: 'Can I help you in the kitchen?' }, { who: 'mom', ar: 'بالتأكيد، اغسلي الخضار من فضلكِ.', en: 'Of course. Please wash the vegetables.' }] },
+  { id: '22-carry-bags', cat: 'home', placeAr: 'بعد التسوق', placeEn: 'After shopping', duration: 16, lines: [{ who: 'girl', ar: 'دعيني أساعدكِ في حمل الأكياس يا أمي.', en: 'Let me help you carry the bags, Mom.' }] },
+  { id: '23-brush-teeth', cat: 'home', placeAr: 'قبل النوم', placeEn: 'Before bed', duration: 18, lines: [{ who: 'mom', ar: 'حان وقت النوم، نظفي أسنانكِ أولاً.', en: 'It\'s bedtime. Brush your teeth first.' }] },
+  { id: '24-good-morning', cat: 'school', placeAr: 'صباح المدرسة', placeEn: 'A school morning', duration: 15, lines: [{ who: 'mom', ar: 'استيقظي يا حبيبتي، صباح الخير!', en: 'Wake up, sweetheart. Good morning!' }, { who: 'girl', ar: 'صباح النور يا أمي.', en: 'Good morning, Mom.' }] },
+  { id: '25-dont-forget-bag', cat: 'school', placeAr: 'قبل المدرسة', placeEn: 'Before school', duration: 15, lines: [{ who: 'mom', ar: 'لا تنسي حقيبتكِ وقارورة الماء.', en: 'Don\'t forget your school bag and your water bottle.' }] },
+  { id: '26-school-day', cat: 'school', placeAr: 'بعد المدرسة', placeEn: 'After school', duration: 15, lines: [{ who: 'mom', ar: 'كيف كان يومكِ في المدرسة؟', en: 'How was your day at school?' }, { who: 'girl', ar: 'كان رائعاً، تعلمتُ أشياء جديدة!', en: 'It was great. I learned new things!' }] },
+  { id: '27-homework-dad', cat: 'school', placeAr: 'وقت الواجب', placeEn: 'Homework time', duration: 16, lines: [{ who: 'girl', ar: 'هل يمكنك أن تساعدني في الواجب يا أبي؟', en: 'Dad, can you help me with my homework?' }, { who: 'dad', ar: 'طبعاً، لنحلّه معاً خطوة خطوة.', en: 'Of course. Let\'s solve it together, step by step.' }] },
+  { id: '28-seatbelt', cat: 'outings', placeAr: 'في السيارة', placeEn: 'In the car', duration: 15, lines: [{ who: 'dad', ar: 'اربطي حزام الأمان قبل أن نتحرك.', en: 'Fasten your seatbelt before we go.' }] },
+  { id: '29-swing', cat: 'outings', placeAr: 'في الحديقة', placeEn: 'At the park', duration: 15, lines: [{ who: 'girl', ar: 'هل يمكنني أن أركب الأرجوحة؟', en: 'May I ride the swing?' }, { who: 'mom', ar: 'نعم، ولكن انتظري دوركِ.', en: 'Yes, but wait for your turn.' }] },
+  { id: '30-little-brother', cat: 'family', placeAr: 'في المجلس', placeEn: 'In the living room', duration: 17, lines: [{ who: 'mom', ar: 'انتبهي لأخيكِ الصغير، إنه يحتاجكِ.', en: 'Look after your little brother. He needs you.' }] },
 ];
 
 export const sceneVideo = (s: SaraVideoScene) => `/sara-videos/${s.id}.mp4`;
