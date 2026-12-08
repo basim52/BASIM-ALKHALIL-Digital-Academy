@@ -144,8 +144,8 @@ const SaraVideoScenes: React.FC<{ uid?: string }> = ({ uid }) => {
   const multi = s.lines.length > 1;
 
   return (
-    <div data-testid="sara-videos-player" className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden landscape:overflow-hidden flex flex-col landscape:grid landscape:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-      <div className="shrink-0 landscape:min-h-0 flex flex-col bg-[#001a38]">
+    <div data-testid="sara-videos-player" className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden landscape:overflow-hidden flex flex-col landscape:grid landscape:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] landscape:grid-rows-[auto_minmax(0,1fr)_auto]">
+      <div className="shrink-0 landscape:min-h-0 flex flex-col bg-[#001a38] landscape:col-start-1 landscape:row-start-1 landscape:row-end-3">
         <div className="relative w-full aspect-video landscape:aspect-auto landscape:flex-1 landscape:min-h-0 bg-black">
           <video key={s.id} ref={vref} data-testid="sara-video" src={sceneVideo(s)} poster={scenePoster(s)} playsInline preload="metadata"
             onPlay={() => { setPlaying(true); setEnded(false); }} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); setEnded(true); award(s.id, { watched: true }); }} onTimeUpdate={onTime} onClick={toggle}
@@ -167,8 +167,8 @@ const SaraVideoScenes: React.FC<{ uid?: string }> = ({ uid }) => {
           <button type="button" data-testid="sara-video-next" onClick={() => go(1)} className={`${ctl} bg-white/10 text-white hover:bg-white/20`} aria-label={T('التالي', 'Next')}><span className="hidden sm:inline">{T('التالي', 'Next')}</span><Next size={18} /></button>
         </div>
       </div>
-      <div className="landscape:min-h-0 landscape:overflow-hidden p-3 sm:p-4 flex flex-col gap-3">
-        {!activity && <div data-testid="sara-video-caption" className="shrink-0 rounded-2xl bg-white border-2 border-[#C49E3A] px-4 py-3 text-center shadow-sm">
+      <div className="landscape:contents p-3 sm:p-4 flex flex-col gap-3">
+        {!activity && <div data-testid="sara-video-caption" className="shrink-0 landscape:col-start-2 landscape:row-start-1 landscape:mx-3 landscape:mt-3 rounded-2xl bg-white border-2 border-[#C49E3A] px-4 py-3 text-center shadow-sm">
           <p className="text-[12px] font-bold text-slate-500 mb-1">{pos + 1} / {list.length} · {catMeta ? `${catMeta.icon} ${T(catMeta.ar, catMeta.en)}` : ''} · {T(s.placeAr, s.placeEn)} · <Stars n={masteryStars(stars[s.id])} size="text-[14px]" /></p>
           {s.lines.map((l, i) => (
             <div key={i} className={i > 0 ? 'mt-2 pt-2 border-t border-dashed border-amber-300' : ''}>
@@ -178,16 +178,16 @@ const SaraVideoScenes: React.FC<{ uid?: string }> = ({ uid }) => {
             </div>
           ))}
         </div>}
-        <div data-testid="sara-video-activities" className="shrink-0 flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 [scrollbar-width:none]">
+        <div data-testid="sara-video-activities" className="shrink-0 flex flex-wrap justify-center gap-1.5 landscape:col-span-2 landscape:row-start-3 landscape:px-3 landscape:pt-2 landscape:pb-2 landscape:bg-[#001a38]">
           {acts.map(a => (
             <button key={a.id} type="button" data-testid={`sv-open-${a.id}`} aria-pressed={activity === a.id} onClick={() => (activity === a.id ? closeActivity() : open(a.id))}
-              className={`shrink-0 inline-flex items-center gap-1.5 rounded-2xl min-h-[44px] px-3 text-[13px] sm:text-[14px] font-black border-2 transition-colors ${activity === a.id ? 'bg-[#C49E3A] border-[#C49E3A] text-[#002147]' : 'bg-white border-amber-300 text-[#002147] hover:border-amber-500'}`}>
+              className={`grow basis-[28%] sm:basis-auto landscape:grow-0 landscape:px-3 min-w-0 inline-flex items-center justify-center gap-1 rounded-2xl min-h-[44px] px-1.5 py-1 text-[12.5px] sm:text-[13px] landscape:text-[12.5px] font-black leading-tight text-center border-2 transition-colors ${activity === a.id ? 'bg-[#C49E3A] border-[#C49E3A] text-[#002147]' : 'bg-white border-amber-300 text-[#002147] hover:border-amber-500'}`}>
               <span aria-hidden>{a.icon}</span>{T(a.ar, a.en)}
             </button>
           ))}
         </div>
         {activity && curAct && (
-          <div data-testid="sara-video-activity" className="rounded-2xl bg-[#fffaf0] border-2 border-[#C49E3A] p-3 landscape:flex-1 landscape:min-h-0 landscape:overflow-y-auto">
+          <div data-testid="sara-video-activity" className="landscape:col-start-2 landscape:row-start-2 landscape:mx-3 landscape:my-3 rounded-2xl bg-[#fffaf0] border-2 border-[#C49E3A] p-3 landscape:flex-1 landscape:min-h-0 landscape:overflow-y-auto">
             <div className="flex items-center gap-2 mb-2">
               <p className="flex-1 min-w-0 text-[15px] font-black text-[#002147] truncate">{curAct.icon} {T(curAct.ar, curAct.en)}</p>
               {(activity === 'repeat' || activity === 'order' || activity === 'role') && (
@@ -204,7 +204,7 @@ const SaraVideoScenes: React.FC<{ uid?: string }> = ({ uid }) => {
             {activity === 'role' && <RoleActivity key={`${s.id}-${pLang}`} scene={s} lang={pLang} T={T} onStars={n => award(s.id, { role: n })} />}
           </div>
         )}
-        <div ref={listRef} hidden={!!activity} className="relative grid content-start gap-1.5 landscape:flex-1 landscape:min-h-0 landscape:overflow-y-auto landscape:pe-1" data-testid="sara-video-list">
+        <div ref={listRef} hidden={!!activity} className="relative grid content-start gap-1.5 landscape:col-start-2 landscape:row-start-2 landscape:mx-3 landscape:mt-3 landscape:mb-2 landscape:flex-1 landscape:min-h-0 landscape:overflow-y-auto landscape:pe-1" data-testid="sara-video-list">
           {list.map(x => (
             <button key={x.id} type="button" data-scene-row={x.id} onClick={() => setCur(x.id)} aria-current={x.id === s.id}
               className={`flex items-center gap-2.5 rounded-xl p-1.5 text-start border transition-colors ${x.id === s.id ? 'bg-amber-50 border-[#C49E3A]' : 'bg-white border-slate-200 hover:border-amber-300'}`}>
