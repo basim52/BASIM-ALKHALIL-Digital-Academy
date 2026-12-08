@@ -25,23 +25,25 @@ import type { OnboardingRecord } from '../lib/onboarding';
 /** مدرسة حياة: its own chunk, loaded only when opened (question bank is built on demand). */
 const HayatSchool = lazy(() => import('./HayatSchool'));
 const SaraMajlis = lazy(() => import('./SaraMajlis'));
+/** 🎬 مواقف بالفيديو: its own chunk, loaded only when opened. */
+const SaraVideoScenes = lazy(() => import('./SaraVideoScenes'));
 /** 🧭 المرشد: its own chunk (React.lazy), loaded only when opened. */
 const MentorHome = lazy(() => import('./mentor/MentorHome'));
 /** 📊 تقارير سارة (for parents): its own chunk, loaded only when opened. */
 const SaraReportsHub = lazy(() => import('./SaraReportsHub'));
 
-export type SaraToolId = 'placement' | 'speed' | 'worksheet' | 'plan' | 'roleplay' | 'pronunciation' | 'voicecoach' | 'grammar' | 'board' | 'hayat' | 'majlis' | 'mentor' | 'reports';
+export type SaraToolId = 'placement' | 'speed' | 'worksheet' | 'plan' | 'roleplay' | 'pronunciation' | 'voicecoach' | 'grammar' | 'board' | 'hayat' | 'majlis' | 'mentor' | 'reports' | 'videos';
 export const SARA_TRACKS: SaraTrack[] = [FOUNDATIONS_TRACK, ADVANCED_TRACK, CONVERSATION_TRACK, READING_TRACK, WRITING_TRACK];
 export interface PlacementOutcome { level: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'; bandId: string; trackId: string; score: number }
 interface Props { tool: SaraToolId | null; onClose: () => void; uid?: string; unlockAll?: boolean; onPlacementDone?: (r: PlacementOutcome) => void; onOpenTrack?: (trackId: string) => void; classTools?: SaraClassTool[]; classPersona?: string; classToolsOpen?: boolean }
 
 const TITLES_EN: Record<SaraToolId, string> = {
   placement: '🎯 Placement test', speed: '⚡ Speed challenge', worksheet: '📝 Worksheet', plan: '🗓️ Weekly study plan',
-  roleplay: '🎭 Role-play adventures', pronunciation: '🔊 Pronunciation lab', voicecoach: '🎙️ Voice coach', grammar: '✍️ Grammar check', board: "🧑‍🏫 Teachers' Class", hayat: "🌿 Hayat's School", majlis: "🏡 Sara's Majlis", mentor: '🧭 The Mentor', reports: "📊 Sara's reports",
+  roleplay: '🎭 Role-play adventures', pronunciation: '🔊 Pronunciation lab', voicecoach: '🎙️ Voice coach', grammar: '✍️ Grammar check', board: "🧑‍🏫 Teachers' Class", hayat: "🌿 Hayat's School", majlis: "🏡 Sara's Majlis", mentor: '🧭 The Mentor', reports: "📊 Sara's reports", videos: '🎬 Video scenes',
 };
 const TITLES: Record<SaraToolId, string> = {
   placement: '🎯 اختبار تحديد المستوى', speed: '⚡ تحدي السرعة', worksheet: '📝 ورقة عمل', plan: '🗓️ خطة الدراسة الأسبوعية',
-  roleplay: '🎭 مغامرات لعب الأدوار', pronunciation: '🔊 مختبر النطق', voicecoach: '🎙️ مدرب الصوت', grammar: '✍️ تدقيق نحوي', board: '🧑‍🏫 فصل المعلمين', hayat: '🌿 مدرسة حياة', majlis: '🏡 مجلس سارة', mentor: '🧭 المرشد', reports: '📊 تقارير سارة',
+  roleplay: '🎭 مغامرات لعب الأدوار', pronunciation: '🔊 مختبر النطق', voicecoach: '🎙️ مدرب الصوت', grammar: '✍️ تدقيق نحوي', board: '🧑‍🏫 فصل المعلمين', hayat: '🌿 مدرسة حياة', majlis: '🏡 مجلس سارة', mentor: '🧭 المرشد', reports: '📊 تقارير سارة', videos: '🎬 مواقف بالفيديو',
 };
 
 const shuffle = <T,>(a: T[]): T[] => { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
@@ -877,10 +879,10 @@ export const SaraTools: React.FC<Props> = ({ tool, onClose, uid, unlockAll, onPl
   const p = { uid, unlockAll };
   return (
     <div className="fixed inset-0 z-[210] bg-slate-950/60 flex items-stretch justify-center" dir={lang === "en" ? "ltr" : "rtl"}>
-      <div data-testid="sara-track-page" className={`relative w-full ${tool === 'board' || tool === 'hayat' || tool === 'majlis' || tool === 'mentor' || tool === 'reports' ? 'max-w-6xl' : 'max-w-xl'} h-[100dvh] bg-[#fdfaf3] flex flex-col overflow-hidden`}>
+      <div data-testid="sara-track-page" className={`relative w-full ${tool === 'board' || tool === 'hayat' || tool === 'majlis' || tool === 'mentor' || tool === 'reports' || tool === 'videos' ? 'max-w-6xl' : 'max-w-xl'} h-[100dvh] bg-[#fdfaf3] flex flex-col overflow-hidden`}>
         <div className="shrink-0 flex items-center gap-2 px-3 py-2 bg-[#002147] text-white">
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] text-amber-300 font-bold truncate">{tool === 'reports' ? L("لولي الأمر: متابعة الأبناء مع سارة", "For parents: follow your children with Sara") : tool === 'mentor' ? L("يتابع دروسك وواجباتك", "Follows your lessons and homework") : tool === 'hayat' ? L("أسئلة من كل الفصول", "Questions from every class") : tool === 'majlis' ? T("إنجليزي الحياة مع سارة", "Everyday English with Sara") : L("أدوات سارة", "Sara's tools")}</p>
+            <p className="text-[10px] text-amber-300 font-bold truncate">{tool === 'videos' ? L("كرتون قصير: جملة يومية بالعربي والإنجليزي", "Short cartoons: an everyday phrase in Arabic and English") : tool === 'reports' ? L("لولي الأمر: متابعة الأبناء مع سارة", "For parents: follow your children with Sara") : tool === 'mentor' ? L("يتابع دروسك وواجباتك", "Follows your lessons and homework") : tool === 'hayat' ? L("أسئلة من كل الفصول", "Questions from every class") : tool === 'majlis' ? T("إنجليزي الحياة مع سارة", "Everyday English with Sara") : L("أدوات سارة", "Sara's tools")}</p>
             <p data-testid="sara-tool-title" className="text-sm font-black truncate">{tool === 'majlis' ? T(TITLES[tool], TITLES_EN[tool]) : L(TITLES[tool], TITLES_EN[tool])}</p>
           </div>
           <button onClick={() => { saraStopNarrator(); onClose(); }} className="p-1.5 rounded-lg hover:bg-white/10" aria-label="close"><X size={18} /></button>
@@ -897,6 +899,7 @@ export const SaraTools: React.FC<Props> = ({ tool, onClose, uid, unlockAll, onPl
         {tool === 'majlis' && <Suspense fallback={<div className="flex-1 flex items-center justify-center text-[13px] font-bold text-slate-500">{T("سارة تجهّز المجلس…", "Sara is getting the majlis ready…")}</div>}><SaraMajlis /></Suspense>}
         {tool === 'mentor' && <Suspense fallback={<div className="flex-1 flex items-center justify-center text-[13px] font-bold text-slate-500">{L("المرشد يجهّز صفحتك…", "The mentor is getting ready…")}</div>}><MentorHome uid={uid} /></Suspense>}
         {tool === 'reports' && <Suspense fallback={<div className="flex-1 flex items-center justify-center text-[13px] font-bold text-slate-500">{L("نجهّز تقارير سارة…", "Getting Sara's reports ready…")}</div>}><SaraReportsHub /></Suspense>}
+        {tool === 'videos' && <Suspense fallback={<div className="flex-1 flex items-center justify-center text-[13px] font-bold text-slate-500">{L("نجهّز المواقف…", "Getting the scenes ready…")}</div>}><SaraVideoScenes /></Suspense>}
         {tool === 'board' && <SaraBoardTutor uid={uid} unlockAll={unlockAll} tools={classTools} initialPersona={classPersona} initialToolsOpen={classToolsOpen} />}
       </div>
     </div>

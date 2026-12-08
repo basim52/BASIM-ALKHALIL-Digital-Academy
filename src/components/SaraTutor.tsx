@@ -596,7 +596,7 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
   // Plan 1: Voice & Speech Intelligence States (Phonetics, Hesitation, Role-Play)
   // 🏡 «مجلس سارة» has its own link: …#sara-majlis opens it directly.
   // 📊 «تقارير سارة» too: …#sara-reports (the parent dashboard's link) opens it directly.
-  const [saraTool, setSaraTool] = useState<SaraToolId | null>(() => (typeof window === 'undefined' ? null : window.location.hash === '#sara-majlis' ? 'majlis' : window.location.hash === '#sara-reports' ? 'reports' : null));
+  const [saraTool, setSaraTool] = useState<SaraToolId | null>(() => (typeof window === 'undefined' ? null : window.location.hash === '#sara-majlis' ? 'majlis' : window.location.hash === '#sara-reports' ? 'reports' : window.location.hash === '#sara-videos' ? 'videos' : null));
   const BOARD_TEACHERS: [string, string, string][] = [['sara', 'سارة', 'Sara'], ['grammar', 'نورة', 'Noura'], ['business', 'محمد', 'Mohammed'], ['exams', 'علي', 'Ali'], ['roselina', 'روزلينا', 'Roselina'], ['lama', 'لمى', 'Lama'], ['reem', 'ريم', 'Reem'], ['haya', 'هيا', 'Haya'], ['jana', 'جنى', 'Jana'], ['lina', 'لينا', 'Lina']];
   /** 🧑‍🏫 فصل المعلمين — the first thing on Sara's page: a full-width navy & gold hero with all 10 teacher portraits. */
   const renderTeachersBanner = () => (
@@ -701,6 +701,21 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
               <span className="text-[20px] sm:text-[26px] font-black text-[#E8C766] leading-tight">🏡 {isRtl ? 'مجلس سارة' : "Sara's Majlis"}</span>
               <span className="text-[12px] sm:text-[14px] font-bold text-white/85">{isRtl ? 'إنجليزي الحياة: مواقف، قصة اليوم، نطق، مراجعة، دفتر كلمات ومهمة الأسبوع' : 'Everyday English: role-plays, a daily story, pronunciation, review, a word notebook and a weekly mission'}</span>
               <span className="mt-1.5 inline-flex w-fit items-center gap-1.5 rounded-2xl bg-[#C49E3A] group-hover:bg-[#d4ae4a] text-[#002147] font-black text-[13px] px-4 py-2 shadow-md">{isRtl ? 'ادخل المجلس' : 'Enter the majlis'}{isRtl ? <ArrowLeft size={15} /> : <ArrowRight size={15} />}</span>
+            </span>
+          </button>
+  );
+  /** 🎬 مواقف بالفيديو — short 3D-cartoon everyday phrases (Arabic + English); opens its own page, local-only (no progress/XP). */
+  const renderVideoScenesBanner = () => (
+          <button type="button" onClick={() => setSaraTool('videos')} data-testid="sara-videos-banner" aria-label={isRtl ? 'مواقف بالفيديو' : 'Video scenes'}
+            className="group relative w-full overflow-hidden rounded-3xl border border-[#C49E3A]/70 bg-gradient-to-l from-[#001a38] via-[#002147] to-[#0a2d5c] text-start shadow-lg hover:shadow-xl hover:border-[#C49E3A] transition-all active:scale-[0.995] cursor-pointer flex flex-col sm:flex-row">
+            <span className="relative w-full sm:w-[46%] h-[130px] sm:h-[170px] shrink-0 overflow-hidden">
+              <img src="/sara-videos/04-come-here.jpg" alt="" width={640} height={360} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+              <span aria-hidden className="absolute inset-0 flex items-center justify-center"><span className="w-12 h-12 rounded-full bg-[#002147]/80 border-2 border-[#C49E3A] text-[#E8C766] flex items-center justify-center text-[20px]">▶</span></span>
+            </span>
+            <span className="flex flex-1 flex-col justify-center gap-1 px-4 py-3 sm:p-6">
+              <span className="text-[20px] sm:text-[26px] font-black text-[#E8C766] leading-tight">🎬 {isRtl ? 'مواقف بالفيديو' : 'Video scenes'}</span>
+              <span className="text-[12px] sm:text-[14px] font-bold text-white/85">{isRtl ? 'كرتون قصير لمواقف يومية: «انتظريني»، «امسكي يدي»… الجملة بالعربي والإنجليزي وبالصوت' : 'Short cartoons of everyday moments: "Wait for me", "Hold my hand"… the phrase in Arabic and English, with voice'}</span>
+              <span className="mt-1.5 inline-flex w-fit items-center gap-1.5 rounded-2xl bg-[#C49E3A] group-hover:bg-[#d4ae4a] text-[#002147] font-black text-[13px] px-4 py-2 shadow-md">{isRtl ? 'شاهد المواقف' : 'Watch the scenes'}{isRtl ? <ArrowLeft size={15} /> : <ArrowRight size={15} />}</span>
             </span>
           </button>
   );
@@ -3535,6 +3550,7 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
         <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderMentorBanner()}</div>
         {canSeeSaraReports && <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderReportsBanner()}</div>}
         <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderMajlisBanner()}</div>
+        <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderVideoScenesBanner()}</div>
 
         
         {/* 🧭 TOP: the single «ابدأ درس اليوم» card from the saved path + this week's table (only when a path plan exists). */}
@@ -7386,7 +7402,7 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
         )}
       </AnimatePresence>
 
-      <SaraTools tool={saraTool} onClose={() => { cancelAllSpeech(); if ((saraTool === 'majlis' && window.location.hash === '#sara-majlis') || (saraTool === 'reports' && window.location.hash === '#sara-reports')) { try { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search); } catch { /* ignore */ } } if (saraTool === 'board') classReturnRef.current = false; setSaraTool(null); setSaraClassPersona(undefined); setSaraClassToolsOpen(false); }} uid={profile.uid} classTools={saraClassTools} classPersona={saraClassPersona} classToolsOpen={saraClassToolsOpen}
+      <SaraTools tool={saraTool} onClose={() => { cancelAllSpeech(); if ((saraTool === 'majlis' && window.location.hash === '#sara-majlis') || (saraTool === 'reports' && window.location.hash === '#sara-reports') || (saraTool === 'videos' && window.location.hash === '#sara-videos')) { try { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search); } catch { /* ignore */ } } if (saraTool === 'board') classReturnRef.current = false; setSaraTool(null); setSaraClassPersona(undefined); setSaraClassToolsOpen(false); }} uid={profile.uid} classTools={saraClassTools} classPersona={saraClassPersona} classToolsOpen={saraClassToolsOpen}
         onOpenTrack={id => { const m: Record<string, string> = { foundations: 'grammar', advanced_v2: 'grammar', conversation_v2: 'conversation', reading_v2: 'reading', writing_v2: 'writing', listening: 'listening', pronunciation: 'pronunciation', vocabulary: 'vocabulary', daily: 'daily' };
           if (id === 'exam-prep') setIsExamOpen(true); else handleOpenCurriculum(m[id] || 'all'); }}
         unlockAll={MASTER_ADMINS.includes(String((profile as any).email || auth.currentUser?.email || '').trim().toLowerCase()) || (profile as any).role === UserRole.PARENT || (profile as any).role === UserRole.ADMIN} />
