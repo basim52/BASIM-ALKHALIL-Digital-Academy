@@ -54,7 +54,7 @@ export { Stars };
 
 const big = 'inline-flex items-center justify-center gap-2 rounded-2xl min-h-[48px] px-4 text-[15px] font-black transition-colors active:scale-95 disabled:opacity-50';
 const LineText: React.FC<{ l: SceneLine; lang: PracticeLang; className?: string }> = ({ l, lang, className = '' }) => (
-  <p dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang} className={`font-black text-[#002147] leading-snug text-center ${lang === 'ar' ? 'text-[24px] sm:text-[28px]' : 'text-[20px] sm:text-[24px]'} ${className}`}>{l[lang]}</p>
+  <p dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang} className={`sv-line font-black text-[#002147] leading-snug text-center ${lang === 'ar' ? 'text-[24px] sm:text-[28px]' : 'text-[20px] sm:text-[24px]'} ${className}`}>{l[lang]}</p>
 );
 
 /** Mic + scoring, with the listen-and-repeat fallback. */
@@ -84,10 +84,10 @@ const MicPractice: React.FC<{ target: string; lang: PracticeLang; T: UiT; onScor
     );
   }
   return (
-    <div className="flex flex-col items-center gap-2 text-center">
+    <div className="sv-mic-box flex flex-col items-center gap-2 text-center">
       <button type="button" data-testid={testid} onClick={go} disabled={state === 'listening'} aria-label={T('اضغطي وتكلّمي', 'Tap and speak')}
-        className={`w-16 h-16 rounded-full flex items-center justify-center shadow-lg transition-all ${state === 'listening' ? 'bg-rose-500 animate-pulse' : 'bg-[#002147] hover:bg-[#0a2d5c]'} text-white`}><Mic size={28} /></button>
-      <p className="text-[12px] font-bold text-slate-500">{state === 'listening' ? T('أسمعكِ… تكلّمي الآن', 'Listening… speak now') : T('اضغطي المايك وقوليها', 'Tap the mic and say it')}</p>
+        className={`sv-mic-btn w-16 h-16 rounded-full flex items-center justify-center shadow-lg transition-all ${state === 'listening' ? 'bg-rose-500 animate-pulse' : 'bg-[#002147] hover:bg-[#0a2d5c]'} text-white`}><Mic size={28} /></button>
+      <p className="sv-mic-hint text-[12px] font-bold text-slate-500">{state === 'listening' ? T('أسمعكِ… تكلّمي الآن', 'Listening… speak now') : T('اضغطي المايك وقوليها', 'Tap the mic and say it')}</p>
       {note && <p className="text-[12px] font-bold text-amber-700">{note}</p>}
       {state === 'done' && score && (
         <div data-testid={`${testid}-result`} className="rounded-2xl bg-white border border-amber-200 px-3 py-2 w-full">
@@ -102,7 +102,7 @@ const MicPractice: React.FC<{ target: string; lang: PracticeLang; T: UiT; onScor
 };
 
 const LineChooser: React.FC<{ scene: SaraVideoScene; value: number; onChange: (n: number) => void; T: UiT }> = ({ scene, value, onChange, T }) => scene.lines.length < 2 ? null : (
-  <div className="flex gap-2 justify-center flex-wrap">
+  <div className="sv-line-chooser flex gap-2 justify-center flex-wrap">
     {scene.lines.map((l, i) => (
       <button key={i} type="button" onClick={() => onChange(i)} aria-pressed={value === i}
         className={`rounded-full min-h-[40px] px-3 text-[13px] font-black border ${value === i ? 'bg-[#002147] text-white border-[#002147]' : 'bg-white text-slate-700 border-amber-300'}`}>
@@ -117,10 +117,10 @@ export const RepeatActivity: React.FC<{ scene: SaraVideoScene; lang: PracticeLan
   const [line, setLine] = useState(0);
   const l = scene.lines[line];
   return (
-    <div data-testid="sv-act-repeat" className="space-y-3">
+    <div data-testid="sv-act-repeat" className="sv-c space-y-3">
       <LineChooser scene={scene} value={line} onChange={setLine} T={T} />
       <LineText l={l} lang={lang} />
-      <div className="flex justify-center"><button type="button" data-testid="sv-listen" onClick={() => playClip(lineAudioUrl(scene.id, line, lang), l[lang], lang)} className={`${big} bg-amber-100 text-[#002147] border border-amber-300`}><Volume2 size={18} />{T('استمعي', 'Listen')}</button></div>
+      <div className="sv-listen-wrap flex justify-center"><button type="button" data-testid="sv-listen" onClick={() => playClip(lineAudioUrl(scene.id, line, lang), l[lang], lang)} className={`${big} bg-amber-100 text-[#002147] border border-amber-300`}><Volume2 size={18} />{T('استمعي', 'Listen')}</button></div>
       <MicPractice key={`${scene.id}-${line}-${lang}`} target={l[lang]} lang={lang} T={T} onScore={onStars} />
     </div>
   );
@@ -132,16 +132,16 @@ export const QuizActivity: React.FC<{ scene: SaraVideoScene; choices: SaraVideoS
   const [solved, setSolved] = useState(false);
   const who = scene.lines[0].who;
   return (
-    <div data-testid="sv-act-quiz" className="space-y-2.5">
+    <div data-testid="sv-act-quiz" className="sv-c space-y-2.5">
       <p className="text-center text-[16px] font-black text-[#002147]">{T(`وش ${who === 'girl' ? 'تقول البنت' : who === 'dad' ? 'يقول الأب' : who === 'grandma' ? 'تقول الجدة' : 'تقول الأم'} هنا؟`, `What does ${SPEAKER_LABEL[who].en.toLowerCase()} say here?`)}</p>
       {!ready && <p className="text-center text-[12px] font-bold text-slate-500">{T('شاهدي بداية الموقف… سيتوقف قبل الكلام', 'Watch the start… it pauses before the words')}</p>}
-      <div className="grid gap-2">
+      <div className="sv-quiz-choices grid gap-2">
         {choices.map(c => {
           const isRight = c.id === scene.id; const was = picked.includes(c.id);
           return (
             <button key={c.id} type="button" data-testid={isRight ? 'sv-quiz-correct' : 'sv-quiz-wrong'} disabled={!ready || solved || was}
               onClick={() => { const first = picked.length === 0; setPicked(p => [...p, c.id]); if (isRight) { setSolved(true); onAnswer(true, first); } else onAnswer(false, first); }}
-              className={`rounded-2xl border-2 px-3 py-2 min-h-[56px] text-center transition-colors ${solved && isRight ? 'bg-emerald-50 border-emerald-500' : was ? 'bg-rose-50 border-rose-300 opacity-70' : 'bg-white border-amber-200 hover:border-amber-400'} disabled:cursor-default`}>
+              className={`sv-quiz-choice rounded-2xl border-2 px-3 py-2 min-h-[56px] text-center transition-colors ${solved && isRight ? 'bg-emerald-50 border-emerald-500' : was ? 'bg-rose-50 border-rose-300 opacity-70' : 'bg-white border-amber-200 hover:border-amber-400'} disabled:cursor-default`}>
               <span dir="rtl" className="block text-[17px] font-black text-[#002147]">{c.lines[0].ar}</span>
               <span dir="ltr" className="block text-[13px] font-bold text-[#8a6a12]">{c.lines[0].en}</span>
             </button>
@@ -166,7 +166,7 @@ export const OrderActivity: React.FC<{ scene: SaraVideoScene; lang: PracticeLang
   useEffect(() => { if (ok) { onSolved(); playClip(lineAudioUrl(scene.id, line, lang), scene.lines[line][lang], lang); } }, [ok]); // eslint-disable-line react-hooks/exhaustive-deps
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
   return (
-    <div data-testid="sv-act-order" className="space-y-3">
+    <div data-testid="sv-act-order" className="sv-c space-y-3">
       <LineChooser scene={scene} value={line} onChange={setLine} T={T} />
       <div dir={dir} data-testid="sv-order-answer" className={`min-h-[64px] rounded-2xl border-2 border-dashed p-2 flex flex-wrap gap-2 items-center justify-center ${ok ? 'border-emerald-500 bg-emerald-50' : full ? 'border-rose-400 bg-rose-50' : 'border-amber-300 bg-white'}`}>
         {placed.length === 0 && <span className="text-[13px] font-bold text-slate-400">{T('اضغطي الكلمات بالترتيب الصحيح', 'Tap the words in the right order')}</span>}
@@ -179,21 +179,21 @@ export const OrderActivity: React.FC<{ scene: SaraVideoScene; lang: PracticeLang
       </div>
       {ok && <p data-testid="sv-order-feedback" className="text-center text-[15px] font-black text-emerald-700">{T('رائع! رتّبتِها صح 🌟', 'Great! You got the order right 🌟')}</p>}
       {full && !ok && <p data-testid="sv-order-feedback" className="text-center text-[14px] font-black text-rose-600">{T('قريبة! اضغطي أي كلمة لإرجاعها وجرّبي 💛', 'Close! Tap a word to take it back and try again 💛')}</p>}
-      <div className="flex justify-center"><button type="button" onClick={() => setRound(r => r + 1)} className={`${big} bg-white border border-slate-300 text-slate-700`}><RotateCcw size={16} />{T('خلط جديد', 'Shuffle again')}</button></div>
+      <div className="sv-shuffle-wrap flex justify-center"><button type="button" onClick={() => setRound(r => r + 1)} className={`${big} bg-white border border-slate-300 text-slate-700`}><RotateCcw size={16} />{T('خلط جديد', 'Shuffle again')}</button></div>
     </div>
   );
 };
 
 /* ───────── 4) المسي الكلمة ───────── */
-export const TouchActivity: React.FC<{ scene: SaraVideoScene; T: UiT }> = ({ scene, T }) => {
-  const [sel, setSel] = useState<{ w: string; lang: PracticeLang } | null>(null);
-  const tap = (w: string, lang: PracticeLang) => { setSel({ w, lang }); playClip(wordAudioUrl(w, lang), w, lang); };
+export type TouchSel = { w: string; lang: PracticeLang } | null;
+export const TouchActivity: React.FC<{ scene: SaraVideoScene; T: UiT; sel: TouchSel; onSel: (s: TouchSel) => void }> = ({ scene, T, sel, onSel }) => {
+  const tap = (w: string, lang: PracticeLang) => { onSel({ w, lang }); playClip(wordAudioUrl(w, lang), w, lang); };
   const meaning = sel ? (sel.lang === 'ar' ? AR_WORD_MEANING : EN_WORD_MEANING)[wordKey(sel.w, sel.lang)] : '';
   return (
-    <div data-testid="sv-act-touch" className="space-y-3">
-      <p className="text-center text-[13px] font-bold text-slate-500">{T('المسي أي كلمة لتسمعيها وتعرفي معناها', 'Touch any word to hear it and see its meaning')}</p>
+    <div data-testid="sv-act-touch" className="sv-c space-y-3">
+      <p className="sv-touch-hint text-center text-[13px] font-bold text-slate-500">{T('المسي أي كلمة لتسمعيها وتعرفي معناها', 'Touch any word to hear it and see its meaning')}</p>
       {scene.lines.map((l, i) => (
-        <div key={i} className={`space-y-1.5 ${i > 0 ? 'pt-2 border-t border-dashed border-amber-300' : ''}`}>
+        <div key={i} className={`sv-touch-line space-y-1.5 ${i > 0 ? 'pt-2 border-t border-dashed border-amber-300' : ''}`}>
           {(['ar', 'en'] as PracticeLang[]).map(lang => (
             <div key={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} className="flex flex-wrap gap-1.5 justify-center">
               {displayWords(l[lang]).map((w, j) => (
@@ -206,12 +206,29 @@ export const TouchActivity: React.FC<{ scene: SaraVideoScene; T: UiT }> = ({ sce
       ))}
       {sel && (
         <div data-testid="sv-word-meaning" className="rounded-2xl bg-[#002147] text-white px-4 py-3 text-center">
-          <p dir={sel.lang === 'ar' ? 'rtl' : 'ltr'} className="text-[22px] font-black text-amber-300">{sel.w}</p>
-          <p dir={sel.lang === 'ar' ? 'ltr' : 'rtl'} className="text-[17px] font-bold">{meaning}</p>
-          <button type="button" onClick={() => playClip(wordAudioUrl(sel.w, sel.lang), sel.w, sel.lang)} className="mt-1 inline-flex items-center gap-1 text-[13px] font-black text-amber-200"><Volume2 size={15} />{T('اسمعيها مرة ثانية', 'Hear it again')}</button>
+          <div className="sv-meaning-main">
+            <p dir={sel.lang === 'ar' ? 'rtl' : 'ltr'} className="sv-meaning-word text-[22px] font-black text-amber-300">{sel.w}</p>
+            <p dir={sel.lang === 'ar' ? 'ltr' : 'rtl'} className="sv-meaning-text text-[17px] font-bold">{meaning}</p>
+          </div>
+          <button type="button" onClick={() => playClip(wordAudioUrl(sel.w, sel.lang), sel.w, sel.lang)} className="sv-meaning-again mt-1 inline-flex items-center gap-1 text-[13px] font-black text-amber-200"><Volume2 size={15} />{T('اسمعيها مرة ثانية', 'Hear it again')}</button>
         </div>
       )}
     </div>
+  );
+};
+
+/** Short landscape phones: the tapped word + its meaning, shown in the activity header instead of under the words. */
+export const TouchMeaningInline: React.FC<{ sel: TouchSel; T: UiT }> = ({ sel, T }) => {
+  if (!sel) return null;
+  const meaning = (sel.lang === 'ar' ? AR_WORD_MEANING : EN_WORD_MEANING)[wordKey(sel.w, sel.lang)] || '';
+  return (
+    <button type="button" data-testid="sv-touch-meaning-inline" onClick={() => playClip(wordAudioUrl(sel.w, sel.lang), sel.w, sel.lang)}
+      className="sv-touch-inline min-w-0 items-center gap-2 rounded-xl bg-[#002147] text-white px-3 min-h-[36px]" aria-label={T('اسمعيها مرة ثانية', 'Hear it again')}>
+      <Volume2 size={15} className="shrink-0 text-amber-200" />
+      <span dir={sel.lang === 'ar' ? 'rtl' : 'ltr'} className="shrink-0 text-[16px] font-black text-amber-300">{sel.w}</span>
+      <span className="text-white/60" aria-hidden>=</span>
+      <span dir={sel.lang === 'ar' ? 'ltr' : 'rtl'} className="min-w-0 text-[14px] font-bold leading-tight">{meaning}</span>
+    </button>
   );
 };
 
@@ -234,16 +251,16 @@ export const RoleActivity: React.FC<{ scene: SaraVideoScene; lang: PracticeLang;
   }, [step, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const finished = step >= scene.lines.length;
   return (
-    <div data-testid="sv-act-role" className="space-y-3">
-      <div className="flex justify-center gap-1.5">{scene.lines.map((x, i) => <span key={i} className={`h-2 w-8 rounded-full ${i < step ? 'bg-emerald-500' : i === step ? 'bg-amber-400' : 'bg-slate-200'}`} />)}</div>
+    <div data-testid="sv-act-role" className="sv-c space-y-3">
+      <div className="sv-role-dots flex justify-center gap-1.5">{scene.lines.map((x, i) => <span key={i} className={`h-2 w-8 rounded-full ${i < step ? 'bg-emerald-500' : i === step ? 'bg-amber-400' : 'bg-slate-200'}`} />)}</div>
       {!finished && (
         <>
-          <p className="text-center text-[13px] font-black text-slate-500">{mine ? T('دوركِ! قولي جملة البنت', 'Your turn! Say the girl\u2019s line') : T(`${SPEAKER_LABEL[l.who].ar} تتكلم…`, `${SPEAKER_LABEL[l.who].en} is speaking…`)}</p>
+          <p className="sv-role-prompt text-center text-[13px] font-black text-slate-500">{mine ? T('دوركِ! قولي جملة البنت', 'Your turn! Say the girl\u2019s line') : T(`${SPEAKER_LABEL[l.who].ar} تتكلم…`, `${SPEAKER_LABEL[l.who].en} is speaking…`)}</p>
           <LineText l={l} lang={lang} className={mine ? '' : 'text-[#0a5c8a]'} />
           {mine
             ? <MicPractice key={`${scene.id}-${step}-${lang}`} testid="sv-role-mic" target={l[lang]} lang={lang} T={T} onScore={n => { setBest(b => [...b, n]); }} />
             : <div className="flex justify-center gap-2"><button type="button" onClick={() => playClip(lineAudioUrl(scene.id, step, lang), l[lang], lang)} className={`${big} bg-amber-100 text-[#002147] border border-amber-300`}><Volume2 size={18} />{T('أعيدي', 'Again')}</button></div>}
-          <div className="flex justify-center"><button type="button" data-testid="sv-role-next" disabled={!mine && playingOther} onClick={() => { stopActivityAudio(); const n = step + 1; setStep(n); if (n >= scene.lines.length) onStars(Math.max(0, ...best)); }} className={`${big} bg-[#C49E3A] text-[#002147]`}>{step + 1 < scene.lines.length ? T('التالي', 'Next') : T('إنهاء', 'Finish')}</button></div>
+          <div className="sv-role-next-wrap flex justify-center"><button type="button" data-testid="sv-role-next" disabled={!mine && playingOther} onClick={() => { stopActivityAudio(); const n = step + 1; setStep(n); if (n >= scene.lines.length) onStars(Math.max(0, ...best)); }} className={`${big} bg-[#C49E3A] text-[#002147]`}>{step + 1 < scene.lines.length ? T('التالي', 'Next') : T('إنهاء', 'Finish')}</button></div>
         </>
       )}
       {finished && (

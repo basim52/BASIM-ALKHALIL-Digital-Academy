@@ -11,7 +11,7 @@ import { ChevronLeft, ChevronRight, LayoutGrid, Pause, Play, RotateCcw, X } from
 import { useExplainLang } from '../lib/explainLang';
 import { SARA_VIDEO_SCENES, SCENE_CATEGORIES, SPEAKER_LABEL, sceneVideo, scenePoster, type SaraVideoScene, type SceneCategory } from '../data/saraVideoScenes';
 import { masteryStars, pickChoices, readStars, saveSceneStars, type PracticeLang, type SceneStars, type StarsMap } from '../lib/saraVideoPractice';
-import { OrderActivity, QuizActivity, RepeatActivity, RoleActivity, Stars, TouchActivity, sceneHasRole, stopActivityAudio, type ActivityId } from './SaraVideoActivities';
+import { OrderActivity, QuizActivity, RepeatActivity, RoleActivity, Stars, TouchActivity, sceneHasRole, type TouchSel, TouchMeaningInline, stopActivityAudio, type ActivityId } from './SaraVideoActivities';
 
 type Filter = 'all' | SceneCategory;
 
@@ -44,10 +44,15 @@ const SaraVideoScenes: React.FC<{ uid?: string }> = ({ uid }) => {
   const [ended, setEnded] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [stars, setStars] = useState<StarsMap>(() => readStars(uid));
+  // Portrait: the gallery and the player share one scroll container, so opening a clip kept the gallery's
+  // scroll position and showed the list instead of the video. Always start the player at the top.
+  const playerRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => { if (cur && playerRef.current) playerRef.current.scrollTop = 0; }, [cur]);
   const [activity, setActivity] = useState<ActivityId | null>(null);
   const [pLang, setPLang] = useState<PracticeLang>('ar');
+  const [touchSel, setTouchSel] = useState<TouchSel>(null);
   const [quiz, setQuiz] = useState<{ choices: SaraVideoScene[]; ready: boolean; answered: boolean } | null>(null);
-  const setCur = (id: string | null) => { stopActivityAudio(); setEnded(false); setActivity(null); setQuiz(null); setCurRaw(id); };
+  const setCur = (id: string | null) => { stopActivityAudio(); setEnded(false); setActivity(null); setQuiz(null); setTouchSel(null); setCurRaw(id); };
   const award = (id: string, patch: SceneStars) => setStars(saveSceneStars(uid, id, patch));
   const mastered = SARA_VIDEO_SCENES.filter(x => masteryStars(stars[x.id]) === 3).length;
   const totalStars = SARA_VIDEO_SCENES.reduce((n, x) => n + masteryStars(stars[x.id]), 0);
@@ -134,7 +139,7 @@ const SaraVideoScenes: React.FC<{ uid?: string }> = ({ uid }) => {
     } else { setQuiz(null); v?.pause(); }
     setActivity(a);
   };
-  const closeActivity = () => { stopActivityAudio(); setActivity(null); setQuiz(null); };
+  const closeActivity = () => { stopActivityAudio(); setActivity(null); setQuiz(null); setTouchSel(null); };
   const onTime = () => {
     const v = vref.current;
     if (v && activity === 'quiz' && quiz && !quiz.ready && !quiz.answered && v.currentTime >= 0.3) { v.pause(); setQuiz({ ...quiz, ready: true }); }
@@ -144,7 +149,7 @@ const SaraVideoScenes: React.FC<{ uid?: string }> = ({ uid }) => {
   const multi = s.lines.length > 1;
 
   return (
-    <div data-testid="sara-videos-player" className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden landscape:overflow-hidden flex flex-col landscape:grid landscape:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] landscape:grid-rows-[auto_minmax(0,1fr)_auto]">
+    <div ref={playerRef} data-testid="sara-videos-player" className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden landscape:overflow-hidden flex flex-col landscape:grid landscape:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] landscape:grid-rows-[auto_minmax(0,1fr)_auto]">
       <div className="shrink-0 landscape:min-h-0 flex flex-col bg-[#001a38] landscape:col-start-1 landscape:row-start-1 landscape:row-end-3">
         <div className="relative w-full aspect-video landscape:aspect-auto landscape:flex-1 landscape:min-h-0 bg-black">
           <video key={s.id} ref={vref} data-testid="sara-video" src={sceneVideo(s)} poster={scenePoster(s)} playsInline preload="metadata"
@@ -159,12 +164,12 @@ const SaraVideoScenes: React.FC<{ uid?: string }> = ({ uid }) => {
           )}
         </div>
         <div data-testid="sara-video-controls" className="shrink-0 flex items-center gap-1.5 px-2 py-1.5">
-          <button type="button" data-testid="sara-video-gallery" onClick={() => { vref.current?.pause(); setCur(null); }} className={`${ctl} bg-white/10 text-white hover:bg-white/20`} aria-label={T('كل المواقف', 'All scenes')}><LayoutGrid size={16} /><span className="hidden sm:inline">{T('كل المواقف', 'All scenes')}</span></button>
+          <button type="button" data-testid="sara-video-gallery" onClick={() => { vref.current?.pause(); setCur(null); }} className={`${ctl} bg-white/10 text-white hover:bg-white/20`} aria-label={T('كل المواقف', 'All scenes')}><LayoutGrid size={16} /><span className="sv-ctl-label hidden sm:inline">{T('كل المواقف', 'All scenes')}</span></button>
           <span className="flex-1" />
-          <button type="button" data-testid="sara-video-prev" onClick={() => go(-1)} className={`${ctl} bg-white/10 text-white hover:bg-white/20`} aria-label={T('السابق', 'Previous')}><Prev size={18} /><span className="hidden sm:inline">{T('السابق', 'Previous')}</span></button>
+          <button type="button" data-testid="sara-video-prev" onClick={() => go(-1)} className={`${ctl} bg-white/10 text-white hover:bg-white/20`} aria-label={T('السابق', 'Previous')}><Prev size={18} /><span className="sv-ctl-label hidden sm:inline">{T('السابق', 'Previous')}</span></button>
           <button type="button" data-testid="sara-video-replay" onClick={replay} className={`${ctl} bg-white/10 text-white hover:bg-white/20`} aria-label={T('إعادة', 'Replay')}><RotateCcw size={17} /></button>
           <button type="button" data-testid="sara-video-toggle" onClick={toggle} className={`${ctl} bg-[#C49E3A] text-[#002147] min-w-[52px]`} aria-label={playing ? T('إيقاف مؤقت', 'Pause') : T('تشغيل', 'Play')}>{playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}</button>
-          <button type="button" data-testid="sara-video-next" onClick={() => go(1)} className={`${ctl} bg-white/10 text-white hover:bg-white/20`} aria-label={T('التالي', 'Next')}><span className="hidden sm:inline">{T('التالي', 'Next')}</span><Next size={18} /></button>
+          <button type="button" data-testid="sara-video-next" onClick={() => go(1)} className={`${ctl} bg-white/10 text-white hover:bg-white/20`} aria-label={T('التالي', 'Next')}><span className="sv-ctl-label hidden sm:inline">{T('التالي', 'Next')}</span><Next size={18} /></button>
         </div>
       </div>
       <div className="landscape:contents p-3 sm:p-4 flex flex-col gap-3">
@@ -181,26 +186,29 @@ const SaraVideoScenes: React.FC<{ uid?: string }> = ({ uid }) => {
         <div data-testid="sara-video-activities" className="shrink-0 flex flex-wrap justify-center gap-1.5 landscape:col-span-2 landscape:row-start-3 landscape:px-3 landscape:pt-2 landscape:pb-2 landscape:bg-[#001a38]">
           {acts.map(a => (
             <button key={a.id} type="button" data-testid={`sv-open-${a.id}`} aria-pressed={activity === a.id} onClick={() => (activity === a.id ? closeActivity() : open(a.id))}
-              className={`grow basis-[28%] sm:basis-auto landscape:grow-0 landscape:px-3 min-w-0 inline-flex items-center justify-center gap-1 rounded-2xl min-h-[44px] px-1.5 py-1 text-[12.5px] sm:text-[13px] landscape:text-[12.5px] font-black leading-tight text-center border-2 transition-colors ${activity === a.id ? 'bg-[#C49E3A] border-[#C49E3A] text-[#002147]' : 'bg-white border-amber-300 text-[#002147] hover:border-amber-500'}`}>
+              className={`grow basis-[28%] sm:basis-auto landscape:grow-0 landscape:px-2 landscape:gap-1 min-w-0 inline-flex items-center justify-center gap-1 rounded-2xl min-h-[44px] px-1.5 py-1 text-[12.5px] sm:text-[13px] landscape:text-[12.5px] font-black leading-tight text-center border-2 transition-colors ${activity === a.id ? 'bg-[#C49E3A] border-[#C49E3A] text-[#002147]' : 'bg-white border-amber-300 text-[#002147] hover:border-amber-500'}`}>
               <span aria-hidden>{a.icon}</span>{T(a.ar, a.en)}
             </button>
           ))}
         </div>
         {activity && curAct && (
           <div data-testid="sara-video-activity" className="landscape:col-start-2 landscape:row-start-2 landscape:mx-3 landscape:my-3 rounded-2xl bg-[#fffaf0] border-2 border-[#C49E3A] p-3 landscape:flex-1 landscape:min-h-0 landscape:overflow-y-auto">
-            <div className="flex items-center gap-2 mb-2">
-              <p className="flex-1 min-w-0 text-[15px] font-black text-[#002147] truncate">{curAct.icon} {T(curAct.ar, curAct.en)}</p>
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              {activity === 'touch' && touchSel && <TouchMeaningInline sel={touchSel} T={T} />}
+              <p className={`flex-1 min-w-0 text-[15px] font-black text-[#002147] leading-tight${activity === 'touch' && touchSel ? ' sv-title-when-meaning' : ''}`}>{curAct.icon} {T(curAct.ar, curAct.en)}</p>
+              <span className="sv-act-tools flex items-center gap-2 shrink-0 ms-auto">
               {(activity === 'repeat' || activity === 'order' || activity === 'role') && (
                 <span className="inline-flex rounded-xl border border-slate-300 overflow-hidden shrink-0" role="group">
                   {(['ar', 'en'] as PracticeLang[]).map(l => <button key={l} type="button" data-testid={`sv-lang-${l}`} aria-pressed={pLang === l} onClick={() => setPLang(l)} className={`min-h-[36px] px-3 text-[13px] font-black ${pLang === l ? 'bg-[#002147] text-white' : 'bg-white text-slate-600'}`}>{l === 'ar' ? 'عربي' : 'English'}</button>)}
                 </span>
               )}
               <button type="button" data-testid="sv-close-activity" onClick={closeActivity} className="shrink-0 w-10 h-10 rounded-xl bg-white border border-slate-300 flex items-center justify-center" aria-label={T('إغلاق النشاط', 'Close activity')}><X size={18} /></button>
+              </span>
             </div>
             {activity === 'repeat' && <RepeatActivity key={s.id} scene={s} lang={pLang} T={T} onStars={n => award(s.id, { repeat: n })} />}
             {activity === 'quiz' && quiz && <QuizActivity key={s.id} scene={s} choices={quiz.choices} ready={quiz.ready} T={T} onAnswer={(ok, first) => { if (!ok) return; if (first) award(s.id, { quiz: true }); setQuiz(q => (q ? { ...q, answered: true } : q)); setTimeout(() => { vref.current?.play().catch(() => {}); }, 900); }} />}
             {activity === 'order' && <OrderActivity key={`${s.id}-${pLang}`} scene={s} lang={pLang} T={T} onSolved={() => award(s.id, { order: true })} />}
-            {activity === 'touch' && <TouchActivity key={s.id} scene={s} T={T} />}
+            {activity === 'touch' && <TouchActivity key={s.id} scene={s} T={T} sel={touchSel} onSel={setTouchSel} />}
             {activity === 'role' && <RoleActivity key={`${s.id}-${pLang}`} scene={s} lang={pLang} T={T} onStars={n => award(s.id, { role: n })} />}
           </div>
         )}
