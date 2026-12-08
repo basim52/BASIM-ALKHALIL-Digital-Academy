@@ -28,6 +28,7 @@
     "build:hayat-english": "tsx --import ./scripts/test-stubs/register-map.mjs scripts/build-hayat-english.ts",
     "test:majlis": "tsx --import ./scripts/test-stubs/register-map.mjs --test scripts/test-majlis.tsx",
     "test:mentor": "tsx --test scripts/test-mentor.ts",
+    "test:sara-videos": "tsx --test scripts/test-sara-video-practice.ts",
     "test:sara-reports": "tsx --import ./scripts/test-stubs/register-reports.mjs --test scripts/test-sara-reports.tsx",
     "test:mentor-report": "tsx --import ./scripts/test-stubs/register-reports.mjs --test scripts/test-mentor-parent-report.tsx"
   },
