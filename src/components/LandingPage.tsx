@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Language } from '../lib/translations';
 import { playAcademyIntroSound } from '../lib/audio';
+import { SaraIntro } from './SaraIntro';
 
 interface LandingPageProps {
   lang: Language;
@@ -14,6 +15,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ lang, onToggleLang, on
   const [open, setOpen] = useState<number | null>(null);
   const start = () => { try { playAcademyIntroSound(0.85).catch(() => {}); } catch { /* ignore */ } onGetStarted(); };
   const t = (a: string, e: string) => (ar ? a : e);
+  /** «تعرّف على سارة»: scroll to the intro block (instant when the visitor prefers reduced motion) and move focus to its heading. */
+  const goSara = () => {
+    const el = document.getElementById('sara-intro');
+    if (!el) return;
+    const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    (el.querySelector('h2') as HTMLElement | null)?.focus({ preventScroll: true });
+  };
 
   const tutors = [
     { img: '/tutors/sara.webp', a: 'سارة', e: 'Sara', ra: 'معلمتك الأساسية: محادثة يومية ودروس شاملة', re: 'Your main teacher: daily conversation and core lessons' },
@@ -87,7 +96,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({ lang, onToggleLang, on
         <section aria-labelledby="tutors-h" className="mx-auto max-w-5xl px-5 pt-12" style={{ contentVisibility: 'auto', containIntrinsicSize: '600px' }}>
           <h2 id="tutors-h" className="text-2xl font-black text-center">{t('معلمينك', 'Your tutors')}</h2>
           <ul className="mt-6 grid gap-3 grid-cols-1 sm:grid-cols-2">
-            {tutors.map(m => (
+            {tutors.map(m => m.e === 'Sara' ? (
+              <li key={m.e} data-testid="landing-sara-card" className="sm:col-span-2 rounded-2xl bg-white border border-[#C49E3A]/40 p-4 flex gap-3 items-center">
+                <img src={m.img} width={72} height={72} alt="" loading="lazy" decoding="async" className="w-16 h-16 shrink-0 rounded-2xl object-cover ring-1 ring-[#C49E3A]" />
+                <span className="min-w-0 flex-1">
+                  <h3 className="font-black">{t('سارة: معلمتك الأساسية للمحادثة اليومية', 'Sara, your main tutor for everyday conversation')}</h3>
+                  <p className="text-[15px] text-slate-700">{t('معلمة افتراضية تتحدث معك صوتاً وصورة · شرح بالعربية والإنجليزية · مكالمة صوتية بلا حد للوقت تصحح أخطاءك بلطف · 30 درساً «أكمل الجملة» · مواقف كرتونية مصورة', 'A virtual AI tutor who talks with you by voice and video · Explanations in Arabic and English · Voice calls with no time limit and gentle corrections · 30 fill-in-the-blank lessons · Animated cartoon situations')}</p>
+                  <button type="button" onClick={goSara} data-testid="landing-sara-meet" className={`mt-2 px-4 py-2 rounded-xl bg-[#002147] text-[#E6C36A] text-sm font-black ${focus}`}>{t('تعرّف على سارة', 'Meet Sara')}</button>
+                </span>
+              </li>
+            ) : (
               <li key={m.e} className="rounded-2xl bg-white border border-[#C49E3A]/40 p-4 flex gap-3 items-center">
                 <img src={m.img} width={72} height={72} alt="" loading="lazy" decoding="async" className="w-16 h-16 shrink-0 rounded-2xl object-cover ring-1 ring-[#C49E3A]" />
                 <span>
@@ -99,6 +117,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ lang, onToggleLang, on
             ))}
           </ul>
         </section>
+
+        <div className="mx-auto max-w-5xl px-5 pt-6"><SaraIntro lang={lang} place="landing" onStart={start} /></div>
 
         <section aria-labelledby="zero-h" data-testid="landing-from-zero" className="mx-auto max-w-5xl px-5 pt-12" style={{ contentVisibility: 'auto', containIntrinsicSize: '600px' }}>
           <h2 id="zero-h" className="text-2xl font-black text-center">{t('من الصفر — للصغار والكبار', 'From Zero — for Children and Adults')}</h2>
