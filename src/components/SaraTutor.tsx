@@ -72,6 +72,7 @@ import { SaraAdaptiveMemoryModal } from './SaraAdaptiveMemoryModal';
 import { SaraParentInsightsModal } from './SaraParentInsightsModal';
 import { SaraAchievementsModal } from './SaraAchievementsModal';
 import { SaraLivePhoneCallModal } from './SaraLivePhoneCallModal';
+import { SaraIntro } from './SaraIntro';
 import { FREE_CALL_PRESET } from './SaraLessonCall';
 import { SaraCurriculumModal } from './SaraCurriculumModal';
 const AbboudTeacherActivity = lazy(() => import('./AbboudTeacherActivity'));
@@ -3545,6 +3546,8 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
       {/* 2. MAIN CONTENT AREA (BOARD + CHAT) */}
       {/* ======================================================== */}
       <main className="flex-1 max-w-4xl w-full mx-auto px-3 py-4 sm:px-5 sm:py-6 flex flex-col gap-5 overflow-hidden">
+        {/* 👋 «تعرّف على سارة»: calm intro at the very top (sections closed, can be hidden). «ابدأ مع سارة» opens Sara's free voice call («محاورة حرة»: today's topic or your own topic). */}
+        <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}><SaraIntro lang={activeLang} place="page" dismissible onStart={() => setIsFreeChatOpen(true)} /></div>
         <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderTeachersBanner()}</div>
         <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderHayatBanner()}</div>
         <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderMentorBanner()}</div>
