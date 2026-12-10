@@ -604,15 +604,21 @@ export const SaraLivePhoneCallModal: React.FC<SaraLivePhoneCallModalProps> = ({
     }
   };
 
-  if (!isOpen) return null;
-
-  const NAVY = '#002147', GOLD = '#C49E3A';
+  // Hooks must run on every render, including while the modal is closed (fixes «Rendered more hooks» crash).
+  // State values stay at their defaults while closed, exactly as when these lines ran only once the modal opened.
   const [use3D, setUse3D] = useState(() => canUseSara3D());
   const [ready3D, setReady3D] = useState(false);
   const [callRoot, setCallRoot] = useState<HTMLDivElement | null>(null);
   const [camOn, setCamOn] = useState(false);
   const camVideoRef = useRef<HTMLVideoElement>(null);
   const camStreamRef = useRef<MediaStream | null>(null);
+
+  useEffect(() => { if (camOn && camVideoRef.current && camStreamRef.current) { camVideoRef.current.srcObject = camStreamRef.current; void camVideoRef.current.play().catch(() => {}); } }, [camOn]);
+  useEffect(() => () => { camStreamRef.current?.getTracks().forEach(t => t.stop()); }, []);
+
+  if (!isOpen) return null;
+
+  const NAVY = '#002147', GOLD = '#C49E3A';
   const stopCam = () => { camStreamRef.current?.getTracks().forEach(t => t.stop()); camStreamRef.current = null; setCamOn(false); };
   /** AR feel: the student's own (front) camera behind Sara. Video only — the mic stays with speech recognition. */
   const toggleCam = async () => {
@@ -620,8 +626,6 @@ export const SaraLivePhoneCallModal: React.FC<SaraLivePhoneCallModalProps> = ({
     try { const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 } }, audio: false }); camStreamRef.current = st; setCamOn(true); }
     catch { setCamOn(false); }
   };
-  useEffect(() => { if (camOn && camVideoRef.current && camStreamRef.current) { camVideoRef.current.srcObject = camStreamRef.current; void camVideoRef.current.play().catch(() => {}); } }, [camOn]);
-  useEffect(() => () => { camStreamRef.current?.getTracks().forEach(t => t.stop()); }, []);
   const phase: 'connecting' | 'thinking' | 'speaking' | 'listening' | 'idle' =
     callState === 'calling' ? 'connecting' : isThinking ? 'thinking' : isSaraSpeaking ? 'speaking' : isStudentListening ? 'listening' : 'idle';
   const phaseLabel = {
