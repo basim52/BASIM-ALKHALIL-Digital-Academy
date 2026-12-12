@@ -1,6 +1,8 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeArabic, normalizeEnglish, scoreSpeech, scoreBest, shuffleWords, isOrderCorrect, pickChoices, masteryStars, readStars, saveSceneStars, starsKey, wordKey, fnv1a, displayWords } from '../src/lib/saraVideoPractice';
+import { normalizeArabic, normalizeEnglish, scoreSpeech, scoreBest, shuffleWords, isOrderCorrect, pickChoices, masteryStars, readStars, saveSceneStars, starsKey, wordKey, fnv1a, displayWords, lineAudioUrl, wordAudioUrl } from '../src/lib/saraVideoPractice';
 import { SARA_VIDEO_SCENES } from '../src/data/saraVideoScenes';
 import { AR_WORD_MEANING, EN_WORD_MEANING } from '../src/data/saraVideoWords';
 
@@ -85,4 +87,18 @@ test('every caption word has a meaning and the word-audio hash is stable', () =>
     for (const w of displayWords(l.en)) assert.ok(EN_WORD_MEANING[wordKey(w, 'en')], `en ${w}`);
   }
   assert.equal(fnv1a('في'), '1fe9b4f2');
+});
+
+test('every scene ships its video, poster, line audio and word audio', () => {
+  const pub = (u: string) => join(process.cwd(), 'public', u.replace(/^\//, ''));
+  for (const sc of SARA_VIDEO_SCENES) {
+    assert.ok(existsSync(pub(`/sara-videos/${sc.id}.mp4`)), `${sc.id}.mp4`);
+    assert.ok(existsSync(pub(`/sara-videos/${sc.id}.jpg`)), `${sc.id}.jpg`);
+    sc.lines.forEach((l, n) => {
+      for (const lang of ['ar', 'en'] as const) {
+        assert.ok(existsSync(pub(lineAudioUrl(sc.id, n, lang))), `line ${sc.id} ${n}${lang}`);
+        for (const w of displayWords(l[lang])) assert.ok(existsSync(pub(wordAudioUrl(w, lang))), `word ${lang} ${w}`);
+      }
+    });
+  }
 });
