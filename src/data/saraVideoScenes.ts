@@ -74,6 +74,11 @@ export const SARA_VIDEO_SCENES: SaraVideoScene[] = [
   { id: '38-laundry', cat: 'home', placeAr: 'في الغرفة', placeEn: 'In the bedroom', duration: 15, lines: [{ who: 'mom', ar: 'ضعي الملابس المتسخة في سلة الغسيل.', en: 'Put the dirty clothes in the laundry basket.' }] },
   { id: '39-light-off', cat: 'home', placeAr: 'عند الخروج', placeEn: 'Leaving the room', duration: 15, lines: [{ who: 'dad', ar: 'أطفئي النور عندما تخرجين من الغرفة.', en: 'Turn off the light when you leave the room.' }] },
   { id: '40-be-patient', cat: 'home', placeAr: 'قبل العشاء', placeEn: 'Before dinner', duration: 16, lines: [{ who: 'girl', ar: 'أنا جائعة يا أمي!', en: 'I\'m hungry, Mom!' }, { who: 'mom', ar: 'اصبري قليلاً، العشاء سيجهز بعد خمس دقائق.', en: 'Be patient a little. Dinner will be ready in five minutes.' }] },
+  { id: '41-finished-homework', cat: 'school', placeAr: 'بعد الواجب', placeEn: 'After homework', duration: 16, lines: [{ who: 'girl', ar: 'أنهيتُ واجبي، هل يمكنني اللعب الآن؟', en: 'I finished my homework. Can I play now?' }, { who: 'mom', ar: 'أحسنتِ، نعم يمكنكِ.', en: 'Well done. Yes, you can.' }] },
+  { id: '42-read-aloud', cat: 'school', placeAr: 'وقت القراءة', placeEn: 'Reading time', duration: 17, lines: [{ who: 'grandma', ar: 'اقرئي القصة بصوت عالٍ لنسمعكِ.', en: 'Read the story out loud so we can hear you.' }] },
+  { id: '43-sleep-early', cat: 'school', placeAr: 'ليلة المدرسة', placeEn: 'A school night', duration: 17, lines: [{ who: 'mom', ar: 'نامي مبكراً لتستيقظي نشيطة للمدرسة.', en: 'Go to sleep early so you wake up fresh for school.' }] },
+  { id: '44-shoes-park', cat: 'outings', placeAr: 'قبل الخروج', placeEn: 'Getting ready', duration: 18, lines: [{ who: 'mom', ar: 'البسي حذاءكِ، سنخرج إلى الحديقة.', en: 'Put on your shoes. We\'re going to the park.' }] },
+  { id: '45-stay-close', cat: 'outings', placeAr: 'في السوق', placeEn: 'At the market', duration: 15, lines: [{ who: 'mom', ar: 'ابقي قريبة مني في السوق.', en: 'Stay close to me at the market.' }] },
 ];
 
 export const sceneVideo = (s: SaraVideoScene) => `/sara-videos/${s.id}.mp4`;
