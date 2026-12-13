@@ -1,6 +1,6 @@
 /**
  * ✨ «الفيديو التفاعلي» branch of Sara's Videos section: two tracks (القواعد الحيّة · التهذيب وذوق الكلام),
- * 10 lessons each with a dynamic X/10 counter, then the on-screen interactive player.
+ * 15 lessons each with a dynamic X/15 counter, then the on-screen interactive player.
  * Local only (additive key sara_interactive_videos_v1_<uid>); no Firestore, no XP.
  */
 import React, { useState } from 'react';
