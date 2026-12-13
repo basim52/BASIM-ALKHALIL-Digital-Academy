@@ -166,6 +166,11 @@ const CheckpointCard: React.FC<{
   const k = KIND_LABEL[cp.kind]; const ins = KIND_INSTRUCTION[cp.kind];
   const ref = useRef<HTMLDivElement | null>(null);
   useEffect(() => { try { ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch { /* ignore */ } }, []);
+  useEffect(() => {
+    if (!solved && !tip) return;
+    const t = window.setTimeout(() => { try { ref.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }); } catch { /* ignore */ } }, 320);
+    return () => window.clearTimeout(t);
+  }, [solved, tip]);
   return (
     <div ref={ref} data-testid="siv-overlay" data-kind={cp.kind} role="dialog" aria-label={T(k.ar, k.en)}
       className="siv-rise relative z-20 m-2 rounded-2xl border border-white/25 bg-[#00284f] text-white shadow-2xl p-2.5 sm:p-3 landscape:absolute landscape:m-0 landscape:inset-x-2 landscape:bottom-2 landscape:max-h-[calc(100%-1rem)] landscape:overflow-y-auto landscape:bg-[#001a38]/90 landscape:backdrop-blur-md">
@@ -198,7 +203,7 @@ const CheckpointCard: React.FC<{
         </div>
       )}
       {solved && (
-        <div className="sticky -bottom-2.5 sm:-bottom-3 mt-2 -mx-2.5 sm:-mx-3 px-2.5 sm:px-3 py-2 bg-inherit flex flex-wrap items-center justify-center gap-2">
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
           <button type="button" data-testid="siv-hear" data-speaking={speaking ? '1' : '0'} onClick={onHear} className={'inline-flex items-center gap-1.5 rounded-2xl min-h-[44px] px-3.5 text-[14px] font-black active:scale-95 ' + (speaking ? 'bg-amber-300 text-[#002147]' : 'bg-white/15 text-white')}><Volume2 size={17} />{speaking ? T('سارة تقرأ الجملة…', 'Sara is reading…') : T('اسمعي الجملة', 'Hear the sentence')}</button>
           <button type="button" data-testid="siv-continue" onClick={onContinue} className="inline-flex items-center gap-1.5 rounded-2xl min-h-[44px] px-4 bg-[#C49E3A] text-[#002147] text-[14px] font-black active:scale-95">{T('كمّلي المشهد', 'Continue the scene')} <Play size={15} fill="currentColor" /></button>
         </div>
@@ -340,7 +345,7 @@ export const SaraInteractiveVideoPlayer: React.FC<{
       {/* ── stage column ── */}
       <div className="shrink-0 landscape:min-h-0 flex flex-col bg-[#001a38]">
         <div data-testid="siv-stage-wrap" className="relative flex flex-col landscape:flex-1 landscape:min-h-0">
-          <div data-testid="siv-stage" className="relative w-full aspect-video max-sm:portrait:aspect-square max-sm:portrait:max-h-[46vh] landscape:aspect-auto landscape:flex-1 landscape:min-h-0 bg-black overflow-hidden">
+          <div data-testid="siv-stage" className={'relative w-full aspect-video ' + (active && !segment ? 'max-sm:portrait:max-h-[26vh] ' : 'max-sm:portrait:aspect-square max-sm:portrait:max-h-[46vh] ') + 'landscape:aspect-auto landscape:flex-1 landscape:min-h-0 bg-black overflow-hidden'}>
             <video key={lesson.id} ref={vref} data-testid="siv-video" src={lessonVideo(lesson)} poster={lessonPoster(lesson)} playsInline preload="auto"
               onLoadedMetadata={e => { const d = e.currentTarget.duration; if (Number.isFinite(d) && d > 0) setDur(d); }}
               onPlay={() => { speakSeq.current++; stopSpeech(); setSpeaking(false); setPlaying(true); }} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); segEndRef.current = null; setSegment(false); }} onTimeUpdate={tick} onClick={toggle}
