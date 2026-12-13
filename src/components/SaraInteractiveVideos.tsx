@@ -1,6 +1,6 @@
 /**
  * ✨ «الفيديو التفاعلي» branch of Sara's Videos section: two tracks (القواعد الحيّة · التهذيب وذوق الكلام),
- * 5 lessons each with an X/5 counter, then the on-screen interactive player.
+ * 10 lessons each with a dynamic X/10 counter, then the on-screen interactive player.
  * Local only (additive key sara_interactive_videos_v1_<uid>); no Firestore, no XP.
  */
 import React, { useState } from 'react';
@@ -54,7 +54,7 @@ const SaraInteractiveVideos: React.FC<{ uid?: string; T: (ar: string, en: string
               <span className="relative block aspect-video bg-slate-200 shrink-0">
                 <img src={lessonPoster(l)} alt="" loading="lazy" decoding="async" width={640} height={360} className="absolute inset-0 w-full h-full object-cover" />
                 <span className="absolute inset-0 flex items-center justify-center"><span className="w-10 h-10 rounded-full bg-[#002147]/80 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform"><Play size={18} className="ms-0.5" fill="currentColor" /></span></span>
-                <span className="absolute top-1.5 start-1.5 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-black text-white">{i + 1}/5</span>
+                <span className="absolute top-1.5 start-1.5 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-black text-white">{i + 1}/{lessonsOf(track).length}</span>
                 {done && <span className="absolute top-1.5 end-1.5 rounded-full bg-emerald-500 px-2 py-0.5 text-[11px] font-black text-white">✓</span>}
                 <span className="absolute bottom-1.5 inset-x-1.5 flex justify-center gap-1" dir="ltr">{l.checkpoints.map(c => <span key={c.id} title={T(KIND_LABEL[c.kind].ar, KIND_LABEL[c.kind].en)} className={'w-2.5 h-2.5 rounded-full border border-white ' + ((state.lessons[l.id]?.done || []).includes(c.id) ? 'bg-emerald-400' : 'bg-amber-400')} />)}</span>
               </span>

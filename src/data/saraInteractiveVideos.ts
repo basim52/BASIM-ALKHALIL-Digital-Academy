@@ -1,5 +1,5 @@
 /**
- * ✨ «الفيديو التفاعلي» — 10 on-screen interactive lessons built on the existing 3D clips (public/sara-videos/).
+ * ✨ «الفيديو التفاعلي» — 20 on-screen interactive lessons (10 per track) built on the existing 3D clips (public/sara-videos/).
  * Two tracks: «القواعد الحيّة» (Grammar in Action) and «التهذيب وذوق الكلام» (Polite English).
  * Each lesson has exactly 3 timed checkpoints stored as a normalised ratio of the clip length (atRatio);
  * checkpointTime() clamps them safely inside (0.8s, duration − 0.5s) so they always trigger.
@@ -117,6 +117,61 @@ export const SARA_INTERACTIVE_LESSONS: InteractiveLesson[] = [
       { id: 'c3', kind: 'live-blank', atRatio: RATIOS[2], promptAr: 'متى نروح المدرسة؟ أكملي', promptEn: 'When do we go to school? Complete it', before: 'We go to school', after: "7 o'clock.", options: ['at', 'in', 'on'], answer: 'at', tipAr: 'مع الساعة المحددة نقول at: at 7 o’clock.', tipEn: "With clock times use at: at 7 o'clock.", say: "We go to school at 7 o'clock.", sayAr: 'نذهب إلى المدرسة الساعة السابعة.', srs: { word: "at 7 o'clock", meaning: 'الساعة السابعة' } },
     ],
   },
+  {
+    id: 'g6-past-simple', track: 'grammar', clipId: '41-finished-homework', icon: '📚',
+    titleAr: 'الماضي البسيط', titleEn: 'Past simple', tag: 'went / ate / played',
+    ruleAr: 'للشيء اللي خلص نستخدم الماضي: play → played، go → went، eat → ate. وما نقول goed ولا eated.', ruleEn: 'For things that are finished use the past: play → played, go → went, eat → ate. Never goed or eated.',
+    example: 'I finished my homework.',
+    checkpoints: [
+      { id: 'c1', kind: 'live-blank', atRatio: RATIOS[0], promptAr: 'البنت خلّصت واجبها… أكملي', promptEn: 'The girl is done with her homework… complete it', before: 'I', after: 'my homework.', options: ['finished', 'finish', 'finishing'], answer: 'finished', tipAr: 'الواجب انتهى في الماضي، فنضيف ed: finished.', tipEn: 'The homework is already done, so add -ed: finished.', say: 'I finished my homework.', sayAr: 'أنهيتُ واجبي.', srs: { word: 'finished', meaning: 'أنهيتُ (ماضي)' } },
+      { id: 'c2', kind: 'tap-mistake', atRatio: RATIOS[1], promptAr: 'المسي الفعل الغلط في الماضي', promptEn: 'Tap the wrong past-tense verb', words: ['After', 'school,', 'I', 'goed', 'to', 'my', 'room.'], wrongIndex: 3, fixes: ['went', 'goes', 'going'], fix: 'went', tipAr: 'go فعل شاذ: ماضيه went مو goed.', tipEn: 'Go is irregular: its past is went, not goed.', say: 'After school, I went to my room.', sayAr: 'بعد المدرسة ذهبتُ إلى غرفتي.', srs: { word: 'went', meaning: 'ذهبتُ (ماضي go)' } },
+      { id: 'c3', kind: 'live-blank', atRatio: RATIOS[2], promptAr: 'أمس بعد الواجب لعبتِ… أكملي', promptEn: 'Yesterday after homework you played… complete it', before: 'Yesterday I', after: 'with my friends.', options: ['played', 'play', 'playing'], answer: 'played', tipAr: 'أمس = ماضي، فنقول played.', tipEn: 'Yesterday = past, so we say played.', say: 'Yesterday I played with my friends.', sayAr: 'أمس لعبتُ مع صديقاتي.', srs: { word: 'played', meaning: 'لعبتُ (ماضي)' } },
+    ],
+  },
+  {
+    id: 'g7-plurals-countables', track: 'grammar', clipId: '23-brush-teeth', icon: '🦷',
+    titleAr: 'الجمع و many / much', titleEn: 'Plurals & countables', tag: 'teeth · children · much',
+    ruleAr: 'بعض الجموع شاذة: tooth → teeth، child → children. وللشيء اللي نعدّه نقول many، وللي ما نعدّه (مثل toothpaste) نقول much.', ruleEn: 'Some plurals are irregular: tooth → teeth, child → children. Use many for things we count and much for things we cannot (like toothpaste).',
+    example: 'Brush your teeth first.',
+    checkpoints: [
+      { id: 'c1', kind: 'tap-mistake', atRatio: RATIOS[0], promptAr: 'الأم تقول نظفي أسنانكِ… المسي الجمع الغلط', promptEn: 'Mum says brush your teeth… tap the wrong plural', words: ['Brush', 'your', 'tooths', 'first.'], wrongIndex: 2, fixes: ['teeth', 'tooth', 'toothes'], fix: 'teeth', tipAr: 'جمع tooth هو teeth وليس tooths.', tipEn: 'The plural of tooth is teeth, not tooths.', say: 'Brush your teeth first.', sayAr: 'نظفي أسنانكِ أولاً.', srs: { word: 'teeth', meaning: 'أسنان (جمع tooth)' } },
+      { id: 'c2', kind: 'live-blank', atRatio: RATIOS[1], promptAr: 'كل الأطفال ينظفون أسنانهم… أكملي', promptEn: 'All the kids brush their teeth… complete it', before: 'All the', after: 'brush their teeth before bed.', options: ['children', 'childs', 'childrens'], answer: 'children', tipAr: 'جمع child هو children (بدون s).', tipEn: 'The plural of child is children (no -s).', say: 'All the children brush their teeth before bed.', sayAr: 'كل الأطفال ينظفون أسنانهم قبل النوم.', srs: { word: 'children', meaning: 'أطفال (جمع child)' } },
+      { id: 'c3', kind: 'live-blank', atRatio: RATIOS[2], promptAr: 'معجون الأسنان ما نعدّه… أكملي', promptEn: 'We cannot count toothpaste… complete it', before: "Don't use too", after: 'toothpaste.', options: ['much', 'many', 'a few'], answer: 'much', tipAr: 'toothpaste ما نعدّه، فنقول much مو many.', tipEn: 'Toothpaste is uncountable, so we say much, not many.', say: "Don't use too much toothpaste.", sayAr: 'لا تستخدمي معجوناً كثيراً.', srs: { word: 'too much', meaning: 'كثير جداً (لغير المعدود)' } },
+    ],
+  },
+  {
+    id: 'g8-possessives', track: 'grammar', clipId: '19-share-toys', icon: '🧸',
+    titleAr: 'ضمائر الملكية', titleEn: 'Possessives', tag: 'my · his · her · our · mine',
+    ruleAr: 'للملكية: my / your / his / her / our / their قبل الاسم، و mine / yours / his / hers بدون اسم. وما نقول she toys بل her toys.', ruleEn: 'To show who owns something: my / your / his / her / our / their before a noun, and mine / yours / his / hers on their own. Say her toys, not she toys.',
+    example: 'Share your toys with your brother.',
+    checkpoints: [
+      { id: 'c1', kind: 'live-blank', atRatio: RATIOS[0], promptAr: 'السيارة لأخيكِ الصغير… أكملي', promptEn: "The car belongs to your little brother… complete it", before: 'That car is', after: ', not mine.', options: ['his', 'he', 'him'], answer: 'his', tipAr: 'لأخي (ولد) نقول his: السيارة his.', tipEn: 'For a boy we say his: the car is his.', say: 'That car is his, not mine.', sayAr: 'هذه السيارة له، مو لي.', srs: { word: 'his / mine', meaning: 'له / لي' } },
+      { id: 'c2', kind: 'tap-mistake', atRatio: RATIOS[1], promptAr: 'المسي ضمير الملكية الغلط', promptEn: 'Tap the wrong possessive word', words: ['The', 'girl', 'shares', 'she', 'toys.'], wrongIndex: 3, fixes: ['her', 'hers', 'she'], fix: 'her', tipAr: 'قبل الاسم نستخدم her مو she: her toys.', tipEn: 'Before a noun use her, not she: her toys.', say: 'The girl shares her toys.', sayAr: 'البنت تشارك ألعابها.', srs: { word: 'her toys', meaning: 'ألعابها' } },
+      { id: 'c3', kind: 'live-blank', atRatio: RATIOS[2], promptAr: 'أنتِ وأخوكِ تحبون ألعابكم… أكملي', promptEn: 'You and your brother love your toys… complete it', before: 'We love', after: 'toys and we share them.', options: ['our', 'we', 'ours'], answer: 'our', tipAr: 'قبل الاسم مع we نقول our: our toys.', tipEn: 'Before a noun, the word for we is our: our toys.', say: 'We love our toys and we share them.', sayAr: 'نحب ألعابنا ونتشاركها.', srs: { word: 'our toys', meaning: 'ألعابنا' } },
+    ],
+  },
+  {
+    id: 'g9-comparatives', track: 'grammar', clipId: '34-try-again', icon: '🚲',
+    titleAr: 'المقارنة والأفضل', titleEn: 'Comparatives & superlatives', tag: 'bigger · more careful · the best',
+    ruleAr: 'نقارن بين شيئين: bigger than / more careful. وللأفضل بين الكل: the biggest / the best.', ruleEn: 'Compare two things: bigger than / more careful. For the top of all: the biggest / the best.',
+    example: 'Be more careful next time.',
+    checkpoints: [
+      { id: 'c1', kind: 'live-blank', atRatio: RATIOS[0], promptAr: 'الدراجة الجديدة أكبر من القديمة… أكملي', promptEn: 'The new bike is larger than the old one… complete it', before: 'This bike is', after: 'than my old bike.', options: ['bigger', 'more big', 'biggest'], answer: 'bigger', tipAr: 'الكلمة القصيرة نضيف لها er: big → bigger.', tipEn: 'Short words take -er: big → bigger.', say: 'This bike is bigger than my old bike.', sayAr: 'هذه الدراجة أكبر من دراجتي القديمة.', srs: { word: 'bigger than', meaning: 'أكبر من' } },
+      { id: 'c2', kind: 'tap-mistake', atRatio: RATIOS[1], promptAr: 'أبوكِ ينصحكِ… المسي الكلمة الغلط', promptEn: 'Dad gives advice… tap the wrong word', words: ['Be', 'most', 'careful', 'on', 'the', 'road.'], wrongIndex: 1, fixes: ['more', 'much', 'most'], fix: 'more', tipAr: 'للمقارنة بين حالتين نقول more careful، وmost للأفضل بين الكل.', tipEn: 'To compare two situations say more careful; most is for the top of all.', say: 'Be more careful on the road.', sayAr: 'كوني أكثر حذراً على الطريق.', srs: { word: 'more careful', meaning: 'أكثر حذراً' } },
+      { id: 'c3', kind: 'live-blank', atRatio: RATIOS[2], promptAr: 'أبوكِ يشجعكِ… أكملي', promptEn: 'Dad cheers you on… complete it', before: 'Keep trying and you will be', after: 'rider!', options: ['the best', 'the goodest', 'more good'], answer: 'the best', tipAr: 'الأفضل بين الكل = the best (مو goodest).', tipEn: 'The top of all = the best (not goodest).', say: 'Keep trying and you will be the best rider!', sayAr: 'استمري وستكونين أفضل راكبة!', srs: { word: 'the best', meaning: 'الأفضل' } },
+    ],
+  },
+  {
+    id: 'g10-modals', track: 'grammar', clipId: '43-sleep-early', icon: '🌙',
+    titleAr: 'النصيحة والقدرة', titleEn: 'Modals: advice & ability', tag: 'can / should / must + verb',
+    ruleAr: 'بعد can و should و must يجي الفعل بدون to وبدون s: You should sleep (مو should to sleep).', ruleEn: 'After can / should / must use the plain verb with no to and no -s: You should sleep (not should to sleep).',
+    example: 'You should go to sleep early.',
+    checkpoints: [
+      { id: 'c1', kind: 'tap-mistake', atRatio: RATIOS[0], promptAr: 'الأم تنصحكِ بالنوم… المسي الغلط', promptEn: 'Mum advises you to sleep… tap the mistake', words: ['You', 'should', 'sleeps', 'early.'], wrongIndex: 2, fixes: ['sleep', 'sleeping', 'slept'], fix: 'sleep', tipAr: 'بعد should يجي الفعل الأصلي: should sleep.', tipEn: 'After should comes the plain verb: should sleep.', say: 'You should sleep early.', sayAr: 'يجب أن تنامي مبكراً.', srs: { word: 'should sleep', meaning: 'ينبغي أن تنامي' } },
+      { id: 'c2', kind: 'live-blank', atRatio: RATIOS[1], promptAr: 'نصيحة الأم… أكملي', promptEn: "Mum's advice… complete it", before: 'You', after: 'go to sleep early.', options: ['should', 'should to', 'shoulds'], answer: 'should', tipAr: 'ما نضيف to بعد should: You should go.', tipEn: 'No to after should: You should go.', say: 'You should go to sleep early.', sayAr: 'ينبغي أن تنامي مبكراً.', srs: { word: 'should go', meaning: 'ينبغي أن تذهبي' } },
+      { id: 'c3', kind: 'live-blank', atRatio: RATIOS[2], promptAr: 'نومكِ المبكر يعطيكِ طاقة… أكملي', promptEn: 'Early sleep gives you energy… complete it', before: 'I', after: 'wake up fresh if I sleep early.', options: ['can', 'can to', 'cans'], answer: 'can', tipAr: 'للقدرة نقول can + الفعل الأصلي: I can wake up.', tipEn: 'For ability say can + plain verb: I can wake up.', say: 'I can wake up fresh if I sleep early.', sayAr: 'أقدر أصحى نشيطة إذا نمتُ مبكراً.', srs: { word: 'I can wake up', meaning: 'أقدر أصحى' } },
+    ],
+  },
   /* ───────────── التهذيب وذوق الكلام ───────────── */
   {
     id: 'p1-polite-requests', track: 'polite', clipId: '35-pass-salt', icon: '🧂',
@@ -171,6 +226,61 @@ export const SARA_INTERACTIVE_LESSONS: InteractiveLesson[] = [
       { id: 'c1', kind: 'polite-choice', atRatio: RATIOS[0], promptAr: 'تبين تستعيرين قلم أختكِ… وش تقولين؟', promptEn: "You want to borrow your sister's pen… what do you say?", options: [{ en: "I'll take it.", ok: false }, { en: 'May I borrow this, please?', ok: true }, { en: "It's mine now.", ok: false }], tipAr: 'نستأذن قبل الأخذ: May I borrow this, please?', tipEn: 'Ask first: May I borrow this, please?', say: 'May I borrow this, please?', sayAr: 'هل يمكنني استعارة هذا، من فضلك؟', srs: { word: 'May I borrow', meaning: 'هل يمكنني استعارة' } },
       { id: 'c2', kind: 'live-blank', atRatio: RATIOS[1], promptAr: 'البنت تستأذن الجدة… أكملي', promptEn: 'The girl asks Grandma… complete it', before: 'May I', after: 'another piece, please?', options: ['have', 'grab', 'steal'], answer: 'have', tipAr: 'الطلب المهذّب: May I have…, please?', tipEn: 'The polite way: May I have…, please?', say: 'May I have another piece, please?', sayAr: 'هل يمكنني أن آخذ قطعة أخرى، من فضلكِ؟', srs: { word: 'May I have', meaning: 'هل يمكنني أن آخذ' } },
       { id: 'c3', kind: 'polite-choice', atRatio: RATIOS[2], promptAr: 'تبين تدخلين غرفة أمكِ والباب مسكّر…', promptEn: "You want to enter Mum's room and the door is closed…", options: [{ en: "I'm coming in.", ok: false }, { en: 'May I come in?', ok: true }], tipAr: 'نطرق الباب ونستأذن: May I come in?', tipEn: 'Knock and ask: May I come in?', say: 'May I come in?', sayAr: 'هل يمكنني الدخول؟', srs: { word: 'May I come in', meaning: 'هل يمكنني الدخول' } },
+    ],
+  },
+  {
+    id: 'p6-greetings-hosting', track: 'polite', clipId: '14-missed-grandma', icon: '🏡',
+    titleAr: 'الترحيب والضيافة', titleEn: 'Warm greetings & hosting', tag: 'Welcome! How are you?',
+    ruleAr: 'نستقبل الضيف بابتسامة: Welcome! How are you today? ونعرض الضيافة: Would you like some tea?', ruleEn: 'Greet a guest warmly: Welcome! How are you today? Then offer something: Would you like some tea?',
+    example: 'Welcome! How are you today?',
+    checkpoints: [
+      { id: 'c1', kind: 'polite-choice', atRatio: RATIOS[0], promptAr: 'الجدة وصلت عند الباب… كيف ترحبين فيها؟', promptEn: 'Grandma arrives at the door… how do you welcome her?', options: [{ en: 'What do you want?', ok: false }, { en: 'Welcome! How are you today?', ok: true }, { en: 'Why are you here?', ok: false }], tipAr: 'نرحب بدفء: Welcome! How are you today?', tipEn: 'Welcome warmly: Welcome! How are you today?', say: 'Welcome! How are you today?', sayAr: 'أهلاً وسهلاً! كيف حالكِ اليوم؟', srs: { word: 'Welcome! How are you today?', meaning: 'أهلاً! كيف حالك اليوم؟' } },
+      { id: 'c2', kind: 'live-blank', atRatio: RATIOS[1], promptAr: 'تدعين الجدة للدخول… أكملي', promptEn: 'You invite Grandma inside… complete it', before: 'Please', after: 'in, Grandma.', options: ['come', 'leave', 'wait'], answer: 'come', tipAr: 'ندعو الضيف بلطف: Please come in.', tipEn: 'Invite kindly: Please come in.', say: 'Please come in, Grandma.', sayAr: 'تفضلي بالدخول يا جدتي.', srs: { word: 'Please come in', meaning: 'تفضلي بالدخول' } },
+      { id: 'c3', kind: 'polite-choice', atRatio: RATIOS[2], promptAr: 'تبين تضيفين جدتكِ… وش تقولين؟', promptEn: 'You want to offer Grandma something… what do you say?', options: [{ en: 'Sit there.', ok: false }, { en: 'Would you like some tea, Grandma?', ok: true }, { en: "I'm busy now.", ok: false }], tipAr: 'نعرض الضيافة بـ Would you like…?', tipEn: 'Offer hospitality with Would you like…?', say: 'Would you like some tea, Grandma?', sayAr: 'هل تحبين بعض الشاي يا جدتي؟', srs: { word: 'Would you like some…?', meaning: 'هل تحب بعض…؟' } },
+    ],
+  },
+  {
+    id: 'p7-offering-help', track: 'polite', clipId: '22-carry-bags', icon: '🛍️',
+    titleAr: 'عرض المساعدة بلطف', titleEn: 'Offering help kindly', tag: 'Would you like some help?',
+    ruleAr: 'نعرض المساعدة بلطف: Would you like some help with that? أو Let me help you. ونقبلها بـ Yes, please.', ruleEn: 'Offer help kindly: Would you like some help with that? or Let me help you. Accept with Yes, please.',
+    example: 'Would you like some help with that?',
+    checkpoints: [
+      { id: 'c1', kind: 'polite-choice', atRatio: RATIOS[0], promptAr: 'أمكِ شايلة أكياس كثيرة… كيف تعرضين المساعدة؟', promptEn: 'Mum is carrying many bags… how do you offer help?', options: [{ en: 'Do it yourself.', ok: false }, { en: 'Would you like some help with that?', ok: true }, { en: 'Not my problem.', ok: false }], tipAr: 'نعرض المساعدة بسؤال لطيف: Would you like some help?', tipEn: 'Offer help with a kind question: Would you like some help?', say: 'Would you like some help with that?', sayAr: 'هل تحبين بعض المساعدة في ذلك؟', srs: { word: 'Would you like some help?', meaning: 'هل تحب بعض المساعدة؟' } },
+      { id: 'c2', kind: 'live-blank', atRatio: RATIOS[1], promptAr: 'تمسكين الأكياس عن أمكِ… أكملي', promptEn: "You take the bags from Mum… complete it", before: 'Let me', after: 'you carry the bags, Mom.', options: ['help', 'hurt', 'stop'], answer: 'help', tipAr: 'Let me help you = دعيني أساعدكِ.', tipEn: 'Let me help you = I want to help.', say: 'Let me help you carry the bags, Mom.', sayAr: 'دعيني أساعدكِ في حمل الأكياس يا أمي.', srs: { word: 'Let me help you', meaning: 'دعني أساعدك' } },
+      { id: 'c3', kind: 'polite-choice', atRatio: RATIOS[2], promptAr: 'أحد عرض يساعدكِ… كيف تقبلين بلطف؟', promptEn: 'Someone offers to help you… how do you accept kindly?', options: [{ en: 'No. Go away.', ok: false }, { en: 'Yes, please. Thank you so much!', ok: true }], tipAr: 'نقبل المساعدة بشكر: Yes, please. Thank you!', tipEn: 'Accept help with thanks: Yes, please. Thank you!', say: 'Yes, please. Thank you so much!', sayAr: 'نعم من فضلك. شكراً جزيلاً!', srs: { word: 'Yes, please', meaning: 'نعم من فضلك' } },
+    ],
+  },
+  {
+    id: 'p8-polite-disagreement', track: 'polite', clipId: '31-bored', icon: '🧩',
+    titleAr: 'الاختلاف بأدب', titleEn: 'Polite disagreement', tag: 'I see your point, but…',
+    ruleAr: 'نختلف بلطف: نعترف بكلام الآخر أولاً (I see your point) ثم نقترح (maybe we could try…). ما نقول You’re wrong!', ruleEn: 'Disagree kindly: first acknowledge them (I see your point), then suggest (maybe we could try…). Never You’re wrong!',
+    example: 'I see your point. Maybe we could try both?',
+    checkpoints: [
+      { id: 'c1', kind: 'polite-choice', atRatio: RATIOS[0], promptAr: 'أمكِ تقترح الرسم وأنتِ تفضلين لغزاً… كيف تقترحين بلطف؟', promptEn: 'Mum suggests painting but you would love a puzzle… how do you suggest it kindly?', options: [{ en: "You're wrong!", ok: false }, { en: 'Painting sounds nice. Maybe we could try a puzzle too?', ok: true }, { en: "That's a boring idea.", ok: false }], tipAr: 'نمدح الفكرة ثم نقترح: Maybe we could try…', tipEn: 'Praise the idea, then suggest: Maybe we could try…', say: 'Painting sounds nice. Maybe we could try a puzzle too?', sayAr: 'الرسم يبدو جميلاً. ربما نجرب لغزاً أيضاً؟', srs: { word: 'maybe we could try', meaning: 'ربما نجرب' } },
+      { id: 'c2', kind: 'live-blank', atRatio: RATIOS[1], promptAr: 'تعترفين بكلام أمكِ… أكملي', promptEn: "You acknowledge Mum's idea… complete it", before: 'I', after: 'your point, but I think puzzles are fun too.', options: ['see', 'hate', 'break'], answer: 'see', tipAr: 'I see your point = أفهم وجهة نظرك.', tipEn: 'I see your point = I understand you.', say: 'I see your point, but I think puzzles are fun too.', sayAr: 'أفهم وجهة نظركِ، لكن أظن الألغاز ممتعة أيضاً.', srs: { word: 'I see your point', meaning: 'أفهم وجهة نظرك' } },
+      { id: 'c3', kind: 'polite-choice', atRatio: RATIOS[2], promptAr: 'أمكِ تقول إن الرسم أحسن… وأنتِ ما تتفقين تماماً', promptEn: 'Mum says painting is best… and you do not fully agree', options: [{ en: "You're wrong!", ok: false }, { en: 'I see your point. Maybe we could try both?', ok: true }, { en: "No! I won't.", ok: false }], tipAr: 'الاختلاف المهذّب: I see your point + اقتراح.', tipEn: 'Polite disagreement: I see your point + a suggestion.', say: 'I see your point. Maybe we could try both?', sayAr: 'أفهم وجهة نظركِ. ربما نجرب الاثنين؟', srs: { word: 'try both', meaning: 'نجرب الاثنين' } },
+    ],
+  },
+  {
+    id: 'p9-table-manners', track: 'polite', clipId: '37-bismillah', icon: '🍚',
+    titleAr: 'آداب السفرة والمشاركة', titleEn: 'Table manners & sharing', tag: 'Could you pass…? Would you like some?',
+    ruleAr: 'على السفرة: نطلب بـ Could you pass…, please? ونعرض بـ Would you like some? ونستأذن بـ May I be excused?', ruleEn: 'At the table: ask with Could you pass…, please? Offer with Would you like some? Leave with May I be excused?',
+    example: 'Could you pass the rice, please?',
+    checkpoints: [
+      { id: 'c1', kind: 'polite-choice', atRatio: RATIOS[0], promptAr: 'قلتم بسم الله وتبين الأرز البعيد… وش تقولين؟', promptEn: 'You said Bismillah and want the rice far away… what do you say?', options: [{ en: 'Give me that now!', ok: false }, { en: 'Could you pass the rice, please?', ok: true }, { en: "I'm taking it all.", ok: false }], tipAr: 'نطلب بأدب: Could you pass…, please?', tipEn: 'Ask politely: Could you pass…, please?', say: 'Could you pass the rice, please?', sayAr: 'هل يمكنك أن تناولني الأرز، من فضلك؟', srs: { word: 'Could you pass…?', meaning: 'هل يمكنك أن تناولني…؟' } },
+      { id: 'c2', kind: 'live-blank', atRatio: RATIOS[1], promptAr: 'تشاركين أبوكِ الأرز… أكملي', promptEn: 'You share the rice with Dad… complete it', before: 'Would you like', after: 'rice, Dad?', options: ['some', 'any', 'a'], answer: 'some', tipAr: 'نعرض بلطف: Would you like some…?', tipEn: 'Offer kindly: Would you like some…?', say: 'Would you like some rice, Dad?', sayAr: 'هل تحب بعض الأرز يا أبي؟', srs: { word: 'some rice, Dad', meaning: 'بعض الأرز يا أبي' } },
+      { id: 'c3', kind: 'polite-choice', atRatio: RATIOS[2], promptAr: 'خلصتِ أكلكِ وتبين تقومين من السفرة…', promptEn: 'You finished eating and want to leave the table…', options: [{ en: "I'm done. Bye.", ok: false }, { en: 'May I be excused, please?', ok: true }, { en: 'Clear this now!', ok: false }], tipAr: 'نستأذن قبل ما نقوم: May I be excused, please?', tipEn: 'Ask before leaving: May I be excused, please?', say: 'May I be excused, please?', sayAr: 'هل يمكنني الاستئذان، من فضلك؟', srs: { word: 'May I be excused?', meaning: 'هل أستأذن؟' } },
+    ],
+  },
+  {
+    id: 'p10-comforting', track: 'polite', clipId: '48-dont-cry-brother', icon: '🤗',
+    titleAr: 'المواساة والتشجيع', titleEn: 'Comforting & encouraging', tag: "It's okay · You can do it!",
+    ruleAr: 'نواسي بلطف: It’s okay, I’m here with you. ونشجّع: You can do it! بدل Stop crying.', ruleEn: 'Comfort gently: It’s okay, I’m here with you. Encourage: You can do it! Not Stop crying.',
+    example: "It's okay, I'm here with you.",
+    checkpoints: [
+      { id: 'c1', kind: 'polite-choice', atRatio: RATIOS[0], promptAr: 'أخوكِ الصغير يبكي… كيف تواسينه؟', promptEn: 'Your little brother is crying… how do you comfort him?', options: [{ en: 'Stop crying.', ok: false }, { en: "It's okay, I'm here with you.", ok: true }, { en: 'Be quiet!', ok: false }], tipAr: 'نطمئن الباكي: It’s okay, I’m here with you.', tipEn: 'Reassure gently: It’s okay, I’m here with you.', say: "It's okay, I'm here with you.", sayAr: 'لا بأس، أنا معك.', srs: { word: "I'm here with you", meaning: 'أنا معك' } },
+      { id: 'c2', kind: 'live-blank', atRatio: RATIOS[1], promptAr: 'تدعين أخوكِ للعب… أكملي', promptEn: 'You invite him to play… complete it', before: "I'm", after: "with you. Come, let's play.", options: ['here', 'far', 'busy'], answer: 'here', tipAr: 'I’m here with you = أنا بجانبك.', tipEn: 'I’m here with you = I am by your side.', say: "I'm here with you. Come, let's play.", sayAr: 'أنا معك. تعال نلعب.', srs: { word: "Let's play", meaning: 'تعال نلعب' } },
+      { id: 'c3', kind: 'polite-choice', atRatio: RATIOS[2], promptAr: 'أخوكِ خايف يجرب… كيف تشجعينه؟', promptEn: 'Your brother is scared to try… how do you encourage him?', options: [{ en: "You can't do it.", ok: false }, { en: 'You can do it! I believe in you.', ok: true }, { en: 'Hurry up!', ok: false }], tipAr: 'نشجع بثقة: You can do it!', tipEn: 'Encourage with confidence: You can do it!', say: 'You can do it! I believe in you.', sayAr: 'تقدر! أنا أثق بك.', srs: { word: 'You can do it', meaning: 'تقدر تسويها' } },
     ],
   },
 ];

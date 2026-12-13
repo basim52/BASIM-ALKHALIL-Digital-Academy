@@ -9,21 +9,33 @@ import path from 'node:path';
 import { SARA_INTERACTIVE_LESSONS, lessonsOf, lessonVideo, lessonPoster, checkpointTime, checkpointRatio, CP_MIN_SEC, CP_END_MARGIN_SEC } from '../src/data/saraInteractiveVideos';
 import { SARA_VIDEO_SCENES } from '../src/data/saraVideoScenes';
 import { crossedCheckpoint, interactiveKey, isLessonComplete, logCheckpointMistake, markCheckpoint, nextOpenCheckpoint, readInteractive, requestInteractiveVideos, starsFor, takeVideosMode, trackProgress } from '../src/lib/saraInteractiveProgress';
-import { readDeck, srsKey } from '../src/lib/saraSpacedRepetition';
+import { cardId, readDeck, srsKey } from '../src/lib/saraSpacedRepetition';
 
 const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, m }; };
 const PUBLIC = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../public');
 
-test('10 lessons: 5 grammar + 5 polite, unique ids, real clips on disk', () => {
-  assert.equal(SARA_INTERACTIVE_LESSONS.length, 10);
-  assert.equal(lessonsOf('grammar').length, 5);
-  assert.equal(lessonsOf('polite').length, 5);
-  assert.equal(new Set(SARA_INTERACTIVE_LESSONS.map(l => l.id)).size, 10);
+test('20 lessons: 10 grammar + 10 polite, unique ids, 20 unique real clips + posters on disk', () => {
+  assert.equal(SARA_INTERACTIVE_LESSONS.length, 20);
+  assert.equal(lessonsOf('grammar').length, 10);
+  assert.equal(lessonsOf('polite').length, 10);
+  assert.equal(new Set(SARA_INTERACTIVE_LESSONS.map(l => l.id)).size, 20);
+  assert.equal(new Set(SARA_INTERACTIVE_LESSONS.map(l => l.clipId)).size, 20, 'every lesson uses its own distinct clip');
+  assert.equal(new Set(SARA_INTERACTIVE_LESSONS.map(l => lessonVideo(l))).size, 20, '20 unique video files');
+  assert.equal(new Set(SARA_INTERACTIVE_LESSONS.map(l => lessonPoster(l))).size, 20, '20 unique poster files');
+  assert.equal(SARA_INTERACTIVE_LESSONS.reduce((n, l) => n + l.checkpoints.length, 0), 60, '60 checkpoints in total');
   for (const l of SARA_INTERACTIVE_LESSONS) {
     assert.ok(SARA_VIDEO_SCENES.some(s => s.id === l.clipId), l.id + ' clip ' + l.clipId + ' is one of the 50 scenes');
     assert.ok(fs.existsSync(path.join(PUBLIC, lessonVideo(l))), l.id + ' mp4 exists: ' + lessonVideo(l));
     assert.ok(fs.existsSync(path.join(PUBLIC, lessonPoster(l))), l.id + ' poster exists');
+    assert.ok(l.titleAr && l.titleEn && l.tag && l.ruleAr && l.ruleEn && l.example && l.icon, l.id + ' lesson texts (AR + EN)');
   }
+});
+
+test('the first 10 lessons keep their original ids and clips (existing progress keys untouched)', () => {
+  const first: [string, string][] = [['g1-he-she-s', '30-little-brother'], ['g2-present-continuous', '44-shoes-park'], ['g3-articles', '47-ice-cream'], ['g4-do-does', '26-school-day'], ['g5-prepositions', '38-laundry'], ['p1-polite-requests', '35-pass-salt'], ['p2-excuse-me', '45-stay-close'], ['p3-sorry', '16-sorry'], ['p4-thanks', '18-thanks-gift'], ['p5-permission', '17-another-piece']];
+  for (const [id, clip] of first) assert.equal(SARA_INTERACTIVE_LESSONS.find(l => l.id === id)?.clipId, clip, id);
+  assert.deepEqual(lessonsOf('grammar').map(l => l.id.split('-')[0]), ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8', 'g9', 'g10']);
+  assert.deepEqual(lessonsOf('polite').map(l => l.id.split('-')[0]), ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10']);
 });
 
 test('each lesson has exactly 3 valid, ordered checkpoints of the right kinds', () => {
@@ -39,10 +51,17 @@ test('each lesson has exactly 3 valid, ordered checkpoints of the right kinds', 
       else assert.ok(c.kind === 'polite-choice' || c.kind === 'live-blank', l.id + ' polite kinds');
       if (c.kind === 'polite-choice') { assert.equal(c.options.filter(o => o.ok).length, 1, 'one polite answer'); assert.ok(c.options.length >= 2 && c.options.length <= 3); assert.ok(c.options.some(o => o.ok && o.en === c.say)); }
       if (c.kind === 'tap-mistake') { assert.ok(c.wrongIndex >= 0 && c.wrongIndex < c.words.length); assert.ok(c.fixes.includes(c.fix)); assert.notEqual(c.words[c.wrongIndex].replace(/[.?!,]+$/, ''), c.fix); const fixed = c.words.map((w, i) => (i === c.wrongIndex ? c.fix + (w.match(/[.?!,]+$/)?.[0] || '') : w)).join(' '); assert.equal(fixed, c.say, l.id + ' corrected sentence = say'); }
-      if (c.kind === 'live-blank') { assert.ok(c.options.includes(c.answer)); assert.equal(c.options.length, 3); assert.equal(new Set(c.options).size, 3); }
+      if (c.kind === 'live-blank') { assert.ok(c.options.includes(c.answer)); assert.equal(c.options.length, 3); assert.equal(new Set(c.options).size, 3); const filled = [c.before, c.answer, c.after].filter(Boolean).join(' ').replace(/\s+([.?!,])/g, '$1'); assert.equal(filled, c.say, l.id + '/' + c.id + ' filled blank = say'); }
     }
     assert.ok(new Set(l.checkpoints.map(c => c.kind)).size >= 2, l.id + ' mixes two interaction types');
   }
+});
+
+test('every checkpoint has its own Smart Review card (no normalised key collisions)', () => {
+  const ids = SARA_INTERACTIVE_LESSONS.flatMap(l => l.checkpoints.map(c => cardId(c.srs.word)));
+  const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
+  assert.equal(ids.length, 60);
+  assert.deepEqual(dup, [], 'duplicate SRS keys: ' + dup.join(', '));
 });
 
 test('checkpointTime is clamped inside (0.8s, duration-0.5s) for 5–19s clips', () => {
@@ -70,7 +89,7 @@ test('crossedCheckpoint fires once when the playhead crosses an unanswered check
   assert.equal(nextOpenCheckpoint(l, new Set(['c1', 'c2', 'c3'])).id, 'c1');
 });
 
-test('progress: stars per checkpoint, completion, track X/5, persistence under the additive key', () => {
+test('progress: stars per checkpoint, completion, track X/10, persistence under the additive key', () => {
   const st = mem(); const l = lessonsOf('polite')[0]; const now = 1_800_000_000_000;
   assert.equal(starsFor([]), 0); assert.equal(starsFor(['a', 'a', 'b']), 2); assert.equal(starsFor(['a', 'b', 'c', 'd']), 3);
   markCheckpoint('kid1', l, 'c1', true, now, st);
@@ -87,8 +106,8 @@ test('progress: stars per checkpoint, completion, track X/5, persistence under t
   assert.equal(s.lessons[l.id].completedAt, now + 5);
   assert.deepEqual(s.lessons[l.id].firstTry.sort(), ['c1', 'c3']);
   assert.ok(isLessonComplete(s, l));
-  assert.deepEqual(trackProgress(s, 'polite'), { done: 1, total: 5, stars: 3 });
-  assert.deepEqual(trackProgress(s, 'grammar'), { done: 0, total: 5, stars: 0 });
+  assert.deepEqual(trackProgress(s, 'polite'), { done: 1, total: 10, stars: 3 });
+  assert.deepEqual(trackProgress(s, 'grammar'), { done: 0, total: 10, stars: 0 });
   assert.equal(interactiveKey('kid1'), 'sara_interactive_videos_v1_kid1');
   assert.ok(st.m.has('sara_interactive_videos_v1_kid1'));
   assert.equal(st.m.size, 1, 'only the additive key is written');
