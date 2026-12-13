@@ -12,6 +12,8 @@ import { useExplainLang } from '../lib/explainLang';
 import { SARA_VIDEO_SCENES, SCENE_CATEGORIES, SPEAKER_LABEL, sceneVideo, scenePoster, type SaraVideoScene, type SceneCategory } from '../data/saraVideoScenes';
 import { masteryStars, pickChoices, readStars, saveSceneStars, type PracticeLang, type SceneStars, type StarsMap } from '../lib/saraVideoPractice';
 import { readShadow, type ShadowMap } from '../lib/saraShadowing';
+import SaraInteractiveVideos from './SaraInteractiveVideos';
+import { takeVideosMode } from '../lib/saraInteractiveProgress';
 import { OrderActivity, QuizActivity, RepeatActivity, RoleActivity, ShadowActivity, Stars, TouchActivity, sceneHasRole, type TouchSel, TouchMeaningInline, stopActivityAudio, type ActivityId } from './SaraVideoActivities';
 
 type Filter = 'all' | SceneCategory;
@@ -37,7 +39,7 @@ const ACTIVITIES: { id: ActivityId; icon: string; ar: string; en: string }[] = [
   { id: 'role', icon: '🎭', ar: 'دوري أنا', en: 'My turn' },
 ];
 
-const SaraVideoScenes: React.FC<{ uid?: string }> = ({ uid }) => {
+const SaraVideoScenesClassic: React.FC<{ uid?: string }> = ({ uid }) => {
   const [lang] = useExplainLang();
   const T = (ar: string, en: string) => (lang === 'en' ? en : ar);
   const rtl = lang !== 'en';
@@ -227,6 +229,35 @@ const SaraVideoScenes: React.FC<{ uid?: string }> = ({ uid }) => {
           ))}
         </div>
       </div>
+    </div>
+  );
+};
+
+type VideosMode = 'classic' | 'interactive';
+/**
+ * Videos section shell: «المواقف الـ50» (the original gallery/player above, unchanged) and
+ * «الفيديو التفاعلي ✨» (on-screen interactive lessons). The hub shortcut can open it on the interactive tab.
+ */
+const SaraVideoScenes: React.FC<{ uid?: string }> = ({ uid }) => {
+  const [lang] = useExplainLang();
+  const T = (ar: string, en: string) => (lang === 'en' ? en : ar);
+  const rtl = lang !== 'en';
+  const [mode, setMode] = useState<VideosMode>(takeVideosMode);
+  const tabs: { id: VideosMode; ar: string; en: string }[] = [
+    { id: 'classic', ar: '🎬 المواقف الـ50', en: '🎬 The 50 scenes' },
+    { id: 'interactive', ar: 'الفيديو التفاعلي ✨', en: 'Interactive video ✨' },
+  ];
+  return (
+    <div data-testid="sara-videos-root" dir={rtl ? 'rtl' : 'ltr'} className="flex-1 min-h-0 flex flex-col">
+      <div role="tablist" aria-label={T('أقسام الفيديو', 'Video sections')} className="shrink-0 flex gap-1.5 px-3 pt-2 pb-1.5 border-b border-amber-200 bg-[#fdfaf3]">
+        {tabs.map(t => (
+          <button key={t.id} type="button" role="tab" aria-selected={mode === t.id} data-testid={'sara-videos-mode-' + t.id} onClick={() => { stopActivityAudio(); setMode(t.id); }}
+            className={'min-w-0 flex-1 sm:flex-none rounded-full min-h-[40px] px-4 text-[13px] sm:text-[14px] font-black border-2 transition-colors ' + (mode === t.id ? 'bg-[#002147] border-[#002147] text-amber-300 shadow' : 'bg-white border-amber-300 text-[#002147] hover:border-amber-500')}>
+            {T(t.ar, t.en)}{t.id === 'interactive' && mode !== t.id ? <span className="ms-1.5 rounded-full bg-rose-500 text-white text-[10px] px-1.5 py-0.5 align-middle">{T('جديد', 'New')}</span> : null}
+          </button>
+        ))}
+      </div>
+      {mode === 'classic' ? <SaraVideoScenesClassic uid={uid} /> : <SaraInteractiveVideos uid={uid} T={T} rtl={rtl} />}
     </div>
   );
 };

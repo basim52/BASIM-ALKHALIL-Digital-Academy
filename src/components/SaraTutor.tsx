@@ -78,6 +78,7 @@ import { SaraCurriculumModal } from './SaraCurriculumModal';
 const AbboudTeacherActivity = lazy(() => import('./AbboudTeacherActivity'));
 import { SaraTracksHub } from './SaraTracksHub';
 import { SaraHomeHubs, readSaraHub, type SaraHubId } from './SaraHomeHubs';
+import { requestInteractiveVideos } from '../lib/saraInteractiveProgress';
 import { SaraSmartReviewModal } from './SaraSmartReviewModal';
 import { SaraListeningPlayer } from './SaraListeningPlayer';
 import { SaraPronunciationPlayer } from './SaraPronunciationPlayer';
@@ -3560,7 +3561,7 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
           <SaraHomeHubs hub={saraHub} onHub={setSaraHub} uid={profile.uid} isRtl={isRtl} studentName={profile.displayName || ''} notebookWords={tutorMemory.wordsLearned || []}
             actions={{
               callSara: () => setIsPhoneCallModalOpen(true), talkSara: () => openChatView(),
-              videos: () => setSaraTool('videos'), tracks: f => { setTracksBlank(false); setTrackFilter(f); setIsTrackOpen(true); },
+              videos: () => setSaraTool('videos'), videosInteractive: () => { requestInteractiveVideos(); setSaraTool('videos'); }, tracks: f => { setTracksBlank(false); setTrackFilter(f); setIsTrackOpen(true); },
               listening: () => setIsListeningOpen(true), pronunciation: () => setIsPronOpen(true), vocabulary: () => setIsVocabOpen(true), daily: () => setIsDailyOpen(true),
               fillBlank: () => { setTrackFilter('all'); setTracksBlank(true); setIsTrackOpen(true); }, exam: () => setIsExamOpen(true), roleplay: () => setSaraTool('roleplay'),
               notebook: () => setIsNotebookModalOpen(true), achievements: () => setIsAchievementsModalOpen(true), levelTests: () => setSaraTool('placement'),

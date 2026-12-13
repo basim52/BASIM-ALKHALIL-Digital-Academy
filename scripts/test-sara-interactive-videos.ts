@@ -1,0 +1,113 @@
+/**
+ * ✨ الفيديو التفاعلي — data + progress tests.
+ * Run: npm run test:sara-interactive
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { SARA_INTERACTIVE_LESSONS, lessonsOf, lessonVideo, lessonPoster, checkpointTime, checkpointRatio, CP_MIN_SEC, CP_END_MARGIN_SEC } from '../src/data/saraInteractiveVideos';
+import { SARA_VIDEO_SCENES } from '../src/data/saraVideoScenes';
+import { crossedCheckpoint, interactiveKey, isLessonComplete, logCheckpointMistake, markCheckpoint, nextOpenCheckpoint, readInteractive, requestInteractiveVideos, starsFor, takeVideosMode, trackProgress } from '../src/lib/saraInteractiveProgress';
+import { readDeck, srsKey } from '../src/lib/saraSpacedRepetition';
+
+const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, m }; };
+const PUBLIC = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../public');
+
+test('10 lessons: 5 grammar + 5 polite, unique ids, real clips on disk', () => {
+  assert.equal(SARA_INTERACTIVE_LESSONS.length, 10);
+  assert.equal(lessonsOf('grammar').length, 5);
+  assert.equal(lessonsOf('polite').length, 5);
+  assert.equal(new Set(SARA_INTERACTIVE_LESSONS.map(l => l.id)).size, 10);
+  for (const l of SARA_INTERACTIVE_LESSONS) {
+    assert.ok(SARA_VIDEO_SCENES.some(s => s.id === l.clipId), l.id + ' clip ' + l.clipId + ' is one of the 50 scenes');
+    assert.ok(fs.existsSync(path.join(PUBLIC, lessonVideo(l))), l.id + ' mp4 exists: ' + lessonVideo(l));
+    assert.ok(fs.existsSync(path.join(PUBLIC, lessonPoster(l))), l.id + ' poster exists');
+  }
+});
+
+test('each lesson has exactly 3 valid, ordered checkpoints of the right kinds', () => {
+  for (const l of SARA_INTERACTIVE_LESSONS) {
+    assert.equal(l.checkpoints.length, 3, l.id);
+    assert.equal(new Set(l.checkpoints.map(c => c.id)).size, 3, l.id + ' unique checkpoint ids');
+    let prev = 0;
+    for (const c of l.checkpoints) {
+      assert.ok(c.atRatio > 0 && c.atRatio < 1 && c.atRatio > prev, l.id + '/' + c.id + ' ratio ordered in (0,1)');
+      prev = c.atRatio;
+      assert.ok(c.promptAr && c.promptEn && c.tipAr && c.tipEn && c.say && c.srs.word, l.id + '/' + c.id + ' texts');
+      if (l.track === 'grammar') assert.ok(c.kind === 'tap-mistake' || c.kind === 'live-blank', l.id + ' grammar kinds');
+      else assert.ok(c.kind === 'polite-choice' || c.kind === 'live-blank', l.id + ' polite kinds');
+      if (c.kind === 'polite-choice') { assert.equal(c.options.filter(o => o.ok).length, 1, 'one polite answer'); assert.ok(c.options.length >= 2 && c.options.length <= 3); assert.ok(c.options.some(o => o.ok && o.en === c.say)); }
+      if (c.kind === 'tap-mistake') { assert.ok(c.wrongIndex >= 0 && c.wrongIndex < c.words.length); assert.ok(c.fixes.includes(c.fix)); assert.notEqual(c.words[c.wrongIndex].replace(/[.?!,]+$/, ''), c.fix); const fixed = c.words.map((w, i) => (i === c.wrongIndex ? c.fix + (w.match(/[.?!,]+$/)?.[0] || '') : w)).join(' '); assert.equal(fixed, c.say, l.id + ' corrected sentence = say'); }
+      if (c.kind === 'live-blank') { assert.ok(c.options.includes(c.answer)); assert.equal(c.options.length, 3); assert.equal(new Set(c.options).size, 3); }
+    }
+    assert.ok(new Set(l.checkpoints.map(c => c.kind)).size >= 2, l.id + ' mixes two interaction types');
+  }
+});
+
+test('checkpointTime is clamped inside (0.8s, duration-0.5s) for 5–19s clips', () => {
+  for (const d of [5, 6, 8, 12, 15, 17.71, 19]) for (const l of SARA_INTERACTIVE_LESSONS) for (const c of l.checkpoints) {
+    const t = checkpointTime(c.atRatio, d);
+    assert.ok(t >= CP_MIN_SEC && t <= d - CP_END_MARGIN_SEC, d + 's ' + t);
+  }
+  assert.equal(checkpointTime(0.01, 10), CP_MIN_SEC);
+  assert.equal(checkpointTime(0.99, 10), 10 - CP_END_MARGIN_SEC);
+  assert.equal(checkpointTime(0.5, 1), 0.5);
+  assert.equal(checkpointTime(0.5, NaN), 0);
+  assert.ok(Math.abs(checkpointRatio(0.58, 15) - 0.58) < 1e-9);
+  // real clip lengths (data) keep the three checkpoints distinct and ordered
+  for (const l of SARA_INTERACTIVE_LESSONS) { const d = SARA_VIDEO_SCENES.find(s => s.id === l.clipId)!.duration; const ts = l.checkpoints.map(c => checkpointTime(c.atRatio, d)); assert.ok(ts[0] < ts[1] && ts[1] < ts[2], l.id); }
+});
+
+test('crossedCheckpoint fires once when the playhead crosses an unanswered checkpoint', () => {
+  const l = SARA_INTERACTIVE_LESSONS[0]; const d = 15; const t0 = checkpointTime(l.checkpoints[0].atRatio, d);
+  assert.equal(crossedCheckpoint(l, 0, t0 - 0.1, d, new Set()), null);
+  assert.equal(crossedCheckpoint(l, t0 - 0.2, t0 + 0.05, d, new Set())?.id, 'c1');
+  assert.equal(crossedCheckpoint(l, t0 - 0.2, t0 + 0.05, d, new Set(['c1'])), null);
+  assert.equal(crossedCheckpoint(l, t0 + 0.05, t0 + 0.3, d, new Set()), null, 'already past: no re-trigger');
+  assert.equal(crossedCheckpoint(l, 5, 4, d, new Set()), null, 'seeking backwards never triggers');
+  assert.equal(nextOpenCheckpoint(l, new Set(['c1'])).id, 'c2');
+  assert.equal(nextOpenCheckpoint(l, new Set(['c1', 'c2', 'c3'])).id, 'c1');
+});
+
+test('progress: stars per checkpoint, completion, track X/5, persistence under the additive key', () => {
+  const st = mem(); const l = lessonsOf('polite')[0]; const now = 1_800_000_000_000;
+  assert.equal(starsFor([]), 0); assert.equal(starsFor(['a', 'a', 'b']), 2); assert.equal(starsFor(['a', 'b', 'c', 'd']), 3);
+  markCheckpoint('kid1', l, 'c1', true, now, st);
+  markCheckpoint('kid1', l, 'c1', false, now, st); // idempotent
+  let s = readInteractive('kid1', st);
+  assert.equal(s.lessons[l.id].stars, 1);
+  assert.deepEqual(s.lessons[l.id].firstTry, ['c1']);
+  assert.equal(isLessonComplete(s, l), false);
+  markCheckpoint('kid1', l, 'c2', false, now, st);
+  markCheckpoint('kid1', l, 'c3', true, now + 5, st);
+  markCheckpoint('kid1', l, 'nope', true, now, st); // unknown checkpoint ignored
+  s = readInteractive('kid1', st);
+  assert.equal(s.lessons[l.id].stars, 3);
+  assert.equal(s.lessons[l.id].completedAt, now + 5);
+  assert.deepEqual(s.lessons[l.id].firstTry.sort(), ['c1', 'c3']);
+  assert.ok(isLessonComplete(s, l));
+  assert.deepEqual(trackProgress(s, 'polite'), { done: 1, total: 5, stars: 3 });
+  assert.deepEqual(trackProgress(s, 'grammar'), { done: 0, total: 5, stars: 0 });
+  assert.equal(interactiveKey('kid1'), 'sara_interactive_videos_v1_kid1');
+  assert.ok(st.m.has('sara_interactive_videos_v1_kid1'));
+  assert.equal(st.m.size, 1, 'only the additive key is written');
+  assert.deepEqual(readInteractive('other', st).lessons, {}, 'per-user');
+  st.setItem(interactiveKey('bad'), '{oops'); assert.deepEqual(readInteractive('bad', st).lessons, {}, 'corrupt data is ignored');
+});
+
+test('a wrong first try logs the key phrase into Smart Review', () => {
+  const st = mem(); const cp = lessonsOf('grammar')[0].checkpoints[0];
+  logCheckpointMistake('kid2', cp, 1000, st);
+  const deck = readDeck('kid2', st);
+  const card = Object.values(deck.cards)[0];
+  assert.ok(st.m.has(srsKey('kid2')));
+  assert.equal(card.word, cp.srs.word); assert.equal(card.source, 'mistake'); assert.equal(card.meaning, cp.srs.meaning); assert.equal(card.context, cp.say); assert.ok(card.due <= 1000);
+});
+
+test('hub shortcut opens the interactive tab once', () => {
+  assert.equal(takeVideosMode(), 'classic');
+  requestInteractiveVideos();
+  assert.equal(takeVideosMode(), 'interactive');
+  assert.equal(takeVideosMode(), 'classic');
+});
