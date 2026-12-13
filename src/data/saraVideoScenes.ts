@@ -79,6 +79,11 @@ export const SARA_VIDEO_SCENES: SaraVideoScene[] = [
   { id: '43-sleep-early', cat: 'school', placeAr: 'ليلة المدرسة', placeEn: 'A school night', duration: 17, lines: [{ who: 'mom', ar: 'نامي مبكراً لتستيقظي نشيطة للمدرسة.', en: 'Go to sleep early so you wake up fresh for school.' }] },
   { id: '44-shoes-park', cat: 'outings', placeAr: 'قبل الخروج', placeEn: 'Getting ready', duration: 18, lines: [{ who: 'mom', ar: 'البسي حذاءكِ، سنخرج إلى الحديقة.', en: 'Put on your shoes. We\'re going to the park.' }] },
   { id: '45-stay-close', cat: 'outings', placeAr: 'في السوق', placeEn: 'At the market', duration: 15, lines: [{ who: 'mom', ar: 'ابقي قريبة مني في السوق.', en: 'Stay close to me at the market.' }] },
+  { id: '46-litter', cat: 'outings', placeAr: 'على البحر', placeEn: 'At the beach', duration: 15, lines: [{ who: 'dad', ar: 'لا نرمي النفايات على الأرض، نضعها في السلة.', en: 'We don\'t throw rubbish on the ground. We put it in the bin.' }] },
+  { id: '47-ice-cream', cat: 'outings', placeAr: 'محل الآيس كريم', placeEn: 'The ice-cream shop', duration: 15, lines: [{ who: 'dad', ar: 'أي آيس كريم تريدين؟', en: 'Which ice cream would you like?' }, { who: 'girl', ar: 'أريد الفراولة، من فضلك.', en: 'Strawberry, please.' }] },
+  { id: '48-dont-cry-brother', cat: 'family', placeAr: 'مع أخي', placeEn: 'With my brother', duration: 15, lines: [{ who: 'girl', ar: 'لا تبكِ يا أخي، تعالَ ألعب معك.', en: 'Don\'t cry, little brother. Come, I\'ll play with you.' }] },
+  { id: '49-water-grandma', cat: 'family', placeAr: 'مع جدتي', placeEn: 'With Grandma', duration: 17, lines: [{ who: 'girl', ar: 'جدتي، هل أحضر لكِ كوب ماء؟', en: 'Grandma, shall I bring you a glass of water?' }, { who: 'grandma', ar: 'شكراً يا حبيبتي، ما أطيب قلبكِ!', en: 'Thank you, dear. You have such a kind heart!' }] },
+  { id: '50-missed-dad', cat: 'family', placeAr: 'عودة أبي', placeEn: 'Dad comes home', duration: 19, lines: [{ who: 'girl', ar: 'بابا، اشتقتُ إليك! كيف كان عملك؟', en: 'Dad, I missed you! How was work?' }, { who: 'dad', ar: 'الحمد لله، وأنا اشتقتُ إليكِ كثيراً.', en: 'Good, thank God. And I missed you so much.' }] },
 ];
 
 export const sceneVideo = (s: SaraVideoScene) => `/sara-videos/${s.id}.mp4`;
