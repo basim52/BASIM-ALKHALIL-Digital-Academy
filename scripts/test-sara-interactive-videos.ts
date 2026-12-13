@@ -6,7 +6,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { SARA_INTERACTIVE_LESSONS, lessonsOf, lessonVideo, lessonPoster, checkpointTime, checkpointRatio, CP_MIN_SEC, CP_END_MARGIN_SEC } from '../src/data/saraInteractiveVideos';
+import { SARA_INTERACTIVE_LESSONS, KIND_INSTRUCTION, lessonsOf, lessonVideo, lessonPoster, checkpointTime, checkpointRatio, checkpointSegment, clipPausePoints, lessonCheckpointTime, lessonPauseTimes, CP_MIN_SEC, CP_END_MARGIN_SEC, MIN_CP_SPACING_SEC } from '../src/data/saraInteractiveVideos';
+import { SARA_CLIP_SPEECH_GAPS } from '../src/data/saraClipSpeechGaps';
 import { SARA_VIDEO_SCENES } from '../src/data/saraVideoScenes';
 import { crossedCheckpoint, interactiveKey, isLessonComplete, logCheckpointMistake, markCheckpoint, nextOpenCheckpoint, readInteractive, requestInteractiveVideos, starsFor, takeVideosMode, trackProgress } from '../src/lib/saraInteractiveProgress';
 import { cardId, readDeck, srsKey } from '../src/lib/saraSpacedRepetition';
@@ -79,7 +80,7 @@ test('checkpointTime is clamped inside (0.8s, duration-0.5s) for 5–19s clips',
 });
 
 test('crossedCheckpoint fires once when the playhead crosses an unanswered checkpoint', () => {
-  const l = SARA_INTERACTIVE_LESSONS[0]; const d = 15; const t0 = checkpointTime(l.checkpoints[0].atRatio, d);
+  const l = SARA_INTERACTIVE_LESSONS[0]; const d = SARA_CLIP_SPEECH_GAPS[l.clipId].duration; const t0 = lessonCheckpointTime(l, l.checkpoints[0], d);
   assert.equal(crossedCheckpoint(l, 0, t0 - 0.1, d, new Set()), null);
   assert.equal(crossedCheckpoint(l, t0 - 0.2, t0 + 0.05, d, new Set())?.id, 'c1');
   assert.equal(crossedCheckpoint(l, t0 - 0.2, t0 + 0.05, d, new Set(['c1'])), null);
@@ -138,4 +139,67 @@ test('batch 3 keeps lessons 11–20 ids/clips and adds 10 advanced lessons on 10
   for (const [id, clip] of b3) assert.equal(SARA_INTERACTIVE_LESSONS.find(l => l.id === id)?.clipId, clip, id);
   const kinds = new Set(SARA_INTERACTIVE_LESSONS.filter(l => b3.some(([id]) => id === l.id)).flatMap(l => l.checkpoints.map(c => c.kind)));
   assert.deepEqual([...kinds].sort(), ['live-blank', 'polite-choice', 'tap-mistake'], 'batch 3 uses all three checkpoint types');
+});
+
+/* ───────── audio / video consistency ───────── */
+test('speech-gap data covers all 50 clips and matches their real lengths', () => {
+  for (const s of SARA_VIDEO_SCENES) {
+    const g = SARA_CLIP_SPEECH_GAPS[s.id];
+    assert.ok(g, s.id + ' has measured speech gaps');
+    assert.ok(Math.abs(g.duration - s.duration) <= 1, s.id + ' measured length ' + g.duration + ' ≈ ' + s.duration);
+    let prev = 0;
+    for (const [a, b] of g.gaps) { assert.ok(a >= prev && b > a && b <= g.duration + 0.01, s.id + ' gaps ordered'); prev = b; }
+  }
+});
+
+test('every one of the 90 checkpoints pauses inside a silent gap between voice lines (never mid-word)', () => {
+  for (const l of SARA_INTERACTIVE_LESSONS) {
+    const g = SARA_CLIP_SPEECH_GAPS[l.clipId];
+    const ts = lessonPauseTimes(l);
+    assert.ok(ts, l.id + ' has 3 natural pause points');
+    const real = l.checkpoints.map(c => lessonCheckpointTime(l, c, g.duration));
+    assert.deepEqual(real, ts, l.id + ' player uses the natural pause points');
+    real.forEach((t, i) => {
+      assert.ok(g.gaps.some(([a, b]) => t > a && t < b), l.id + '/c' + (i + 1) + ' at ' + t + 's is inside a silent gap');
+      assert.ok(t >= CP_MIN_SEC && t <= g.duration - 0.3, l.id + ' inside the clip');
+    });
+    assert.ok(real[1] - real[0] >= MIN_CP_SPACING_SEC && real[2] - real[1] >= MIN_CP_SPACING_SEC, l.id + ' checkpoints spaced apart');
+    // «أعيدي المشهد» replays the part leading to each challenge
+    l.checkpoints.forEach((c, i) => { const [s, e] = checkpointSegment(l, c, g.duration); assert.equal(e, real[i]); assert.ok(s >= 0 && s < e, l.id + ' segment'); });
+  }
+  assert.deepEqual(clipPausePoints('no-such-clip'), []);
+});
+
+test('the player keeps one voice at a time and never auto-resumes over Sara’s voice', () => {
+  const src = fs.readFileSync(path.resolve(path.dirname(new URL(import.meta.url).pathname), '../src/components/SaraInteractiveVideoPlayer.tsx'), 'utf8');
+  assert.match(src, /onPlay=\{\(\) => \{[^}]*stopSpeech\(\)/, 'starting the clip stops any speech');
+  assert.match(src, /const playVideo = \(\) => \{[\s\S]{0,200}silence\(\)/, 'playVideo silences Sara first');
+  assert.match(src, /const hear = \(text: string\) => \{\s*pauseVideo\(\)/, 'speaking pauses the clip');
+  assert.match(src, /return \(\) => \{ clearTimers\(\); stopSpeech\(\);/, 'unmount clears timers + speech');
+  assert.doesNotMatch(src, /setTimeout\(\(\) => resume\(/, 'no timed auto-resume that could overlap the spoken sentence');
+  assert.match(src, /lessonCheckpointTime/, 'player pauses at the natural pause points');
+  assert.doesNotMatch(src, /line-clamp/, 'challenge text is never cut off');
+});
+
+/* ───────── question clarity ───────── */
+test('all 90 challenges are self-explanatory: full situation, clear instruction, meaning, distinct full options', () => {
+  for (const k of Object.values(KIND_INSTRUCTION)) { assert.ok(k.ar.length >= 40 && k.en.length >= 40, 'instruction is a full sentence'); }
+  const okPos: number[] = [];
+  for (const l of SARA_INTERACTIVE_LESSONS) for (const c of l.checkpoints) {
+    const id = l.id + '/' + c.id;
+    assert.ok(c.promptAr.length >= 40, id + ' Arabic situation is a full sentence: ' + c.promptAr);
+    assert.ok(c.promptEn.length >= 40, id + ' English situation is a full sentence');
+    assert.ok(!/…\s*(أكملي|المسي|وش تقولين)?\s*$/.test(c.promptAr), id + ' prompt does not trail off: ' + c.promptAr);
+    assert.ok(c.sayAr.trim().length >= 6, id + ' Arabic meaning');
+    assert.ok(c.tipAr.length >= 15 && c.tipEn.length >= 15, id + ' explanation');
+    if (c.kind === 'polite-choice') {
+      assert.equal(c.options.length, 3, id + ' three choices');
+      assert.equal(new Set(c.options.map(o => o.en)).size, 3, id + ' distinct choices');
+      for (const o of c.options) assert.ok(o.en.trim().split(/\s+/).length >= 2, id + ' choice is a phrase, not a 1-word fragment: ' + o.en);
+      okPos.push(c.options.findIndex(o => o.ok));
+    }
+    if (c.kind === 'tap-mistake') assert.ok(c.words.length >= 3, id + ' sentence long enough to make sense');
+    if (c.kind === 'live-blank') assert.ok((c.before + ' ' + c.after).trim().split(/\s+/).length >= 3, id + ' blank sentence has context');
+  }
+  assert.ok(okPos.length >= 20);
 });

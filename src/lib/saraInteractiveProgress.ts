@@ -4,7 +4,7 @@
  * (one star per checkpoint solved). Never touches XP, certificates, lesson progress or Firestore.
  * Wrong first tries are logged into Sara's Smart Review (saraSpacedRepetition.logMistakeWord).
  */
-import { checkpointTime, lessonsOf, type InteractiveCheckpoint, type InteractiveLesson, type InteractiveTrack } from '../data/saraInteractiveVideos';
+import { lessonCheckpointTime, lessonsOf, type InteractiveCheckpoint, type InteractiveLesson, type InteractiveTrack } from '../data/saraInteractiveVideos';
 import { logMistakeWord } from './saraSpacedRepetition';
 
 type KV = { getItem(k: string): string | null; setItem(k: string, v: string): void };
@@ -62,7 +62,7 @@ export const crossedCheckpoint = (lesson: InteractiveLesson, prevTime: number, c
   if (!(curTime > prevTime)) return null;
   for (const c of lesson.checkpoints) {
     if (answered.has(c.id)) continue;
-    const t = checkpointTime(c.atRatio, duration);
+    const t = lessonCheckpointTime(lesson, c, duration);
     if (prevTime < t && t <= curTime) return c;
   }
   return null;
