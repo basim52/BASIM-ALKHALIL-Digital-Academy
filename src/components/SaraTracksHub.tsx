@@ -15,14 +15,15 @@ import type { SaraTrack } from '../data/saraTracks/foundations';
 import { SaraFillBlankPlayer } from './SaraFillBlankPlayer';
 import { FILL_BLANK_LESSONS } from '../data/saraTracks/fillBlank';
 
-interface Props { isOpen: boolean; onClose: () => void; uid?: string; unlockAll?: boolean; filter?: 'all' | 'grammar' | 'conversation' | 'reading' | 'writing' }
+interface Props { isOpen: boolean; onClose: () => void; uid?: string; unlockAll?: boolean; filter?: 'all' | 'grammar' | 'conversation' | 'reading' | 'writing'; /** Open straight into «أكمل الفراغ» (from Sara's activities hub). */ initialBlank?: boolean }
 
 /** 📚 Track picker: foundations + advanced grammar (advanced opens after foundations lesson 1). */
-export const SaraTracksHub: React.FC<Props> = ({ isOpen, onClose, uid, unlockAll, filter = 'all' }) => {
+export const SaraTracksHub: React.FC<Props> = ({ isOpen, onClose, uid, unlockAll, filter = 'all', initialBlank }) => {
   const t = useT(); const T = (o: { titleAr: string; titleEn?: string }) => t(o.titleAr, o.titleEn || o.titleAr);
   const [active, setActive] = useState<SaraTrack | null>(null);
   const land = useLandscapeSplit(); // tablet landscape: wider page, cards in two columns
   const [blankOpen, setBlankOpen] = useState(false);
+  useEffect(() => { if (isOpen && initialBlank) setBlankOpen(true); }, [isOpen, initialBlank]);
   const [, setSyncTick] = useState(0);
   // Pull cloud progress (other device / reinstall) when the hub opens; push anything newer from this device.
   useEffect(() => {

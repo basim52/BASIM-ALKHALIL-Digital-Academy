@@ -1,4 +1,5 @@
 import { BidiText } from './BidiText';
+import { logMistakeWord } from '../lib/saraSpacedRepetition';
 import { SaraNewLevelTest } from './SaraNewLevelTest';
 import { HearWord } from './HearWord';
 import SaraLevelledList from './SaraLevelledList';
@@ -68,6 +69,7 @@ const Lesson: React.FC<{ l: SaraVocabLesson; onBack: () => void; onPassed: () =>
   const total = practice.length + review.length;
   const next = () => {
     const ok = picked === q.correct; const r = right + (ok ? 1 : 0); setRight(r); setPicked(null);
+    if (!ok) logMistakeWord(uid, q.say, q.show === q.say ? q.options[q.correct] : q.show); // 🧠 smart review (additive, local)
     if (qi + 1 < qs.length) { setQi(qi + 1); return; }
     if (step === 'practice' && review.length) { setStep('review'); setQi(0); return; }
     saraStopNarrator(); setStep('build');

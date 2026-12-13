@@ -12,6 +12,7 @@ import { DAILY_LESSONS, DAILY_TRACK_ID, type SaraDailyLesson } from '../data/sar
 import { readUnlocked, progressKey, saraNarrate, saraStopNarrator, saraUnlockNarrator, pauseNarrator, resumeNarrator } from './SaraTrackPlayer';
 import { pushTrackProgress, syncTrackProgress } from '../lib/saraProgressSync';
 import SpeakingDrillCheck from './SpeakingDrillCheck';
+import { logMistakeWord } from '../lib/saraSpacedRepetition';
 import SaraLessonCall, { lessonCallPreset, levelToCefr } from './SaraLessonCall';
 
 interface Props { isOpen: boolean; onClose: () => void; uid?: string; unlockAll?: boolean }
@@ -133,7 +134,7 @@ const Lesson: React.FC<{ l: SaraDailyLesson; onBack: () => void; onPassed: () =>
             return <button key={oi} disabled={picked !== null} onClick={() => setPicked(oi)} className={`py-2 px-2 rounded-xl border-2 text-[14px] font-black text-[#002147] ${st}`}>{o}</button>;
           })}
         </div>
-        {picked !== null && <button onClick={() => { const r = right + (picked === practice[qi].correct ? 1 : 0); setRight(r); setPicked(null); if (qi < 2) setQi(qi + 1); else go('role'); }} className="py-2.5 rounded-xl bg-[#002147] text-amber-300 font-black text-sm">التالي</button>}
+        {picked !== null && <button onClick={() => { if (picked !== practice[qi].correct) logMistakeWord(uid, practice[qi].en, practice[qi].options[practice[qi].correct], practice[qi].en); const r = right + (picked === practice[qi].correct ? 1 : 0); setRight(r); setPicked(null); if (qi < 2) setQi(qi + 1); else go('role'); }} className="py-2.5 rounded-xl bg-[#002147] text-amber-300 font-black text-sm">التالي</button>}
       </>}
       {step === 'role' && (() => { const t = turns[ti]; return <>
         <p className="text-[12px] font-black text-[#C49E3A]">لعب الأدوار {ti + 1}/2: سارة تكلمك، اختر ردك وقله بصوتك</p>
