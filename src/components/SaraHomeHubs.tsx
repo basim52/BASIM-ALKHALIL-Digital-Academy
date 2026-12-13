@@ -16,7 +16,7 @@ export const writeSaraHub = (h: SaraHubId) => { try { localStorage.setItem(HUB_K
 
 export interface SaraHubActions {
   callSara: () => void; talkSara: () => void;
-  videos: () => void; tracks: (f: 'all' | 'grammar' | 'conversation' | 'reading' | 'writing') => void;
+  videos: () => void; videosInteractive?: () => void; tracks: (f: 'all' | 'grammar' | 'conversation' | 'reading' | 'writing') => void;
   listening: () => void; pronunciation: () => void; fillBlank: () => void; vocabulary: () => void; daily: () => void; exam: () => void; roleplay: () => void;
   notebook: () => void; achievements: () => void; levelTests: () => void; parent: () => void; reports?: () => void;
 }
@@ -68,6 +68,7 @@ export const SaraHomeHubs: React.FC<{ hub: SaraHubId; onHub: (h: SaraHubId) => v
       {hub === 'tracks' && (
         <div data-testid="sara-hub-panel-tracks" role="tabpanel" className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 landscape:grid-cols-6 gap-2">
           <Tile id="videos" icon="🎬" label={T('50 موقف فيديو 3D', '50 3D video scenes')} onClick={a.videos} accent />
+          {a.videosInteractive && <Tile id="interactive-videos" icon="✨" label={T('الفيديو التفاعلي', 'Interactive video')} sub={T('قواعد + تهذيب · جديد', 'Grammar + manners · New')} onClick={a.videosInteractive} accent />}
           <Tile id="grammar" icon="🧠" label={T('التأسيس والقواعد', 'Foundations & grammar')} onClick={() => a.tracks('grammar')} />
           <Tile id="conversation" icon="💬" label={T('المحادثة', 'Conversation')} onClick={() => a.tracks('conversation')} />
           <Tile id="reading" icon="📖" label={T('القراءة', 'Reading')} onClick={() => a.tracks('reading')} />
