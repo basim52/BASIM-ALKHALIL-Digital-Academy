@@ -48,11 +48,11 @@ type Answer = { onWrong: (tip: boolean) => void; onRight: () => void; solved: bo
 const PoliteChoice: React.FC<{ cp: PoliteChoiceCheckpoint } & Answer> = ({ cp, onWrong, onRight, solved }) => {
   const [bad, setBad] = useState<number[]>([]); const [shake, setShake] = useState(-1); const [good, setGood] = useState(-1);
   return (
-    <div className="flex flex-wrap justify-center gap-2" dir="ltr">
+    <div className="flex flex-wrap justify-center gap-2 max-sm:gap-1.5" dir="ltr">
       {cp.options.map((o, i) => (
         <button key={i} type="button" data-testid={'siv-option-' + i} data-ok={o.ok ? '1' : '0'} disabled={solved}
           onClick={() => { if (o.ok) { setGood(i); onRight(); } else { setBad(b => [...b, i]); setShake(-1); requestAnimationFrame(() => setShake(i)); onWrong(true); } }}
-          className={pill + ' rounded-ee-md ' + (good === i ? 'bg-emerald-500 border-emerald-300 text-white siv-pop' : bad.includes(i) ? 'bg-rose-500/25 border-rose-300 text-rose-100 line-through decoration-2' : 'bg-white/95 border-white text-[#002147] hover:bg-amber-50') + (shake === i ? ' siv-shake' : '')}
+          className={pill + ' rounded-ee-md max-sm:px-2.5 max-sm:py-1 max-sm:text-[14px] ' + (good === i ? 'bg-emerald-500 border-emerald-300 text-white siv-pop' : bad.includes(i) ? 'bg-rose-500/25 border-rose-300 text-rose-100 line-through decoration-2' : 'bg-white/95 border-white text-[#002147] hover:bg-amber-50') + (shake === i ? ' siv-shake' : '')}
           lang="en">💬 {o.en}</button>
       ))}
     </div>
@@ -118,11 +118,11 @@ const CheckpointCard: React.FC<{ cp: InteractiveCheckpoint; index: number; T: Ui
   const k = KIND_LABEL[cp.kind];
   return (
     <div data-testid="siv-overlay" data-kind={cp.kind} role="dialog" aria-label={T(k.ar, k.en)}
-      className="siv-rise absolute inset-x-2 bottom-2 sm:inset-x-4 sm:bottom-3 z-20 max-h-[64%] overflow-y-auto rounded-2xl border border-white/25 bg-[#001a38]/75 backdrop-blur-md shadow-2xl p-2.5 sm:p-3 text-white">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-1.5">
+      className={'siv-rise absolute inset-x-2 bottom-2 sm:inset-x-4 sm:bottom-3 z-20 max-h-[64%] overflow-y-auto rounded-2xl border border-white/25 bg-[#001a38]/75 backdrop-blur-md shadow-2xl p-2.5 sm:p-3 text-white' + (cp.kind === 'polite-choice' ? ' max-sm:inset-x-1.5 max-sm:bottom-1.5 max-sm:p-2 max-sm:max-h-[52%]' : '')}>
+      <div className={'flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-1.5' + (cp.kind === 'polite-choice' ? ' max-sm:mb-1' : '')}>
         <span className="shrink-0 rounded-full bg-[#C49E3A] text-[#002147] text-[11px] font-black px-2 py-0.5">⏸ {index + 1}/3</span>
-        <span className="shrink-0 text-[12px] font-black text-amber-300">{k.icon} {T(k.ar, k.en)}</span>
-        <p className="min-w-0 basis-full sm:basis-0 flex-1 text-[13px] sm:text-[14px] font-black leading-tight text-white/95 line-clamp-2">{T(cp.promptAr, cp.promptEn)}</p>
+        <span className={'shrink-0 text-[12px] font-black text-amber-300' + (cp.kind === 'polite-choice' ? ' max-sm:hidden' : '')}>{k.icon} {T(k.ar, k.en)}</span>
+        <p className={'min-w-0 basis-full sm:basis-0 flex-1 text-[13px] sm:text-[14px] font-black leading-tight text-white/95 line-clamp-2' + (cp.kind === 'polite-choice' ? ' max-sm:basis-0' : '')}>{T(cp.promptAr, cp.promptEn)}</p>
       </div>
       {cp.kind === 'polite-choice' && <PoliteChoice cp={cp} onWrong={onWrong} onRight={onRight} solved={solved} />}
       {cp.kind === 'tap-mistake' && <TapMistake cp={cp} T={T} onWrong={onWrong} onRight={onRight} solved={solved} />}
