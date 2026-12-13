@@ -37,6 +37,8 @@ interface SaraPersonalNotebookModalProps {
   onTestMistake: (mistakeText: string) => void;
   onSpeakText: (text: string) => void;
   onOpenAdaptiveMemory?: () => void;
+  /** 🧠 Opens the spaced-repetition review (Sara's smart review). */
+  onOpenSmartReview?: () => void;
 }
 
 interface StructuredMistake {
@@ -124,7 +126,8 @@ export const SaraPersonalNotebookModal: React.FC<SaraPersonalNotebookModalProps>
   isRtl,
   onTestMistake,
   onSpeakText,
-  onOpenAdaptiveMemory
+  onOpenAdaptiveMemory,
+  onOpenSmartReview
 }) => {
   const [activeTab, setActiveTab] = useState<'mistakes' | 'vocab' | 'report'>('mistakes');
   const [masteredIds, setMasteredIds] = useState<string[]>([]);
@@ -555,6 +558,12 @@ export const SaraPersonalNotebookModal: React.FC<SaraPersonalNotebookModalProps>
           {/* ======================================================== */}
           {activeTab === 'vocab' && (
             <div className="space-y-4">
+              {onOpenSmartReview && (
+                <button type="button" data-testid="notebook-open-smart-review" onClick={() => { onClose(); onOpenSmartReview(); }}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-black transition-all cursor-pointer">
+                  🧠 {isRtl ? 'راجع كلماتك بالمراجعة الذكية (1 ← 3 ← 7 ← 14 يوم)' : 'Review your words with smart review (1 → 3 → 7 → 14 days)'}
+                </button>
+              )}
               {/* Search Bar */}
               <div className="relative">
                 <Search size={15} className="absolute top-1/2 -translate-y-1/2 start-3.5 text-slate-400" />

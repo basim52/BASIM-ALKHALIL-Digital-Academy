@@ -77,6 +77,8 @@ import { FREE_CALL_PRESET } from './SaraLessonCall';
 import { SaraCurriculumModal } from './SaraCurriculumModal';
 const AbboudTeacherActivity = lazy(() => import('./AbboudTeacherActivity'));
 import { SaraTracksHub } from './SaraTracksHub';
+import { SaraHomeHubs, readSaraHub, type SaraHubId } from './SaraHomeHubs';
+import { SaraSmartReviewModal } from './SaraSmartReviewModal';
 import { SaraListeningPlayer } from './SaraListeningPlayer';
 import { SaraPronunciationPlayer } from './SaraPronunciationPlayer';
 import { SaraVocabPlayer } from './SaraVocabPlayer';
@@ -783,6 +785,12 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
   const [isDailyOpen, setIsDailyOpen] = useState(false);
   const [isExamOpen, setIsExamOpen] = useState(false);
   const [trackFilter, setTrackFilter] = useState<'all' | 'grammar' | 'conversation' | 'reading' | 'writing'>('all');
+  // 🧭 Sara's home in 3 hubs (ابدأ اليوم والاتصال · المسارات والأنشطة · تقدمي ودفتر الكلمات). UI preference only.
+  const [saraHub, setSaraHub] = useState<SaraHubId>(readSaraHub);
+  const [isSmartReviewOpen, setIsSmartReviewOpen] = useState(false);
+  const [tracksBlank, setTracksBlank] = useState(false);
+  /** Home sections shown only in their hub (same phone-tab rule as before). */
+  const hubShow = (h: SaraHubId) => (saraHub !== h ? 'hidden' : mobileTab === 'chat' ? 'block' : 'hidden md:block');
   const handleOpenCurriculum = (pillar: string = 'all') => {
     setCurriculumInitialPillar(pillar);
     // 📚/🌐 → all built tracks; 🧠 → foundations + advanced grammar; 💬 → conversation. Others stay "under construction".
@@ -3547,17 +3555,29 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
       {/* ======================================================== */}
       <main className="flex-1 max-w-4xl w-full mx-auto px-3 py-4 sm:px-5 sm:py-6 flex flex-col gap-5 overflow-hidden">
         {/* 👋 «تعرّف على سارة»: calm intro at the very top (sections closed, can be hidden). «ابدأ مع سارة» opens Sara's free voice call («محاورة حرة»: today's topic or your own topic). */}
-        <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}><SaraIntro lang={activeLang} place="page" dismissible onStart={() => setIsFreeChatOpen(true)} /></div>
-        <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderTeachersBanner()}</div>
-        <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderHayatBanner()}</div>
-        <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderMentorBanner()}</div>
-        {canSeeSaraReports && <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderReportsBanner()}</div>}
-        <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderMajlisBanner()}</div>
-        <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderVideoScenesBanner()}</div>
+        {/* 🧭 3 hubs: «ابدأ اليوم والاتصال» (خطة اليوم + الاتصال) · «المسارات والأنشطة» · «تقدمي ودفتر الكلمات». Every older card/banner stays, grouped under its hub. */}
+        <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>
+          <SaraHomeHubs hub={saraHub} onHub={setSaraHub} uid={profile.uid} isRtl={isRtl} studentName={profile.displayName || ''} notebookWords={tutorMemory.wordsLearned || []}
+            actions={{
+              callSara: () => setIsPhoneCallModalOpen(true), talkSara: () => openChatView(),
+              videos: () => setSaraTool('videos'), tracks: f => { setTracksBlank(false); setTrackFilter(f); setIsTrackOpen(true); },
+              listening: () => setIsListeningOpen(true), pronunciation: () => setIsPronOpen(true), vocabulary: () => setIsVocabOpen(true), daily: () => setIsDailyOpen(true),
+              fillBlank: () => { setTrackFilter('all'); setTracksBlank(true); setIsTrackOpen(true); }, exam: () => setIsExamOpen(true), roleplay: () => setSaraTool('roleplay'),
+              notebook: () => setIsNotebookModalOpen(true), achievements: () => setIsAchievementsModalOpen(true), levelTests: () => setSaraTool('placement'),
+              parent: () => setIsParentInsightsModalOpen(true), reports: canSeeSaraReports ? () => setSaraTool('reports') : undefined,
+            }} />
+        </div>
+        <div className={hubShow('start')}><SaraIntro lang={activeLang} place="page" dismissible onStart={() => setIsFreeChatOpen(true)} /></div>
+        <div className={hubShow('tracks')}>{renderVideoScenesBanner()}</div>
+        <div className={hubShow('tracks')}>{renderTeachersBanner()}</div>
+        <div className={hubShow('tracks')}>{renderHayatBanner()}</div>
+        <div className={hubShow('tracks')}>{renderMentorBanner()}</div>
+        <div className={hubShow('tracks')}>{renderMajlisBanner()}</div>
+        {canSeeSaraReports && <div className={hubShow('progress')}>{renderReportsBanner()}</div>}
 
         
         {/* 🧭 TOP: the single «ابدأ درس اليوم» card from the saved path + this week's table (only when a path plan exists). */}
-        {pathPlanSaved && (
+        {pathPlanSaved && saraHub === 'start' && (
           <div data-testid="sara-path-card" className={messages.length <= 3 ? 'block' : 'hidden md:block'}>
             <React.Suspense fallback={null}>
               <TodayPathCard uid={profile?.uid} profile={profile} hideWhenUnset
@@ -3566,12 +3586,12 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
             </React.Suspense>
           </div>
         )}
-        <div className={mobileTab === 'chat' ? 'block' : 'hidden md:block'}>{renderTalkToSaraCard()}</div>
+        <div className={hubShow('start')}>{renderTalkToSaraCard()}</div>
 
         {/* ======================================================== */}
         {/* 2A-000. ACTIVE ACADEMIC STUDY PLAN BANNER (HUD) */}
         {/* ======================================================== */}
-        {activeStudyPlan && !isStudyPlanBannerDismissed && (
+        {saraHub === 'start' && activeStudyPlan && !isStudyPlanBannerDismissed && (
           <motion.div
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -3661,7 +3681,7 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
         )}
 
         {/* 2A-000-B. INVITING BANNER IF NO ACTIVE PLAN YET */}
-        {!activeStudyPlan && !pathPlanSaved && !isStudyPlanBannerDismissed && (
+        {saraHub === 'start' && !activeStudyPlan && !pathPlanSaved && !isStudyPlanBannerDismissed && (
           <motion.div
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -3710,7 +3730,7 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
         )}
 
         {/* 🔄 Resume + 🎮 Today's scenario: two compact equal cards in one row (stack on phone; a lone card spans the row). */}
-        {((!isContinuityBannerDismissed && (tutorMemory.lastSessionTopic || tutorMemory.lastSessionSummary) && messages.length <= 3) || (!activeRolePlay && todayScheduledLesson && !isStudyPlanBannerDismissed)) && (
+        {saraHub === 'start' && ((!isContinuityBannerDismissed && (tutorMemory.lastSessionTopic || tutorMemory.lastSessionSummary) && messages.length <= 3) || (!activeRolePlay && todayScheduledLesson && !isStudyPlanBannerDismissed)) && (
         <div data-testid="sara-quick-row" className="grid grid-cols-1 md:grid-cols-2 gap-3 md:[&>*:only-child]:col-span-2">
         {/* ======================================================== */}
         {/* 🧠 2A-0. SMART ADAPTIVE CROSS-SESSION CONTINUITY BANNER */}
@@ -7099,7 +7119,10 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
         }}
         onSpeakText={(text) => playSaraVoice(text)}
         onOpenAdaptiveMemory={() => setIsAdaptiveMemoryModalOpen(true)}
+        onOpenSmartReview={() => setIsSmartReviewOpen(true)}
       />
+      {/* 🧠 Smart spaced-repetition review (from the word notebook) */}
+      <SaraSmartReviewModal isOpen={isSmartReviewOpen} onClose={() => setIsSmartReviewOpen(false)} uid={profile.uid} notebookWords={tutorMemory.wordsLearned || []} isRtl={isRtl} />
 
       {/* 11. Sara Adaptive Memory & Cognitive Profile Modal */}
       <SaraAdaptiveMemoryModal
@@ -7418,7 +7441,7 @@ export const SaraTutor: React.FC<SaraTutorProps> = ({
         unlockAll={MASTER_ADMINS.includes(String((profile as any).email || auth.currentUser?.email || '').trim().toLowerCase()) || (profile as any).role === UserRole.PARENT || (profile as any).role === UserRole.ADMIN} />
       <SaraListeningPlayer isOpen={isListeningOpen} onClose={() => { cancelAllSpeech(); setIsListeningOpen(false); }} uid={profile.uid}
         unlockAll={MASTER_ADMINS.includes(String((profile as any).email || auth.currentUser?.email || '').trim().toLowerCase()) || (profile as any).role === UserRole.PARENT || (profile as any).role === UserRole.ADMIN} />
-      <SaraTracksHub key={trackFilter} filter={trackFilter} isOpen={isTrackOpen} onClose={() => { cancelAllSpeech(); setIsTrackOpen(false); }} uid={profile.uid}
+      <SaraTracksHub key={trackFilter} filter={trackFilter} isOpen={isTrackOpen} initialBlank={tracksBlank} onClose={() => { cancelAllSpeech(); setIsTrackOpen(false); setTracksBlank(false); }} uid={profile.uid}
         unlockAll={MASTER_ADMINS.includes(String((profile as any).email || auth.currentUser?.email || '').trim().toLowerCase()) || (profile as any).role === UserRole.PARENT || (profile as any).role === UserRole.ADMIN} />
 
       {/* 13. Sara Independent Fluency Curriculum Modal */}

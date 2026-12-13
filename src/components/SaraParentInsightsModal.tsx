@@ -22,6 +22,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { TutorMemoryDoc, TutorSessionDoc } from '../types';
 import { playSnapshotShutterSound } from '../lib/audio';
 import { SaraProgressPanel } from './SaraProgressPanel';
+import { SaraWeeklySummary } from './SaraWeeklySummary';
 
 interface SaraParentInsightsModalProps {
   isOpen: boolean;
@@ -286,6 +287,7 @@ export const SaraParentInsightsModal: React.FC<SaraParentInsightsModalProps> = (
           {/* TAB 1: WEEKLY DIGEST */}
           {activeTab === 'digest' && (
             <div className="space-y-4">
+              <SaraWeeklySummary uid={studentUid} studentName={studentName} isRtl={isRtl} />
               {studentUid && <SaraProgressPanel uid={studentUid} compact pickChild />}
               <div className="p-4 rounded-3xl bg-slate-800/80 border border-emerald-400/30 space-y-2">
                 <div className="flex items-center justify-between">
