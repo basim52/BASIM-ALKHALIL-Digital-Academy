@@ -50,6 +50,12 @@ test('lessons 16+ come in batches of 10 per track, numbered in order, on clips n
   }
 });
 
+test('complete set: 50 lessons per track, each of the 50 clips used exactly once per track, 300 checkpoints', () => {
+  assert.equal(G, 50); assert.equal(P, 50); assert.equal(N, 100); assert.equal(CPS, 300);
+  const all = new Set(SARA_VIDEO_SCENES.map(s => s.id));
+  for (const t of ['grammar', 'polite'] as const) assert.deepEqual(new Set(lessonsOf(t).map(l => l.clipId)), all, t + ' uses all 50 clips');
+});
+
 test('a clip used in both tracks pauses at different moments in each (no repeated checkpoint times)', () => {
   for (const g of lessonsOf('grammar')) {
     const p = lessonsOf('polite').find(x => x.clipId === g.clipId); if (!p) continue;
