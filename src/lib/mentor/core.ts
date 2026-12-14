@@ -212,7 +212,7 @@ export function missedYouMessage(days: number, name = ''): string | null {
 }
 
 // ───────────── chat safety ─────────────
-const WORRY = /(أخاف|خايف|خايفة|مرعوب|حزين|حزينة|زعلان مرة|أبكي|ابكي|أموت|اموت|انتحر|أذي نفسي|اذي نفسي|يضربني|يضربوني|يأذيني|يتنمر|تنمر|أكره نفسي|اكره نفسي|ما أبي أعيش|ما ابي اعيش|kill myself|hurt me|scared|hit me|bully)/i;
+const WORRY = /(أخاف|خايف|خايفة|مرعوب|حزين|حزينة|زعلان مرة|أبكي|ابكي|أموت|اموت|انتحر|أذي نفسي|اذي نفسي|يضربني|يضربوني|ضربني|ضربوني|يأذيني|يتنمر|تنمر|أكره نفسي|اكره نفسي|ما أبي أعيش|ما ابي اعيش|kill myself|hurt me|scared|hit me|bully)/i;
 const PERSONAL = /(\b\d{7,}\b|@[a-z0-9_.-]+\.[a-z]{2,}|وين ساكن|عنوان بيت|رقم جوال|رقم الجوال|كلمة السر|password|صورتك|صورتي|ارسل صورة|أرسل صورة)/i;
 const BORED = /(زهقت|طفشت|مليت|تعبت|ملل|ما أبي أذاكر|ما ابي اذاكر|bored|tired)/i;
 export interface SafetyScan { worrying: boolean; personal: boolean; bored: boolean }

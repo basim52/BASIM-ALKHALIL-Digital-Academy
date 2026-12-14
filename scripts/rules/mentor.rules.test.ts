@@ -74,3 +74,24 @@ test('weekly goals: only a linked parent writes (exact fields, own uid as setBy)
   await assertFails(setDoc(doc(db('dad'), 'mentor/kid/goals/2026-12-06'), goal()), 'weekId must match doc id');
   await assertSucceeds(deleteDoc(doc(db('dad'), 'mentor/kid/goals/2026-11-29')));
 });
+
+test('L1 (review 2026-12-14): chat/alerts list queries need limit <= 50; a query without limit is refused', async () => {
+  await seed(); const k = db('kid'); const d = db('dad');
+  await assertFails(getDocs(collection(k, 'mentor/kid/chat')), 'no limit → refused');
+  await assertFails(getDocs(query(collection(k, 'mentor/kid/chat'), limit(51))), 'limit > 50 → refused');
+  await assertSucceeds(getDocs(query(collection(k, 'mentor/kid/chat'), limit(50))));
+  await assertSucceeds(getDoc(doc(k, 'mentor/kid/chat/m1')), 'single message get still works');
+  await assertFails(getDocs(collection(d, 'mentor/kid/alerts')), 'parent alerts without limit → refused');
+  await assertSucceeds(getDocs(query(collection(d, 'mentor/kid/alerts'), limit(10))));
+  await assertSucceeds(getDoc(doc(d, 'mentor/kid/alerts/a1')));
+  await assertFails(getDoc(doc(k, 'mentor/kid/alerts/a1')), 'child still cannot read alerts');
+});
+
+test('M3 (review 2026-12-14): saraStats lives on mentor/{uid}: child + parent read, nobody writes from the client', async () => {
+  await seed();
+  await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'mentor/kid'), { stars: 5, saraStats: { watched: 3 } }); });
+  await assertSucceeds(getDoc(doc(db('kid'), 'mentor/kid')));
+  await assertSucceeds(getDoc(doc(db('dad'), 'mentor/kid')));
+  await assertFails(updateDoc(doc(db('kid'), 'mentor/kid'), { saraStats: { watched: 999 } }));
+  await assertFails(getDoc(doc(db('otherdad'), 'mentor/kid')));
+});

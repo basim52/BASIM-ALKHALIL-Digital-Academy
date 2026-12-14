@@ -2,13 +2,8 @@ import { collection, doc, getDoc, getDocs, limit, orderBy, query, setDoc, startA
 import { db } from '../firebase';
 import { loadSaraReport, type SaraReport } from '../saraReportData';
 import { loadLevelTestAttempts } from '../saraLevelTests';
-import { FOUNDATIONS_TRACK, type SaraTrack } from '../../data/saraTracks/foundations';
-import { ADVANCED_TRACK } from '../../data/saraTracks/advanced';
-import { CONVERSATION_TRACK } from '../../data/saraTracks/conversation';
-import { READING_TRACK } from '../../data/saraTracks/reading';
-import { WRITING_TRACK } from '../../data/saraTracks/writing';
-import { NEW_SKILL_TRACKS } from '../saraSkills';
-import { TUTOR_TRACKS } from '../../data/tutorTracks';
+import { ALL_TRACKS } from './tracks';
+import { grantMicConsent, hasMicConsent, withdrawMicConsentAll } from '../micConsent';
 import {
   buildHomework, levelSummary, riyadhDate, riyadhWeekId, type AnswerLog, type HomeworkTask, type PoolLesson, type ReviewItem, type WeeklyGoal,
 } from './core';
@@ -20,10 +15,8 @@ import {
  */
 export const PERSONA_AR: Record<string, string> = { sara: 'سارة', grammar: 'نورة', business: 'محمد', exams: 'علي', roselina: 'روزلينا', lama: 'لمى', reem: 'ريم', haya: 'هيا', jana: 'جنى', lina: 'لينا' };
 export const PERSONA_IMG: Record<string, string> = { sara: 'sara', grammar: 'grammar', business: 'business', exams: 'exams', roselina: 'roselina', lama: 'lama', reem: 'reem', haya: 'haya', jana: 'jana', lina: 'lina' };
-interface AnyTrack { id: string; titleAr: string; personaId: string; lessons: SaraTrack['lessons'] }
-const SARA_LIST: SaraTrack[] = [FOUNDATIONS_TRACK, ADVANCED_TRACK, CONVERSATION_TRACK, READING_TRACK, WRITING_TRACK, ...NEW_SKILL_TRACKS];
-/** Every teacher/section a goal or homework can come from (Sara's tracks + all specialty teachers). */
-export const ALL_TRACKS: AnyTrack[] = [...SARA_LIST.map(t => ({ id: t.id, titleAr: t.titleAr, personaId: 'sara', lessons: t.lessons })), ...TUTOR_TRACKS.map(t => ({ id: t.id, titleAr: t.titleAr, personaId: t.personaId, lessons: t.lessons }))];
+/** Every teacher/section a goal or homework can come from (shared with the server answer-key generator). */
+export { ALL_TRACKS };
 export const trackById = (id: string) => ALL_TRACKS.find(t => t.id === id);
 
 export interface ChildProgress {
@@ -64,7 +57,8 @@ async function post<T = any>(path: string, body: unknown): Promise<{ ok: boolean
 export interface SeenInfo { today: string; daysAway: number; streak: number; stars: number; level: number; review: ReviewItem[] }
 export const mentorSeen = () => post<SeenInfo>('/api/mentor/seen', {});
 export const mentorChat = (b: { text: string; mode: string; name: string; summary: string; recent: { from: string; text: string }[] }) => post<{ reply: string; voice: string; concern: boolean; ease?: boolean; left?: number; error?: string }>('/api/mentor/chat', b);
-export const mentorMood = (missStreak: number) => post('/api/mentor/mood', { missStreak });
+/** Live homework answers so far → the server works out the miss streak from its own answer key (L2). */
+export const mentorMood = (day: string, answers: AnswerLog[]) => post<{ ok: boolean; missStreak: number }>('/api/mentor/mood', { day, answers });
 
 // ───────────── local cache + offline queue ─────────────
 const lsGet = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; } };
@@ -140,12 +134,13 @@ export async function saveGoals(childUid: string, parentUid: string, goals: Week
 }
 export const summaryFor = (name: string, p: ChildProgress, level = 0) => levelSummary({ name, tracks: p.rows, lastLessonAr: p.lastLessonAr, weak: p.weakTitles, level });
 
-// ───────────── voice consent (same key and grown-up check as لينا) ─────────────
-export const MIC_CONSENT_KEY = 'lina_mic_consent';
-export const micConsented = () => { try { return localStorage.getItem(MIC_CONSENT_KEY) === '1'; } catch { return false; } };
-export const saveMicConsent = () => { try { localStorage.setItem(MIC_CONSENT_KEY, '1'); return micConsented(); } catch { return false; } };
-export const withdrawMicConsent = () => { try { localStorage.removeItem(MIC_CONSENT_KEY); } catch { /* ignore */ } };
-export const makeParentGate = (rnd: () => number = Math.random) => { const a = 12 + Math.floor(rnd() * 18), b = 3 + Math.floor(rnd() * 7); return { a, b, answer: a * b }; };
+// ───────────── voice consent (shared academy-wide: src/lib/micConsent.ts, same key as لينا) ─────────────
+export { MIC_CONSENT_KEY, MIC_DISCLOSURE_AR, MENTOR_AI_DISCLOSURE_AR } from '../micConsent';
+export const micConsented = () => hasMicConsent();
+export const saveMicConsent = () => grantMicConsent();
+export const withdrawMicConsent = () => withdrawMicConsentAll();
+/** L4: grown-up check = type a 3-digit number written in Arabic words (was a simple multiplication). */
+export { makeParentGate, checkParentGate, type ParentGate } from '../parentGate';
 
 // ───────────── daily time limit (device) ─────────────
 export const readMinutes = (uid: string, day = riyadhDate()) => lsGet<number>(`mentor_min_${uid}_${day}`, 0);

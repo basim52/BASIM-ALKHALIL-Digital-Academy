@@ -1,3 +1,4 @@
+import { ensureMicConsent, MicConsentWithdraw } from './MicConsentGate';
 import { BidiText } from './BidiText';
 import { getExplainLang, L, useExplainLang } from '../lib/explainLang';
 import { LANG_EVT, readLang, type MajlisLang } from '../lib/majlisLang';
@@ -110,8 +111,10 @@ const useMic = () => {
   const recRef = useRef<any>(null);
   const supported = !!getSR();
   useEffect(() => () => { try { recRef.current?.abort(); } catch { /* ignore */ } }, []);
-  const listen = () => {
+  const listen = async () => {
     const SR = getSR(); if (!SR) { setErr(L('الميكروفون غير مدعوم في هذا المتصفح', 'The microphone is not supported in this browser')); return; }
+    // review fix M2: the shared parental consent gate runs before every recognition start
+    if (!(await ensureMicConsent())) { setErr(L('المايك يحتاج موافقة ولي الأمر. تقدر تردّد بصوت عالٍ بدون مايك.', "The mic needs a parent's OK. You can repeat out loud without it.")); return; }
     try {
       const r = new SR(); recRef.current = r; r.lang = 'en-US'; r.interimResults = false; r.maxAlternatives = 1;
       r.onresult = (e: any) => setHeard(String(e.results?.[0]?.[0]?.transcript || ''));
@@ -706,7 +709,7 @@ const RepeatCard: React.FC<{ items: string[]; mouth?: boolean }> = ({ items, mou
       <div className="flex gap-2 justify-center">
         <Btn tone="ghost" disabled={i === 0} onClick={() => { setI(i - 1); mic.reset(); }}>{L("السابق", "Previous")}</Btn>
         {mic.supported
-          ? <Btn data-testid="tool-mic" onClick={mic.listen} disabled={mic.listening}><Mic size={14} className="inline" /> {mic.listening ? L('أستمع…', 'Listening…') : L('كرّر بصوتك', 'Repeat aloud')}</Btn>
+          ? <><Btn data-testid="tool-mic" onClick={() => void mic.listen()} disabled={mic.listening}><Mic size={14} className="inline" /> {mic.listening ? L('أستمع…', 'Listening…') : L('كرّر بصوتك', 'Repeat aloud')}</Btn><MicConsentWithdraw /></>
           : <span className="text-[11px] font-bold text-slate-600 self-center">{L("الميكروفون غير مدعوم هنا — كرّر بصوت عالٍ وقيّم نفسك", "No microphone here: repeat aloud and rate yourself")}</span>}
         <Btn tone="ghost" data-testid="tool-next" disabled={i + 1 >= items.length} onClick={() => { setI(i + 1); mic.reset(); }}>التالي</Btn>
       </div>

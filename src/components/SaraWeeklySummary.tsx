@@ -5,7 +5,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Award } from 'lucide-react';
 import { computeSaraSkills, type SaraSkill } from '../lib/saraSkills';
-import { areaScores, collectSaraLocalStats } from '../lib/saraMilestones';
+import { areaScores } from '../lib/saraMilestones';
+import { useSaraStats } from '../lib/saraStatsSync';
 import { useSaraUi } from './SaraSmartReviewModal';
 import { SaraTrackCertificateModal } from './SaraTrackCertificateModal';
 
@@ -14,7 +15,8 @@ export const SaraWeeklySummary: React.FC<{ uid?: string; studentName?: string; i
   const [skills, setSkills] = useState<SaraSkill[]>([]);
   const [certs, setCerts] = useState(false);
   useEffect(() => { let alive = true; computeSaraSkills(uid).then(r => { if (alive) setSkills(r.skills); }).catch(() => {}); return () => { alive = false; }; }, [uid]);
-  const s = useMemo(() => collectSaraLocalStats(uid), [uid, certs]);
+  // M3: this device + the account copy (mentor/{uid}.saraStats), so a parent on another device sees the same numbers
+  const { stats: s, source } = useSaraStats(uid, certs);
   const areas = useMemo(() => areaScores(s, skills), [s, skills]);
   const strengths = areas.filter(a => a.score !== null && a.score >= 60);
   const focus = areas.filter(a => a.score === null || a.score < 60);
@@ -29,6 +31,7 @@ export const SaraWeeklySummary: React.FC<{ uid?: string; studentName?: string; i
     <div data-testid="sara-weekly-summary" dir={rtl ? 'rtl' : 'ltr'} className="p-3.5 rounded-3xl bg-gradient-to-br from-slate-800 to-[#0b2a4a] border border-amber-400/40 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <p className="flex-1 min-w-0 text-[13.5px] font-black text-amber-300">📅 {T('الملخص الأسبوعي بنظرة وحدة', 'This week at a glance')}{studentName ? ' · ' + studentName : ''}</p>
+        <span data-testid="weekly-source" className="text-[10.5px] font-bold text-slate-400">{source === 'account' ? T('☁️ محفوظ في الحساب', '☁️ Saved to the account') : T('📱 من هذا الجهاز', '📱 From this device')}</span>
         <button type="button" data-testid="weekly-open-certs" onClick={() => setCerts(true)} className="inline-flex items-center gap-1.5 rounded-xl min-h-[38px] px-3 bg-amber-400 text-slate-950 text-[12px] font-black"><Award size={15} />{T('شهادات المسارات', 'Track certificates')}</button>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">

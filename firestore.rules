@@ -220,12 +220,15 @@ service cloud.firestore {
         allow read: if isOwner(uid) || isParentOf(uid);
         allow write: if false;
       }
+      // L1: list queries MUST carry limit <= 50 (a query without limit is refused); single gets stay allowed.
       match /chat/{msgId} {
-        allow read: if (isOwner(uid) || isParentOf(uid)) && (!('limit' in request.query) || request.query.limit <= 50);
+        allow get: if isOwner(uid) || isParentOf(uid);
+        allow list: if (isOwner(uid) || isParentOf(uid)) && request.query.limit != null && request.query.limit <= 50;
         allow write: if false;
       }
       match /alerts/{alertId} {
-        allow read: if isParentOf(uid) && (!('limit' in request.query) || request.query.limit <= 50);
+        allow get: if isParentOf(uid);
+        allow list: if isParentOf(uid) && request.query.limit != null && request.query.limit <= 50;
         allow write: if false;
       }
       match /private/{day} {

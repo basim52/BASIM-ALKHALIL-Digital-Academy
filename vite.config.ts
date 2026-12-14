@@ -27,7 +27,15 @@ export default defineConfig(({mode}) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
+            // L8 (review 2026-12-14): the biggest lesson-data files get their own lazy chunks so no chunk is over 1.2 MB.
+            // They stay lazy: only the screens that already imported them load them (pure data modules, no side effects).
+            const data = id.match(/\/src\/data\/(?:saraCurriculum\/((?:writing|conversation|reading)Lessons)|tutorTracks\/((?:fillBlank)?(?:Jana|Haya|Lama|Reem|jana|haya|lama|reem)))\.ts$/);
+            if (data) return 'data-' + (data[1] || data[2]).toLowerCase();
             if (id.includes('node_modules')) {
+              // tldraw editor core (the whiteboard chunk was 1.22 MB)
+              if (id.includes('/@tldraw/editor/')) {
+                return 'vendor-tldraw-editor';
+              }
               // React and DOM
               if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) {
                 return 'vendor-react';

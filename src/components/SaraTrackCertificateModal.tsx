@@ -7,7 +7,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Award, Download, Lock, X } from 'lucide-react';
 import { computeSaraSkills, type SaraSkill } from '../lib/saraSkills';
-import { collectSaraLocalStats, saraMilestones, type SaraMilestone } from '../lib/saraMilestones';
+import { saraMilestones, type SaraMilestone } from '../lib/saraMilestones';
+import { useSaraStats } from '../lib/saraStatsSync';
 import { useSaraUi } from './SaraSmartReviewModal';
 
 const FONT = "Cairo, 'IBM Plex Sans Arabic', 'Noto Naskh Arabic', 'Noto Sans Arabic', Tahoma, sans-serif";
@@ -69,7 +70,8 @@ export const SaraTrackCertificateModal: React.FC<{ isOpen: boolean; onClose: () 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => { if (!isOpen) return; let alive = true; computeSaraSkills(uid).then(r => { if (alive) setSkills(r.skills); }).catch(() => {}); return () => { alive = false; }; }, [isOpen, uid]);
   useEffect(() => { setName(studentName); }, [studentName]);
-  const list = useMemo(() => (isOpen ? saraMilestones(collectSaraLocalStats(uid), skills) : []), [isOpen, uid, skills]);
+  const { stats } = useSaraStats(isOpen ? uid : null, isOpen); // M3: device + account numbers (milestone rules unchanged)
+  const list = useMemo(() => (isOpen ? saraMilestones(stats, skills) : []), [isOpen, stats, skills]);
   const cur = list.find(m => m.id === sel) || list.find(m => m.unlocked) || list[0];
   useEffect(() => {
     if (!isOpen || !cur) return; let alive = true; setSaved(false);
@@ -101,7 +103,7 @@ export const SaraTrackCertificateModal: React.FC<{ isOpen: boolean; onClose: () 
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <label className="flex-1 min-w-[150px] flex items-center gap-1.5 text-[12px] font-black text-slate-600">{T('الاسم:', 'Name:')}
-                  <input data-testid="cert-name" value={name} onChange={e => setName(e.target.value)} placeholder={T('اسم الطالب', 'Student name')} className="flex-1 min-w-0 rounded-xl border border-amber-300 bg-white px-2 py-1.5 text-[13px] font-bold text-[#002147]" />
+                  <input data-testid="cert-name" dir="auto" value={name} onChange={e => setName(e.target.value)} placeholder={T('اسم الطالب', 'Student name')} className="flex-1 min-w-0 rounded-xl border border-amber-300 bg-white px-2 py-1.5 text-[13px] font-bold text-[#002147]" />
                 </label>
                 <button type="button" data-testid="cert-download" onClick={download} disabled={!img}
                   className={'min-h-[44px] px-4 rounded-2xl font-black text-[13.5px] inline-flex items-center gap-1.5 ' + (cur.unlocked ? 'bg-[#C49E3A] text-[#002147]' : 'bg-white border-2 border-slate-300 text-slate-600')}>

@@ -1,6 +1,6 @@
 /**
  * ✨ «الفيديو التفاعلي» — on-screen interactive video engine.
- * The real 3D clip plays with its own burnt-in Arabic + English voices; at 3 checkpoints it pauses by itself —
+ * The real 3D clip plays with its English voice only (public/sara-videos/en-only/: the burnt-in Arabic voice is muted, Arabic stays on screen); at 3 checkpoints it pauses by itself —
  * always inside a silent gap between spoken lines (src/data/saraClipSpeechGaps.ts), never mid-word — and a
  * challenge card opens (polite-choice · tap-mistake · live-blank) with the situation, a clear instruction and,
  * for grammar, the Arabic meaning. A custom timeline shows 3 golden dots; «افتحي التحدي الآن» opens the next one
@@ -17,8 +17,8 @@ import { ChevronLeft, ChevronRight, Headphones, LayoutGrid, Pause, Play, RotateC
 import { INTERACTIVE_TRACKS, KIND_INSTRUCTION, KIND_LABEL, checkpointSegment, lessonCheckpointRatio, lessonCheckpointTime, lessonPoster, lessonScene, lessonVideo, lessonsOf, type InteractiveCheckpoint, type InteractiveLesson, type LiveBlankCheckpoint, type PoliteChoiceCheckpoint, type TapMistakeCheckpoint } from '../data/saraInteractiveVideos';
 import { SPEAKER_LABEL } from '../data/saraVideoScenes';
 import { crossedCheckpoint, isLessonComplete, lessonStars, logCheckpointMistake, markCheckpoint, nextOpenCheckpoint, type InteractiveState } from '../lib/saraInteractiveProgress';
-import { lineAudioUrl } from '../lib/saraVideoPractice';
-import { Stars, playClip, stopActivityAudio } from './SaraVideoActivities';
+import { sayEnglish, sayLine, stopSpeech } from '../lib/saraInteractiveSpeech';
+import { Stars } from './SaraVideoActivities';
 import './SaraInteractiveVideo.css';
 
 type UiT = (ar: string, en: string) => string;
@@ -37,44 +37,7 @@ const chime = () => {
   } catch { /* ignore */ }
 };
 
-/* ───────── one voice at a time ───────── */
-let speakToken = 0;
-/** Stop Sara's voice (line audio + device voice) and invalidate any pending «finished» callbacks. */
-export const stopSpeech = () => { speakToken++; stopActivityAudio(); };
-let enVoice: SpeechSynthesisVoice | null | undefined;
-const pickVoice = (): SpeechSynthesisVoice | null => {
-  if (enVoice !== undefined) return enVoice;
-  try {
-    const vs = window.speechSynthesis?.getVoices?.() || [];
-    if (!vs.length) return null; // voices load async; try again next time
-    enVoice = vs.find(v => /^en[-_]US/i.test(v.lang) && /female|samantha|google us english|aria|jenny/i.test(v.name)) || vs.find(v => /^en[-_]US/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
-  } catch { enVoice = null; }
-  return enVoice;
-};
-/** Pronounce an English sentence: the clip's own line audio when it is a scene line, else one steady device voice.
- *  Resolves when it finishes (or is stopped / times out — some Android engines never fire onend). */
-const norm = (s: string) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z']+/g, ' ').trim();
-export const sayEnglish = (lesson: InteractiveLesson, text: string): Promise<void> => {
-  stopSpeech(); const token = speakToken;
-  const scene = lessonScene(lesson);
-  const idx = scene ? scene.lines.findIndex(l => norm(l.en) === norm(text)) : -1;
-  return new Promise<void>(resolve => {
-    let done = false; const finish = () => { if (!done) { done = true; resolve(); } };
-    const cap = window.setTimeout(finish, 2500 + text.length * 110);
-    const end = () => { window.clearTimeout(cap); finish(); };
-    if (scene && idx >= 0) { void playClip(lineAudioUrl(scene.id, idx, 'en'), text, 'en').then(end); return; }
-    try {
-      if (token !== speakToken) { end(); return; }
-      const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.9; const v = pickVoice(); if (v) u.voice = v;
-      u.onend = end; u.onerror = end; window.speechSynthesis.speak(u);
-    } catch { end(); }
-  });
-};
-/** Play one recorded scene line (English or Arabic). */
-const sayLine = (sceneId: string, idx: number, text: string, lang: 'en' | 'ar'): Promise<void> => {
-  stopSpeech();
-  return Promise.race([playClip(lineAudioUrl(sceneId, idx, lang), text, lang), new Promise<void>(r => window.setTimeout(r, 2500 + text.length * 110))]);
-};
+/* One voice at a time + English-only speech live in src/lib/saraInteractiveSpeech.ts. */
 
 /** Stable shuffle so the polite answer is not always in the same place (same order on every visit). */
 const stableOrder = (n: number, seed: string) => {
@@ -329,6 +292,14 @@ export const SaraInteractiveVideoPlayer: React.FC<{
   };
   const toggle = () => { const v = vref.current; if (!v || active) return; if (v.paused) playVideo(); else pauseVideo(); };
   const replay = () => { const v = vref.current; silence(); segEndRef.current = null; setSegment(false); setActive(null); setTip(false); setAnswered(new Set()); failedRef.current = new Set(); prevRef.current = 0; setNow(0); if (v) { v.currentTime = 0; playVideo(); } };
+  /** L5: keyboard on the timeline slider — arrows ±2s (Shift ±5s), PageUp/PageDown ±10s, Home/End. Same path as a click. */
+  const seekTo = (t: number) => { const c = Math.max(0, Math.min(dur, t)); silence(); const v = vref.current; prevRef.current = c; setNow(c); if (v) { try { v.currentTime = c; } catch { /* ignore */ } } };
+  const onTimelineKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = e.shiftKey ? 5 : 2;
+    const map: Record<string, number> = { ArrowRight: now + step, ArrowUp: now + step, ArrowLeft: now - step, ArrowDown: now - step, PageUp: now + 10, PageDown: now - 10, Home: 0, End: dur };
+    if (active || !(e.key in map)) return;
+    e.preventDefault(); seekTo(map[e.key]);
+  };
   const seekBar = (e: React.MouseEvent<HTMLDivElement>) => {
     if (active) return; const r = e.currentTarget.getBoundingClientRect(); const f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
     silence(); const v = vref.current; const t = f * dur; prevRef.current = t; setNow(t); if (v) { try { v.currentTime = t; } catch { /* ignore */ } }
@@ -365,7 +336,7 @@ export const SaraInteractiveVideoPlayer: React.FC<{
         </div>
         {/* golden-dot timeline */}
         <div className="shrink-0 px-3 pt-2" dir="ltr">
-          <div data-testid="siv-timeline" onClick={seekBar} className="relative h-7 cursor-pointer flex items-center" role="slider" aria-label={T('شريط المشهد', 'Scene timeline')} aria-valuemin={0} aria-valuemax={Math.round(dur)} aria-valuenow={Math.round(now)}>
+          <div data-testid="siv-timeline" onClick={seekBar} onKeyDown={onTimelineKey} tabIndex={0} className="relative h-7 cursor-pointer flex items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300" role="slider" aria-orientation="horizontal" aria-label={T('شريط المشهد', 'Scene timeline')} aria-valuemin={0} aria-valuemax={Math.round(dur)} aria-valuenow={Math.round(now)} aria-valuetext={T(Math.round(now) + ' من ' + Math.round(dur) + ' ثانية', Math.round(now) + ' of ' + Math.round(dur) + ' seconds')}>
             <div className="absolute inset-x-0 h-2 rounded-full bg-white/20 overflow-hidden"><div data-testid="siv-timeline-fill" className="h-full bg-amber-400/80" style={{ width: Math.min(100, (now / Math.max(0.1, dur)) * 100) + '%' }} /></div>
             {lesson.checkpoints.map((c, i) => {
               const done = answered.has(c.id) || persisted.has(c.id);
@@ -412,14 +383,14 @@ export const SaraInteractiveVideoPlayer: React.FC<{
         </div>
         {scene && (
           <div data-testid="siv-scene-lines" className="rounded-2xl bg-[#002147] text-white px-3 py-2 shadow-sm">
-            <p className="text-[11px] font-black text-amber-300">🎬 {T('حوار المشهد (تسمعينه بالعربي ثم بالإنجليزي)', 'Scene dialogue (heard in Arabic, then English)')}</p>
+            <p className="text-[11px] font-black text-amber-300">🎬 {T('حوار المشهد (تسمعينه بالإنجليزي، والعربي مكتوب للمعنى)', 'Scene dialogue (heard in English; Arabic is shown as text)')}</p>
             {scene.lines.map((ln, i) => (
               <div key={i} className="flex items-center gap-2 mt-1">
                 <div className="min-w-0 flex-1">
                   <p dir="ltr" lang="en" className="text-[13.5px] font-black leading-snug"><span className="text-amber-200">{SPEAKER_LABEL[ln.who].en}:</span> {ln.en}</p>
                   <p className="text-[12.5px] font-bold text-white/80 leading-snug">{SPEAKER_LABEL[ln.who].ar}: {ln.ar}</p>
                 </div>
-                <button type="button" data-testid={'siv-line-' + i} onClick={() => { pauseVideo(); segEndRef.current = null; setSegment(false); voice(() => sayLine(scene.id, i, ln.en, 'en')); }} className="shrink-0 w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center" aria-label={T('اسمعي الجملة', 'Hear it')}><Volume2 size={17} /></button>
+                <button type="button" data-testid={'siv-line-' + i} onClick={() => { pauseVideo(); segEndRef.current = null; setSegment(false); voice(() => sayLine(scene.id, i, ln.en)); }} className="shrink-0 w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center" aria-label={T('اسمعي الجملة', 'Hear it')}><Volume2 size={17} /></button>
               </div>
             ))}
           </div>

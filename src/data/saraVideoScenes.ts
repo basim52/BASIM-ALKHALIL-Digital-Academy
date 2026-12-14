@@ -87,4 +87,6 @@ export const SARA_VIDEO_SCENES: SaraVideoScene[] = [
 ];
 
 export const sceneVideo = (s: SaraVideoScene) => `/sara-videos/${s.id}.mp4`;
+/** Same clip and picture, with the burnt-in ARABIC voice muted so only the English voice is heard (used by «الفيديو التفاعلي»). */
+export const sceneEnglishOnlyVideo = (s: SaraVideoScene) => `/sara-videos/en-only/${s.id}.mp4`;
 export const scenePoster = (s: SaraVideoScene) => `/sara-videos/${s.id}.jpg`;
