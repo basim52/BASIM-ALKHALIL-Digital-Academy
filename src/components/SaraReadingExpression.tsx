@@ -18,6 +18,7 @@ import { useSaraUi } from './SaraSmartReviewModal';
 import { stopActivityAudio } from './SaraVideoActivities';
 import { ensureMicConsent, MicConsentWithdraw } from './MicConsentGate';
 import { DESCRIBE_PICTURES, READING_STORIES, type DescribePicture, type ReadingStory } from '../data/saraReadingExpression';
+import { sentenceForHeardTokens, sentenceOfWords, heardTokenCount, storyImageUrl } from '../lib/saraReadingImages';
 import { isSpeakableEnglish, readReadingExpression, readingSummary, saveDescribeResult, saveReadResult, scoreReading, splitReadingWords, splitSentences, wordAtChar, type ReadingScore } from '../lib/saraReadingExpression';
 
 type UiT = (ar: string, en: string) => string;
@@ -110,12 +111,45 @@ const WordChip: React.FC<{ en: string; ar?: string; tone?: 'plain' | 'miss' }> =
 );
 const readFeedback = (stars: number, T: UiT) => [T('بداية! اسمع سارة مرة ثانية وجرّب 💛', 'A start! Listen to Sara again and try 💛'), T('حلو! ركّز على الكلمات البرتقالية وأعد 🌱', 'Nice! Practise the orange words and try again 🌱'), T('ممتاز! باقي كم كلمة بسيطة ✨', 'Great! Just a few words left ✨'), T('رائع! قرأت الفقرة كلها صح 🌟', 'Amazing! You read it all correctly 🌟')][Math.max(0, Math.min(3, stars))];
 
+/* ───────── sentence picture (tap to enlarge) ───────── */
+const SentencePicture: React.FC<{ storyId: string; idx: number; count: number; T: UiT }> = ({ storyId, idx, count, T }) => {
+  const [big, setBig] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setFailed(false); }, [storyId, idx]);
+  useEffect(() => { if (idx + 1 < count) { const im = new window.Image(); im.src = storyImageUrl(storyId, idx + 1); } }, [storyId, idx, count]); // warm the next sentence's picture
+  useEffect(() => {
+    if (!big) return;
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setBig(false); } };
+    window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true);
+  }, [big]);
+  const src = storyImageUrl(storyId, idx);
+  if (failed) return null;
+  return (
+    <div data-testid="sre-story-picture-box" className="flex flex-col items-center gap-1 min-w-0">
+      <button type="button" data-testid="sre-story-picture-btn" onClick={() => setBig(true)} aria-label={T('كبّر الصورة', 'Enlarge the picture')}
+        className="relative rounded-2xl overflow-hidden border-2 border-amber-300 bg-amber-100 shadow-md max-w-full">
+        <img key={src} data-testid="sre-story-picture" data-sentence={idx} src={src} width={640} height={640} loading="lazy" decoding="async" alt={T('صورة الجملة ' + (idx + 1), 'Picture for sentence ' + (idx + 1))} onError={() => setFailed(true)}
+          className="block w-auto h-auto max-w-full max-h-[34vh] landscape:max-h-[calc(100dvh-190px)] aspect-square object-cover" />
+        <span className="absolute bottom-1.5 end-1.5 rounded-full bg-black/55 text-white text-[11px] font-black px-2 py-0.5">{idx + 1}/{count} 🔍</span>
+      </button>
+      {big && createPortal(
+        <div data-testid="sre-story-lightbox" data-sre-lightbox className="fixed inset-0 z-[2147482000] bg-black/80 flex items-center justify-center p-3" onClick={() => setBig(false)} role="dialog" aria-modal="true">
+          <img src={src} alt="" className="max-w-full max-h-full w-auto h-auto aspect-square object-contain rounded-2xl" style={{ height: 'min(100%, 92vw)' }} />
+          <button type="button" data-testid="sre-story-lightbox-close" onClick={() => setBig(false)} aria-label={T('إغلاق', 'Close')} className="absolute top-3 end-3 w-11 h-11 rounded-full bg-white text-[#002147] flex items-center justify-center"><X size={20} /></button>
+        </div>, document.body)}
+    </div>
+  );
+};
+
 /* ───────── «اقرأ معي» ───────── */
 type ReadPhase = 'idle' | 'sara' | 'listening' | 'result' | 'nothing' | 'self';
 const ReadWithMe: React.FC<{ story: ReadingStory; uid?: string; T: UiT; rtl: boolean; onNext: () => void; onSaved: () => void }> = ({ story, uid, T, rtl, onNext, onSaved }) => {
   const words = useMemo(() => splitReadingWords(story.text), [story.text]);
   const [phase, setPhase] = useState<ReadPhase>(() => (readingSpeechSupported() ? 'idle' : 'self'));
   const [hl, setHl] = useState(-1);
+  const [sent, setSent] = useState(0);
+  const wordSent = useMemo(() => sentenceOfWords(story.text, words), [story.text, words]);
+  const sentCount = useMemo(() => splitSentences(story.text).length, [story.text]);
   const [live, setLive] = useState('');
   const [score, setScore] = useState<ReadingScore | null>(null);
   const [selfStars, setSelfStars] = useState<number | null>(null);
@@ -129,7 +163,7 @@ const ReadWithMe: React.FC<{ story: ReadingStory; uid?: string; T: UiT; rtl: boo
   const listenSara = async () => {
     listener.current?.abort(); listener.current = null;
     setPhase('sara'); setHl(0);
-    const finished = await speakEnglish(story.text, ci => { if (alive.current) setHl(wordAtChar(words, ci)); });
+    const finished = await speakEnglish(story.text, ci => { if (alive.current) { const wi = wordAtChar(words, ci); setHl(wi); setSent(wordSent[wi] ?? 0); } });
     if (!alive.current) return;
     setHl(-1); setPhase(p => (p === 'sara' ? (score ? 'result' : why ? 'self' : 'idle') : p));
     void finished;
@@ -140,10 +174,10 @@ const ReadWithMe: React.FC<{ story: ReadingStory; uid?: string; T: UiT; rtl: boo
     if (!readingSpeechSupported()) { setWhy('unsupported'); setPhase('self'); return; }
     if (!(await ensureMicConsent())) { if (alive.current) { setWhy('declined'); setPhase('self'); } return; }
     if (!alive.current) return;
-    setLive(''); setScore(null); setPhase('listening');
+    setLive(''); setScore(null); setSent(0); setPhase('listening');
     const maxMs = Math.min(90000, 8000 + words.length * 900);
     listener.current = startListening({
-      maxMs, onText: t => { if (alive.current) setLive(t); },
+      maxMs, onText: t => { if (alive.current) { setLive(t); setSent(sentenceForHeardTokens(words, wordSent, heardTokenCount(t))); } },
       onEnd: (heard, denied) => {
         listener.current = null; if (!alive.current) return;
         if (denied) { setWhy('denied'); setPhase('self'); return; }
@@ -155,13 +189,15 @@ const ReadWithMe: React.FC<{ story: ReadingStory; uid?: string; T: UiT; rtl: boo
     if (!listener.current) { setWhy('unsupported'); setPhase('self'); }
   };
   const doneReading = () => listener.current?.stop();
-  const retry = () => { stopReadingVoice(); listener.current?.abort(); listener.current = null; setScore(null); setSelfStars(null); setLive(''); setPhase(why ? 'self' : 'idle'); };
+  const retry = () => { stopReadingVoice(); listener.current?.abort(); listener.current = null; setScore(null); setSelfStars(null); setLive(''); setSent(0); setPhase(why ? 'self' : 'idle'); };
   const rateSelf = (n: number) => { setSelfStars(n); saveReadResult(uid, story.id, n); onSaved(); };
 
   const misses = score ? score.words.filter(w => !w.ok) : [];
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <div className="flex-1 min-h-0 overflow-y-auto landscape:overflow-hidden grid content-start landscape:content-stretch gap-3 p-3 landscape:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <div className="flex-1 min-h-0 overflow-y-auto landscape:overflow-hidden grid content-start landscape:content-stretch gap-3 p-3 landscape:grid-cols-[minmax(0,0.85fr)_minmax(0,1.5fr)]">
+        <div data-testid="sre-picture-col" className="landscape:min-h-0 landscape:self-start"><SentencePicture storyId={story.id} idx={Math.min(sent, sentCount - 1)} count={sentCount} T={T} /></div>
+        <div data-testid="sre-read-col" className="landscape:min-h-0 landscape:overflow-y-auto space-y-3 min-w-0">
         <section data-testid="sre-story" className="landscape:min-h-0 landscape:overflow-y-auto rounded-2xl bg-white border-2 border-amber-200 p-3 sm:p-4 shadow-sm">
           <div className="flex items-center justify-between gap-2 mb-2">
             <h3 className="text-[16px] sm:text-[18px] font-black text-[#002147]" dir="ltr">{story.titleEn}</h3>
@@ -170,7 +206,7 @@ const ReadWithMe: React.FC<{ story: ReadingStory; uid?: string; T: UiT; rtl: boo
           <p dir="ltr" lang="en" className="text-left text-[19px] sm:text-[21px] leading-[1.9] text-[#001a38]">
             {words.map(w => {
               const st = phase === 'sara' && hl === w.index ? 'bg-amber-300 text-[#001a38] rounded-md' : okMap.has(w.index) ? (okMap.get(w.index) ? 'text-emerald-700' : 'text-orange-700 bg-orange-100 rounded-md underline decoration-dotted') : 'hover:bg-amber-50 rounded-md';
-              return <React.Fragment key={w.index}><button type="button" data-testid={'sre-word-' + w.index} data-state={okMap.has(w.index) ? (okMap.get(w.index) ? 'ok' : 'miss') : hl === w.index ? 'hl' : ''} onClick={() => sayWord(w.text)} className={'px-0.5 font-bold transition-colors ' + st}>{w.raw}</button>{' '}</React.Fragment>;
+              return <React.Fragment key={w.index}><button type="button" data-testid={'sre-word-' + w.index} data-state={okMap.has(w.index) ? (okMap.get(w.index) ? 'ok' : 'miss') : hl === w.index ? 'hl' : ''} onClick={() => { setSent(wordSent[w.index] ?? 0); sayWord(w.text); }} className={'px-0.5 font-bold transition-colors ' + st}>{w.raw}</button>{' '}</React.Fragment>;
             })}
           </p>
           <button type="button" data-testid="sre-meaning-toggle" onClick={() => setShowAr(v => !v)} className="mt-2 text-[12.5px] font-black text-sky-800 underline min-h-[36px]">{showAr ? T('إخفاء المعنى بالعربي', 'Hide the Arabic meaning') : T('المعنى بالعربي', 'Arabic meaning')}</button>
@@ -214,6 +250,7 @@ const ReadWithMe: React.FC<{ story: ReadingStory; uid?: string; T: UiT; rtl: boo
             <div className="flex flex-wrap gap-1.5">{story.words.map(w => <WordChip key={w.en} en={w.en} ar={rtl ? w.ar : undefined} />)}</div>
           </div>
         </section>
+        </div>
       </div>
 
       <div data-testid="sre-actions" className="shrink-0 border-t-2 border-amber-200 bg-white/95 px-2 py-2 flex flex-wrap items-center justify-center gap-2">
@@ -345,7 +382,7 @@ const Inner: React.FC<{ onClose: () => void; uid?: string; isRtl?: boolean; init
   const [prog, setProg] = useState(() => readReadingExpression(uid));
   const refresh = () => setProg(readReadingExpression(uid));
   const sum = readingSummary(prog);
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('[data-mic-consent-host]')) onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('[data-mic-consent-host]') && !document.querySelector('[data-sre-lightbox]')) onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   useEffect(() => () => stopReadingVoice(), []);
   const switchTab = (t: Tab) => { stopReadingVoice(); setTab(t); };
   const inDetail = tab === 'read' ? storyIdx !== null : picIdx !== null;

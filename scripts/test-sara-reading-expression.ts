@@ -12,6 +12,8 @@ import { numberToWords, readingTokens, sameWord, scoreReading, splitReadingWords
   readingExpressionKey, readReadingExpression, saveReadResult, saveDescribeResult, readingSummary } from '../src/lib/saraReadingExpression';
 import { READING_STORIES, DESCRIBE_PICTURES } from '../src/data/saraReadingExpression';
 import { describePictureHandler, parseDescribeInput, buildDescribePrompt, cleanDescribeReply, DESCRIBE_MAX_CHARS } from '../src/server/saraDescribe';
+import { storyImageUrl, sentenceOfWords, sentenceForHeardTokens } from '../src/lib/saraReadingImages';
+import { statSync } from 'node:fs';
 import { classifyAiRequest, createDailyQuota } from '../src/server/aiQuota';
 
 const memStore = () => { const m = new Map<string, string>(); return { m, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); } }; };
@@ -149,4 +151,20 @@ test('route (HTTP): 401 without sign-in, input limits, counted against the daily
     const direct = await new Promise<number>(resolve => { const res: any = { setHeader() {}, status(s: number) { resolve(s); return res; }, json() { return res; } }; void handler({ body: { pictureId: 'park', text: 'I see a family.' } } as any, res); });
     assert.equal(direct, 401, 'the handler itself refuses a request without a signed-in uid');
   } finally { srv.close(); }
+});
+
+/* ── sentence pictures ── */
+test('story pictures: one webp (≤ 80 KB) for every sentence of every story; word → sentence mapping', () => {
+  let n = 0;
+  for (const st of READING_STORIES) {
+    const sents = splitSentences(st.text);
+    for (let i = 0; i < sents.length; i++) { const f = 'public' + storyImageUrl(st.id, i); assert.ok(existsSync(f), f); assert.ok(statSync(f).size <= 80_000 && statSync(f).size >= 10_000, f + ' ' + statSync(f).size); n++; }
+    assert.ok(!existsSync('public' + storyImageUrl(st.id, sents.length)), 'no extra picture for ' + st.id);
+    const words = splitReadingWords(st.text); const ws = sentenceOfWords(st.text, words);
+    assert.equal(ws[0], 0); assert.equal(ws[ws.length - 1], sents.length - 1); assert.ok(ws.every((v, i) => i === 0 || v >= ws[i - 1]));
+  }
+  assert.equal(n, 56);
+  const t = READING_STORIES[0].text; const w = splitReadingWords(t); const ws = sentenceOfWords(t, w);
+  assert.equal(sentenceForHeardTokens(w, ws, 0), 0); assert.equal(sentenceForHeardTokens(w, ws, 6), 1); assert.equal(sentenceForHeardTokens(w, ws, 999), 5);
+  assert.equal(storyImageUrl('cat-mishmish', 2), '/sara-reading/stories/cat-mishmish/2.webp');
 });
