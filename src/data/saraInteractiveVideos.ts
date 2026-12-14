@@ -1,6 +1,7 @@
 /**
  * ✨ «الفيديو التفاعلي» — on-screen interactive lessons built on the existing 3D clips (public/sara-videos/).
- * Counts are data-driven (lessonsOf(track).length); within one track every lesson uses its own clip.
+ * 50 lessons per track (100 total, 300 checkpoints). Counts are data-driven (lessonsOf(track).length);
+ * within one track each of the 50 clips is used exactly once.
  * Lessons 16+ of each track live in saraInteractiveBatch*.ts (built with saraInteractiveBuild.ts).
  * Two tracks: «القواعد الحيّة» (Grammar in Action) and «التهذيب وذوق الكلام» (Polite English).
  * Each lesson has exactly 3 timed checkpoints stored as a normalised ratio of the clip length (atRatio);
@@ -15,6 +16,8 @@ import { GRAMMAR_B5 } from './saraInteractiveBatch5Grammar';
 import { POLITE_B5 } from './saraInteractiveBatch5Polite';
 import { GRAMMAR_B6 } from './saraInteractiveBatch6Grammar';
 import { POLITE_B6 } from './saraInteractiveBatch6Polite';
+import { GRAMMAR_B7 } from './saraInteractiveBatch7Grammar';
+import { POLITE_B7 } from './saraInteractiveBatch7Polite';
 
 export type InteractiveTrack = 'grammar' | 'polite';
 export type CheckpointKind = 'polite-choice' | 'tap-mistake' | 'live-blank';
@@ -423,6 +426,9 @@ export const SARA_INTERACTIVE_LESSONS: InteractiveLesson[] = [
   /* ───────────── batch 6: lessons 36–45 of each track ───────────── */
   ...GRAMMAR_B6,
   ...POLITE_B6,
+  /* ───────────── batch 7: lessons 46–50 of each track (all 50 clips used once per track) ───────────── */
+  ...GRAMMAR_B7,
+  ...POLITE_B7,
 ];
 
 export const lessonsOf = (t: InteractiveTrack) => SARA_INTERACTIVE_LESSONS.filter(l => l.track === t);
