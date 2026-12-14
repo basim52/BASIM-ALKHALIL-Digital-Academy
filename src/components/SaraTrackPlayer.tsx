@@ -1,4 +1,5 @@
 import { BidiText, bidiParts } from './BidiText';
+import { showDailyLimitNotice } from '../lib/aiLimitNotice';
 import { useLandscapeSplit } from '../lib/useLandscapeSplit';
 import { trackSpeech, watchSpeechElement } from '../lib/speechLevel';
 import ExplainLangToggle from './ExplainLangToggle';
@@ -99,6 +100,7 @@ async function fetchLessonAudio(text: string, token: number, voice = 'Kore'): Pr
       }
       { const j401 = r.status === 401 ? await r.clone().json().catch(() => null) : null; lastNarrateReason = `lesson-http-${r.status}${j401?.reason ? '-' + j401.reason : ''}${tok ? '' : '-notoken'}`; }
       if (r.status === 503) { const j = await r.json().catch(() => ({})); if (j?.quotaExhausted) { lastNarrateReason = 'quota'; return null; } }
+      if (r.status === 429) { const j = await r.json().catch(() => ({})); if (j?.dailyLimit) { lastNarrateReason = 'daily-limit'; showDailyLimitNotice(j.message); return null; } }
     } catch (e) { lastNarrateReason = 'lesson-network'; ttsDiag('fetch:lesson-error', { voice, err: String(e) }); }
   }
   return null;

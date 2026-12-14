@@ -32,7 +32,8 @@
     "test:sara-daily-srs": "tsx --test scripts/test-sara-daily-srs.ts",
     "test:sara-interactive": "tsx --test scripts/test-sara-interactive-videos.ts",
     "test:sara-reports": "tsx --import ./scripts/test-stubs/register-reports.mjs --test scripts/test-sara-reports.tsx",
-    "test:mentor-report": "tsx --import ./scripts/test-stubs/register-reports.mjs --test scripts/test-mentor-parent-report.tsx"
+    "test:mentor-report": "tsx --import ./scripts/test-stubs/register-reports.mjs --test scripts/test-mentor-parent-report.tsx",
+    "test:gemini-quota": "tsx --test scripts/test-gemini-quota.ts"
   },
   "dependencies": {
     "@google/genai": "^1.52.0",

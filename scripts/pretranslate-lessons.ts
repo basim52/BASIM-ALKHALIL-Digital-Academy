@@ -38,7 +38,11 @@ async function main() {
     }
     missing = lessons.filter(l => out[l.id]?.sig !== lessonSig(l.texts));
   }
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_API_KEY || process.env.API_KEY;
+  // 🛡️ Gemini credit: Vercel PREVIEW builds (every push to a PR branch) skip build-time translation; the results are not
+  // committed, so each build re-paid for the same strings. Production builds still translate. PRETRANSLATE_ON_PREVIEW=1 re-enables it.
+  const previewSkip = process.env.VERCEL_ENV === "preview" && process.env.PRETRANSLATE_ON_PREVIEW !== "1";
+  if (previewSkip) console.log("[pretranslate] preview build: Gemini translation skipped (committed translations only)");
+  const apiKey = previewSkip ? "" : (process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_API_KEY || process.env.API_KEY);
   console.log(`[pretranslate] ${lessons.length} lessons, ${lessons.length - missing.length} ready, ${missing.length} to translate, key=${apiKey ? "yes" : "no"}`);
   if (missing.length && apiKey) {
     const ai = new GoogleGenAI({ apiKey });

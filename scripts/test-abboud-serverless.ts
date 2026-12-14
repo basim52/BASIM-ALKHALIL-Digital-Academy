@@ -39,10 +39,9 @@ test('actual api/index entrypoint boots as unbundled native ESM and handles safe
       await new Promise(resolve => server.once('listening', resolve));
       const url = 'http://127.0.0.1:' + server.address().port;
       try {
-        const bad = await fetch(url+'/api/sara/abboud-teacher', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:1,stage:'explain',teacherSpeech:'',history:[]})});
-        assert.equal(bad.status,400); assert.equal((await bad.json()).error,'INVALID_REQUEST');
-        const unavailable = await fetch(url+'/api/sara/abboud-teacher', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:1,stage:'explain',teacherSpeech:'hello',history:[]})});
-        assert.equal(unavailable.status,503); assert.equal((await unavailable.json()).error,'AI_UNAVAILABLE');
+        // Abboud's teacher route calls Gemini, so it now needs a Firebase ID token like every other AI route.
+        const anon = await fetch(url+'/api/sara/abboud-teacher', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:1,stage:'explain',teacherSpeech:'hello',history:[]})});
+        assert.equal(anon.status,401); assert.equal((await anon.json()).error,'UNAUTHORIZED');
         assert.equal((await fetch(url+'/api/health')).status,200);
         const tts = await fetch(url+'/api/tts', {method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
         assert.equal(tts.status,401);
