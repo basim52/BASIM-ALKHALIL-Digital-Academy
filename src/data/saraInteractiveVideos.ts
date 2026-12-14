@@ -11,6 +11,8 @@ import { SARA_VIDEO_SCENES, sceneVideo, scenePoster, type SaraVideoScene } from 
 import { SARA_CLIP_SPEECH_GAPS } from './saraClipSpeechGaps';
 import { GRAMMAR_B4 } from './saraInteractiveBatch4Grammar';
 import { POLITE_B4 } from './saraInteractiveBatch4Polite';
+import { GRAMMAR_B5 } from './saraInteractiveBatch5Grammar';
+import { POLITE_B5 } from './saraInteractiveBatch5Polite';
 
 export type InteractiveTrack = 'grammar' | 'polite';
 export type CheckpointKind = 'polite-choice' | 'tap-mistake' | 'live-blank';
@@ -413,6 +415,9 @@ export const SARA_INTERACTIVE_LESSONS: InteractiveLesson[] = [
   /* ───────────── batch 4: lessons 16–25 of each track ───────────── */
   ...GRAMMAR_B4,
   ...POLITE_B4,
+  /* ───────────── batch 5: lessons 26–35 of each track ───────────── */
+  ...GRAMMAR_B5,
+  ...POLITE_B5,
 ];
 
 export const lessonsOf = (t: InteractiveTrack) => SARA_INTERACTIVE_LESSONS.filter(l => l.track === t);

@@ -36,9 +36,11 @@ export const RATIOS_P4 = [0.32, 0.64, 0.92] as const;
 export const lesson = (
   id: string, clipId: string, icon: string, titleAr: string, titleEn: string, tag: string,
   ruleAr: string, ruleEn: string, example: string, cps: [Draft, Draft, Draft],
+  /** Optional ratios when the default ones would pause at the same moments as the other track's lesson on this clip. */
+  custom?: readonly [number, number, number],
 ): InteractiveLesson => {
   const track = id.startsWith('g') ? 'grammar' : 'polite';
-  const ratios = track === 'grammar' ? RATIOS_G4 : RATIOS_P4;
+  const ratios = custom || (track === 'grammar' ? RATIOS_G4 : RATIOS_P4);
   const checkpoints = cps.map((c, i) => ({ ...c, id: 'c' + (i + 1), atRatio: ratios[i] }) as InteractiveCheckpoint) as InteractiveLesson['checkpoints'];
   return { id, track, clipId, icon, titleAr, titleEn, tag, ruleAr, ruleEn, example, checkpoints };
 };

@@ -41,14 +41,13 @@ test('lessons per track are equal, ids unique, every clip used at most once per 
   }
 });
 
-test('batch 4 adds lessons 16–25 to each track on clips not yet used in that track', () => {
-  assert.ok(G >= 25 && P >= 25);
-  const g4 = lessonsOf('grammar').slice(15, 25); const p4 = lessonsOf('polite').slice(15, 25);
-  assert.deepEqual(g4.map(l => l.id.split('-')[0]), ['g16', 'g17', 'g18', 'g19', 'g20', 'g21', 'g22', 'g23', 'g24', 'g25']);
-  assert.deepEqual(p4.map(l => l.id.split('-')[0]), ['p16', 'p17', 'p18', 'p19', 'p20', 'p21', 'p22', 'p23', 'p24', 'p25']);
-  const g15 = new Set(lessonsOf('grammar').slice(0, 15).map(l => l.clipId)); const p15 = new Set(lessonsOf('polite').slice(0, 15).map(l => l.clipId));
-  for (const l of g4) assert.ok(!g15.has(l.clipId), l.id + ' uses a clip new to grammar');
-  for (const l of p4) assert.ok(!p15.has(l.clipId), l.id + ' uses a clip new to polite');
+test('lessons 16+ come in batches of 10 per track, numbered in order, on clips not yet used in that track', () => {
+  const firstClips = { grammar: new Set(lessonsOf('grammar').slice(0, 15).map(l => l.clipId)), polite: new Set(lessonsOf('polite').slice(0, 15).map(l => l.clipId)) };
+  for (const t of ['grammar', 'polite'] as const) {
+    const ls = lessonsOf(t);
+    assert.ok((ls.length - 15) % 10 === 0 || ls.length === 50, t + ' grows in whole batches (got ' + ls.length + ')');
+    ls.slice(15).forEach((l, i) => { assert.equal(l.id.split('-')[0], (t === 'grammar' ? 'g' : 'p') + (16 + i)); assert.ok(!firstClips[t].has(l.clipId), l.id + ' uses a clip new to ' + t); });
+  }
 });
 
 test('a clip used in both tracks pauses at different moments in each (no repeated checkpoint times)', () => {
