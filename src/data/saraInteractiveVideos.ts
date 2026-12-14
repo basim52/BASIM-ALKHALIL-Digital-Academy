@@ -1,5 +1,7 @@
 /**
- * ✨ «الفيديو التفاعلي» — 30 on-screen interactive lessons (15 per track) built on the existing 3D clips (public/sara-videos/).
+ * ✨ «الفيديو التفاعلي» — on-screen interactive lessons built on the existing 3D clips (public/sara-videos/).
+ * Counts are data-driven (lessonsOf(track).length); within one track every lesson uses its own clip.
+ * Lessons 16+ of each track live in saraInteractiveBatch*.ts (built with saraInteractiveBuild.ts).
  * Two tracks: «القواعد الحيّة» (Grammar in Action) and «التهذيب وذوق الكلام» (Polite English).
  * Each lesson has exactly 3 timed checkpoints stored as a normalised ratio of the clip length (atRatio);
  * checkpointTime() clamps them safely inside (0.8s, duration − 0.5s) so they always trigger.
@@ -7,6 +9,8 @@
  */
 import { SARA_VIDEO_SCENES, sceneVideo, scenePoster, type SaraVideoScene } from './saraVideoScenes';
 import { SARA_CLIP_SPEECH_GAPS } from './saraClipSpeechGaps';
+import { GRAMMAR_B4 } from './saraInteractiveBatch4Grammar';
+import { POLITE_B4 } from './saraInteractiveBatch4Polite';
 
 export type InteractiveTrack = 'grammar' | 'polite';
 export type CheckpointKind = 'polite-choice' | 'tap-mistake' | 'live-blank';
@@ -406,6 +410,9 @@ export const SARA_INTERACTIVE_LESSONS: InteractiveLesson[] = [
       { id: 'c3', kind: 'polite-choice', atRatio: RATIOS[2], promptAr: "بعد ما اعتذرتِ، تبين تقترحين وقتاً ثانياً تجلسون فيه مع بعض.", promptEn: "After declining, you want to suggest another time to sit together.", options: [{ en: 'Maybe later, whatever.', ok: false }, { en: 'Could we sit together after dinner instead?', ok: true }, { en: "Not now. Ask me later.", ok: false }], tipAr: 'بعد الاعتذار اقترحي بديلاً: Could we… instead?', tipEn: 'After declining, suggest an alternative: Could we… instead?', say: 'Could we sit together after dinner instead?', sayAr: 'هل يمكننا الجلوس معاً بعد العشاء بدلاً من ذلك؟', srs: { word: 'Could we sit together after dinner instead', meaning: 'هل نجلس معاً بعد العشاء بدلاً من ذلك؟' } },
     ],
   },
+  /* ───────────── batch 4: lessons 16–25 of each track ───────────── */
+  ...GRAMMAR_B4,
+  ...POLITE_B4,
 ];
 
 export const lessonsOf = (t: InteractiveTrack) => SARA_INTERACTIVE_LESSONS.filter(l => l.track === t);

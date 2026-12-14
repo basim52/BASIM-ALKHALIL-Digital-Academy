@@ -15,15 +15,24 @@ import { cardId, readDeck, srsKey } from '../src/lib/saraSpacedRepetition';
 const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, m }; };
 const PUBLIC = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../public');
 
-test('30 lessons: 15 grammar + 15 polite, unique ids, 30 unique real clips + posters on disk', () => {
-  assert.equal(SARA_INTERACTIVE_LESSONS.length, 30);
-  assert.equal(lessonsOf('grammar').length, 15);
-  assert.equal(lessonsOf('polite').length, 15);
-  assert.equal(new Set(SARA_INTERACTIVE_LESSONS.map(l => l.id)).size, 30);
-  assert.equal(new Set(SARA_INTERACTIVE_LESSONS.map(l => l.clipId)).size, 30, 'every lesson uses its own distinct clip');
-  assert.equal(new Set(SARA_INTERACTIVE_LESSONS.map(l => lessonVideo(l))).size, 30, '30 unique video files');
-  assert.equal(new Set(SARA_INTERACTIVE_LESSONS.map(l => lessonPoster(l))).size, 30, '30 unique poster files');
-  assert.equal(SARA_INTERACTIVE_LESSONS.reduce((n, l) => n + l.checkpoints.length, 0), 90, '90 checkpoints in total');
+const G = lessonsOf('grammar').length;
+const P = lessonsOf('polite').length;
+const N = SARA_INTERACTIVE_LESSONS.length;
+const CPS = N * 3;
+
+test('lessons per track are equal, ids unique, every clip used at most once per track, real clips + posters on disk', () => {
+  assert.ok(G >= 25, 'grammar has at least 25 lessons');
+  assert.equal(G, P, 'both tracks grow together');
+  assert.ok(G <= SARA_VIDEO_SCENES.length, 'a track never needs more lessons than there are clips');
+  assert.equal(N, G + P);
+  assert.equal(new Set(SARA_INTERACTIVE_LESSONS.map(l => l.id)).size, N);
+  for (const t of ['grammar', 'polite'] as const) {
+    const ls = lessonsOf(t);
+    assert.equal(new Set(ls.map(l => l.clipId)).size, ls.length, t + ': every lesson uses its own distinct clip');
+    assert.equal(new Set(ls.map(l => lessonVideo(l))).size, ls.length, t + ': unique video files');
+    assert.equal(new Set(ls.map(l => lessonPoster(l))).size, ls.length, t + ': unique poster files');
+  }
+  assert.equal(SARA_INTERACTIVE_LESSONS.reduce((n, l) => n + l.checkpoints.length, 0), CPS, CPS + ' checkpoints in total');
   for (const l of SARA_INTERACTIVE_LESSONS) {
     assert.ok(SARA_VIDEO_SCENES.some(s => s.id === l.clipId), l.id + ' clip ' + l.clipId + ' is one of the 50 scenes');
     assert.ok(fs.existsSync(path.join(PUBLIC, lessonVideo(l))), l.id + ' mp4 exists: ' + lessonVideo(l));
@@ -32,11 +41,29 @@ test('30 lessons: 15 grammar + 15 polite, unique ids, 30 unique real clips + pos
   }
 });
 
+test('batch 4 adds lessons 16–25 to each track on clips not yet used in that track', () => {
+  assert.ok(G >= 25 && P >= 25);
+  const g4 = lessonsOf('grammar').slice(15, 25); const p4 = lessonsOf('polite').slice(15, 25);
+  assert.deepEqual(g4.map(l => l.id.split('-')[0]), ['g16', 'g17', 'g18', 'g19', 'g20', 'g21', 'g22', 'g23', 'g24', 'g25']);
+  assert.deepEqual(p4.map(l => l.id.split('-')[0]), ['p16', 'p17', 'p18', 'p19', 'p20', 'p21', 'p22', 'p23', 'p24', 'p25']);
+  const g15 = new Set(lessonsOf('grammar').slice(0, 15).map(l => l.clipId)); const p15 = new Set(lessonsOf('polite').slice(0, 15).map(l => l.clipId));
+  for (const l of g4) assert.ok(!g15.has(l.clipId), l.id + ' uses a clip new to grammar');
+  for (const l of p4) assert.ok(!p15.has(l.clipId), l.id + ' uses a clip new to polite');
+});
+
+test('a clip used in both tracks pauses at different moments in each (no repeated checkpoint times)', () => {
+  for (const g of lessonsOf('grammar')) {
+    const p = lessonsOf('polite').find(x => x.clipId === g.clipId); if (!p) continue;
+    const a = lessonPauseTimes(g)!; const b = lessonPauseTimes(p)!;
+    assert.notDeepEqual(a, b, g.id + ' & ' + p.id + ' share clip ' + g.clipId + ' but must not pause at the very same three moments');
+  }
+});
+
 test('the first 10 lessons keep their original ids and clips (existing progress keys untouched)', () => {
   const first: [string, string][] = [['g1-he-she-s', '30-little-brother'], ['g2-present-continuous', '44-shoes-park'], ['g3-articles', '47-ice-cream'], ['g4-do-does', '26-school-day'], ['g5-prepositions', '38-laundry'], ['p1-polite-requests', '35-pass-salt'], ['p2-excuse-me', '45-stay-close'], ['p3-sorry', '16-sorry'], ['p4-thanks', '18-thanks-gift'], ['p5-permission', '17-another-piece']];
   for (const [id, clip] of first) assert.equal(SARA_INTERACTIVE_LESSONS.find(l => l.id === id)?.clipId, clip, id);
-  assert.deepEqual(lessonsOf('grammar').map(l => l.id.split('-')[0]), ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8', 'g9', 'g10', 'g11', 'g12', 'g13', 'g14', 'g15']);
-  assert.deepEqual(lessonsOf('polite').map(l => l.id.split('-')[0]), ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12', 'p13', 'p14', 'p15']);
+  assert.deepEqual(lessonsOf('grammar').map(l => l.id.split('-')[0]), Array.from({ length: G }, (_, i) => 'g' + (i + 1)));
+  assert.deepEqual(lessonsOf('polite').map(l => l.id.split('-')[0]), Array.from({ length: P }, (_, i) => 'p' + (i + 1)));
 });
 
 test('each lesson has exactly 3 valid, ordered checkpoints of the right kinds', () => {
@@ -61,7 +88,7 @@ test('each lesson has exactly 3 valid, ordered checkpoints of the right kinds', 
 test('every checkpoint has its own Smart Review card (no normalised key collisions)', () => {
   const ids = SARA_INTERACTIVE_LESSONS.flatMap(l => l.checkpoints.map(c => cardId(c.srs.word)));
   const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
-  assert.equal(ids.length, 90);
+  assert.equal(ids.length, CPS);
   assert.deepEqual(dup, [], 'duplicate SRS keys: ' + dup.join(', '));
 });
 
@@ -107,8 +134,8 @@ test('progress: stars per checkpoint, completion, track X/15, persistence under 
   assert.equal(s.lessons[l.id].completedAt, now + 5);
   assert.deepEqual(s.lessons[l.id].firstTry.sort(), ['c1', 'c3']);
   assert.ok(isLessonComplete(s, l));
-  assert.deepEqual(trackProgress(s, 'polite'), { done: 1, total: 15, stars: 3 });
-  assert.deepEqual(trackProgress(s, 'grammar'), { done: 0, total: 15, stars: 0 });
+  assert.deepEqual(trackProgress(s, 'polite'), { done: 1, total: P, stars: 3 });
+  assert.deepEqual(trackProgress(s, 'grammar'), { done: 0, total: G, stars: 0 });
   assert.equal(interactiveKey('kid1'), 'sara_interactive_videos_v1_kid1');
   assert.ok(st.m.has('sara_interactive_videos_v1_kid1'));
   assert.equal(st.m.size, 1, 'only the additive key is written');
@@ -152,7 +179,7 @@ test('speech-gap data covers all 50 clips and matches their real lengths', () =>
   }
 });
 
-test('every one of the 90 checkpoints pauses inside a silent gap between voice lines (never mid-word)', () => {
+test('every one of the checkpoints pauses inside a silent gap between voice lines (never mid-word)', () => {
   for (const l of SARA_INTERACTIVE_LESSONS) {
     const g = SARA_CLIP_SPEECH_GAPS[l.clipId];
     const ts = lessonPauseTimes(l);
@@ -182,7 +209,7 @@ test('the player keeps one voice at a time and never auto-resumes over Sara’s 
 });
 
 /* ───────── question clarity ───────── */
-test('all 90 challenges are self-explanatory: full situation, clear instruction, meaning, distinct full options', () => {
+test('all challenges are self-explanatory: full situation, clear instruction, meaning, distinct full options', () => {
   for (const k of Object.values(KIND_INSTRUCTION)) { assert.ok(k.ar.length >= 40 && k.en.length >= 40, 'instruction is a full sentence'); }
   const okPos: number[] = [];
   for (const l of SARA_INTERACTIVE_LESSONS) for (const c of l.checkpoints) {
