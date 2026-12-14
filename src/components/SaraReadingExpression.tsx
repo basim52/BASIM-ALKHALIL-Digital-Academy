@@ -17,7 +17,8 @@ import { ArrowLeft, ArrowRight, BookOpen, Check, Image as ImageIcon, Mic, Rotate
 import { useSaraUi } from './SaraSmartReviewModal';
 import { stopActivityAudio } from './SaraVideoActivities';
 import { ensureMicConsent, MicConsentWithdraw } from './MicConsentGate';
-import { DESCRIBE_PICTURES, READING_STORIES, type DescribePicture, type ReadingStory } from '../data/saraReadingExpression';
+import { ADVENTURE, DESCRIBE_PICTURES, READING_STORIES, type DescribePicture, type ReadingStory } from '../data/saraReadingExpression';
+import { adventureFinished, chapterDone, chaptersOpen, readAdventureMarker, syncAdventureMarker } from '../lib/saraReadingAdventure';
 import { sentenceForHeardTokens, sentenceOfWords, heardTokenCount, storyImageUrl } from '../lib/saraReadingImages';
 import { isSpeakableEnglish, readReadingExpression, readingSummary, saveDescribeResult, saveReadResult, scoreReading, splitReadingWords, splitSentences, wordAtChar, type ReadingScore } from '../lib/saraReadingExpression';
 
@@ -143,7 +144,7 @@ const SentencePicture: React.FC<{ storyId: string; idx: number; count: number; T
 
 /* ───────── «اقرأ معي» ───────── */
 type ReadPhase = 'idle' | 'sara' | 'listening' | 'result' | 'nothing' | 'self';
-const ReadWithMe: React.FC<{ story: ReadingStory; uid?: string; T: UiT; rtl: boolean; onNext: () => void; onSaved: () => void }> = ({ story, uid, T, rtl, onNext, onSaved }) => {
+const ReadWithMe: React.FC<{ story: ReadingStory; chapter: number; total: number; nextStory: ReadingStory | null; done: boolean; uid?: string; T: UiT; rtl: boolean; onNext: () => void; onSaved: () => void }> = ({ story, chapter, total, nextStory, done, uid, T, rtl, onNext, onSaved }) => {
   const words = useMemo(() => splitReadingWords(story.text), [story.text]);
   const [phase, setPhase] = useState<ReadPhase>(() => (readingSpeechSupported() ? 'idle' : 'self'));
   const [hl, setHl] = useState(-1);
@@ -199,9 +200,16 @@ const ReadWithMe: React.FC<{ story: ReadingStory; uid?: string; T: UiT; rtl: boo
         <div data-testid="sre-picture-col" className="landscape:min-h-0 landscape:self-start"><SentencePicture storyId={story.id} idx={Math.min(sent, sentCount - 1)} count={sentCount} T={T} /></div>
         <div data-testid="sre-read-col" className="landscape:min-h-0 landscape:overflow-y-auto space-y-3 min-w-0">
         <section data-testid="sre-story" className="landscape:min-h-0 landscape:overflow-y-auto rounded-2xl bg-white border-2 border-amber-200 p-3 sm:p-4 shadow-sm">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <h3 className="text-[16px] sm:text-[18px] font-black text-[#002147]" dir="ltr">{story.titleEn}</h3>
-            <span className="text-[12px] font-black text-slate-500">{story.titleAr}</span>
+          <div data-testid="sre-chapter-head" className="mb-2">
+            <div className="flex items-center gap-2">
+              <span data-testid="sre-chapter-label" className="shrink-0 rounded-full bg-[#002147] text-amber-300 px-2.5 py-0.5 text-[12px] font-black">{T('الفصل ' + chapter + ' من ' + total, 'Chapter ' + chapter + ' of ' + total)}</span>
+              <div role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={chapter} className="flex-1 flex gap-0.5">{Array.from({ length: total }, (_, i) => <span key={i} className={'h-1.5 flex-1 rounded-full ' + (i + 1 < chapter ? 'bg-emerald-500' : i + 1 === chapter ? 'bg-amber-400' : 'bg-slate-200')} />)}</div>
+            </div>
+            <div className="flex items-center justify-between gap-2 mt-1.5">
+              <h3 className="text-[16px] sm:text-[18px] font-black text-[#002147]" dir="ltr">{story.titleEn}</h3>
+              <span className="text-[12px] font-black text-slate-500">{story.titleAr}</span>
+            </div>
+            {chapter > 1 && <p data-testid="sre-recap" className="mt-1 rounded-lg bg-amber-50 px-2 py-1 text-[12.5px] font-bold text-amber-900" dir="rtl">⏪ {story.recapAr}</p>}
           </div>
           <p dir="ltr" lang="en" className="text-left text-[19px] sm:text-[21px] leading-[1.9] text-[#001a38]">
             {words.map(w => {
@@ -214,6 +222,13 @@ const ReadWithMe: React.FC<{ story: ReadingStory; uid?: string; T: UiT; rtl: boo
         </section>
 
         <section className="landscape:min-h-0 landscape:overflow-y-auto space-y-2">
+          {done ? (
+            <div data-testid="sre-teaser" className="rounded-2xl bg-emerald-50 border-2 border-emerald-300 p-2.5 text-[13px] font-black text-emerald-900" dir="rtl">
+              {nextStory ? <>🔓 {T('انفتح الفصل ' + (chapter + 1) + ': ', 'Chapter ' + (chapter + 1) + ' is open: ')}{nextStory.titleAr}<span className="block font-bold text-emerald-800 mt-0.5">✨ {story.teaserAr}</span></> : <>🏆 {T('أنهيت المغامرة! ', 'You finished the adventure! ')}<span className="block font-bold text-emerald-800 mt-0.5">{story.teaserAr}</span></>}
+            </div>
+          ) : (
+            <p data-testid="sre-lock-hint" className="rounded-xl bg-white/70 border border-dashed border-amber-300 px-2.5 py-1.5 text-[12.5px] font-bold text-slate-600" dir="rtl">🔒 {nextStory ? T('اقرأ هذا الفصل وخذ نجمة على الأقل عشان ينفتح الفصل التالي.', 'Read this chapter and earn at least one star to open the next one.') : T('اقرأ الفصل الأخير وخذ نجمة عشان تختم المغامرة.', 'Read the last chapter and earn a star to finish the adventure.')}</p>
+          )}
           {phase === 'result' && score ? (
             <div data-testid="sre-result" className="rounded-2xl bg-white border-2 border-emerald-200 p-3 space-y-2">
               <div className="flex items-center justify-between gap-2"><Stars n={score.stars} size="text-[24px]" /><span data-testid="sre-result-count" className="text-[13px] font-black text-[#002147]">{T(score.correct + ' من ' + score.total + ' كلمة صح', score.correct + ' of ' + score.total + ' words correct')}</span></div>
@@ -261,7 +276,7 @@ const ReadWithMe: React.FC<{ story: ReadingStory; uid?: string; T: UiT; rtl: boo
           ? <button type="button" data-testid="sre-done" onClick={doneReading} className={btn + ' bg-rose-600 text-white'}><Check size={18} />{T('خلصت', 'Done')}</button>
           : phase !== 'self' && <button type="button" data-testid="sre-read" onClick={readNow} className={btn + ' bg-[#002147] text-white'}><Mic size={18} />{phase === 'result' || phase === 'nothing' ? T('اقرأ مرة ثانية', 'Read again') : T('اقرأ أنا', 'I read')}</button>}
         {(phase === 'result' || phase === 'self') && <button type="button" data-testid="sre-retry" onClick={retry} className={btn + ' bg-white border border-amber-300 text-[#002147]'}><RotateCcw size={16} />{T('من جديد', 'Start over')}</button>}
-        <button type="button" data-testid="sre-next" onClick={onNext} className={btn + ' bg-emerald-600 text-white'}>{T('القصة التالية', 'Next story')}{rtl ? <ArrowLeft size={16} /> : <ArrowRight size={16} />}</button>
+        <button type="button" data-testid="sre-next" onClick={onNext} disabled={!done} className={btn + ' ' + (done ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-500 cursor-not-allowed')}>{nextStory ? T('الفصل التالي', 'Next chapter') : T('ختام المغامرة', 'Finish the adventure')}{rtl ? <ArrowLeft size={16} /> : <ArrowRight size={16} />}</button>
         <MicConsentWithdraw />
       </div>
     </div>
@@ -382,6 +397,13 @@ const Inner: React.FC<{ onClose: () => void; uid?: string; isRtl?: boolean; init
   const [prog, setProg] = useState(() => readReadingExpression(uid));
   const refresh = () => setProg(readReadingExpression(uid));
   const sum = readingSummary(prog);
+  const ids = useMemo(() => READING_STORIES.map(s => s.id), []);
+  const [marker, setMarker] = useState(() => readAdventureMarker(uid, ids.length));
+  useEffect(() => { setMarker(syncAdventureMarker(uid, ids, prog)); }, [uid, ids, prog]);
+  const open = chaptersOpen(ids, prog, marker);
+  const chaptersRead = ids.filter(id => chapterDone(id, prog)).length;
+  const chapterStars = ids.reduce((n, id) => n + (prog.read[id]?.best || 0), 0);
+  const finished = adventureFinished(ids, prog, marker);
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('[data-mic-consent-host]') && !document.querySelector('[data-sre-lightbox]')) onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   useEffect(() => () => stopReadingVoice(), []);
   const switchTab = (t: Tab) => { stopReadingVoice(); setTab(t); };
@@ -401,23 +423,37 @@ const Inner: React.FC<{ onClose: () => void; uid?: string; isRtl?: boolean; init
           <button type="button" data-testid="sre-close" onClick={onClose} aria-label={T('إغلاق', 'Close')} className="w-10 h-10 shrink-0 rounded-xl bg-white/10 flex items-center justify-center"><X size={18} /></button>
         </header>
 
-        {tab === 'read' && storyIdx !== null && <ReadWithMe key={READING_STORIES[storyIdx].id} story={READING_STORIES[storyIdx]} uid={uid} T={T} rtl={rtl} onSaved={refresh} onNext={() => { stopReadingVoice(); setStoryIdx((storyIdx + 1) % READING_STORIES.length); }} />}
+        {tab === 'read' && storyIdx !== null && <ReadWithMe key={READING_STORIES[storyIdx].id} story={READING_STORIES[storyIdx]} chapter={storyIdx + 1} total={READING_STORIES.length} nextStory={READING_STORIES[storyIdx + 1] || null} done={chapterDone(READING_STORIES[storyIdx].id, prog)} uid={uid} T={T} rtl={rtl} onSaved={refresh} onNext={() => { stopReadingVoice(); refresh(); setStoryIdx(storyIdx + 1 < READING_STORIES.length ? storyIdx + 1 : null); }} />}
         {tab === 'describe' && picIdx !== null && <DescribeIt key={DESCRIBE_PICTURES[picIdx].id} pic={DESCRIBE_PICTURES[picIdx]} uid={uid} T={T} rtl={rtl} onSaved={refresh} onNext={() => { stopReadingVoice(); setPicIdx((picIdx + 1) % DESCRIBE_PICTURES.length); }} />}
 
         {!inDetail && (
           <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
             <p data-testid="sre-summary" className="text-[13px] font-bold text-slate-600">{tab === 'read'
-              ? T('اختر قصة: سارة تقراها وتنوّر الكلمات، وبعدين تقراها أنت وتشوف كلماتك. ', 'Pick a story: Sara reads it with glowing words, then you read it. ') + T('قصص مقروءة: ' + sum.storiesRead + '/10 · نجوم: ' + sum.stars, 'Stories read: ' + sum.storiesRead + '/10 · Stars: ' + sum.stars)
+              ? T('اختر فصلك: سارة تقراه وتنوّر الكلمات، وبعدين تقراه أنت وتشوف كلماتك. كل فصل ينفتح بعد اللي قبله. ', 'Pick your chapter: Sara reads it with glowing words, then you read it. Each chapter opens after the one before. ') + T('فصول مقروءة: ' + chaptersRead + '/' + READING_STORIES.length + ' · نجوم: ' + chapterStars, 'Chapters read: ' + chaptersRead + '/' + READING_STORIES.length + ' · Stars: ' + chapterStars)
               : T('اختر صورة وصِفها بالإنجليزي، وسارة تعطيك نسخة أحسن وكلمة جديدة. ', 'Pick a picture and describe it in English; Sara gives you a better version and a new word. ') + T('صور موصوفة: ' + sum.picturesDescribed + '/10 · كلمات جديدة: ' + sum.newWords, 'Pictures described: ' + sum.picturesDescribed + '/10 · New words: ' + sum.newWords)}</p>
             {tab === 'read' ? (
-              <div data-testid="sre-story-list" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 landscape:grid-cols-3 gap-2">
-                {READING_STORIES.map((s, i) => (
-                  <button key={s.id} type="button" data-testid={'sre-story-' + s.id} onClick={() => setStoryIdx(i)} className="text-start rounded-2xl bg-white border-2 border-amber-200 hover:border-amber-400 p-3 min-h-[72px] flex items-center gap-3">
-                    <span className="w-10 h-10 shrink-0 rounded-xl bg-amber-100 flex items-center justify-center text-[15px] font-black text-[#002147]">{i + 1}</span>
-                    <span className="min-w-0 flex-1"><span className="block text-[14.5px] font-black text-[#002147] truncate" dir="ltr">{s.titleEn}</span><span className="block text-[12px] font-bold text-slate-500">{s.titleAr} · {s.level === 'easy' ? T('سهل', 'Easy') : T('متوسط', 'Medium')}</span></span>
-                    <Stars n={prog.read[s.id]?.best || 0} size="text-[14px]" />
-                  </button>
-                ))}
+              <div className="space-y-3">
+                <section data-testid="sre-adventure-card" className="rounded-2xl bg-white border-2 border-[#C49E3A] p-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div><p className="text-[12px] font-black text-amber-700">{T('مغامرة من 10 فصول', 'An adventure in 10 chapters')}</p>
+                      <h2 className="text-[17px] sm:text-[19px] font-black text-[#002147]" dir="ltr">{ADVENTURE.titleEn}</h2>
+                      <p className="text-[13px] font-black text-slate-600">{ADVENTURE.titleAr}</p></div>
+                    <span data-testid="sre-adventure-progress" className="rounded-full bg-[#002147] text-amber-300 px-3 py-1 text-[12.5px] font-black">{finished ? T('🏆 أنهيت المغامرة', '🏆 Adventure complete') : T('الفصل ' + Math.min(open, READING_STORIES.length) + ' من ' + READING_STORIES.length, 'Chapter ' + Math.min(open, READING_STORIES.length) + ' of ' + READING_STORIES.length)}</span>
+                  </div>
+                  <div data-testid="sre-cast" className="flex flex-wrap gap-1.5">{ADVENTURE.cast.map(c => <span key={c.name} title={c.roleAr} className="rounded-full bg-amber-100 px-2.5 py-1 text-[12px] font-black text-[#002147]">{rtl ? c.ar : c.name}</span>)}</div>
+                </section>
+                <div data-testid="sre-story-list" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 landscape:grid-cols-3 gap-2">
+                  {READING_STORIES.map((s, i) => {
+                    const locked = i + 1 > open;
+                    return (
+                      <button key={s.id} type="button" data-testid={'sre-story-' + s.id} data-locked={locked ? 'true' : 'false'} disabled={locked} aria-disabled={locked} onClick={() => setStoryIdx(i)} className={'text-start rounded-2xl border-2 p-3 min-h-[72px] flex items-center gap-3 ' + (locked ? 'bg-slate-100 border-slate-200 opacity-70 cursor-not-allowed' : 'bg-white border-amber-200 hover:border-amber-400')}>
+                        <span className={'w-10 h-10 shrink-0 rounded-xl flex items-center justify-center text-[15px] font-black ' + (locked ? 'bg-slate-200 text-slate-500' : 'bg-amber-100 text-[#002147]')}>{locked ? '🔒' : i + 1}</span>
+                        <span className="min-w-0 flex-1"><span className="block text-[11.5px] font-black text-amber-700">{T('الفصل ' + (i + 1), 'Chapter ' + (i + 1))}</span><span className="block text-[14.5px] font-black text-[#002147] truncate" dir="ltr">{s.titleEn}</span><span className="block text-[12px] font-bold text-slate-500">{s.titleAr} · {s.level === 'easy' ? T('سهل', 'Easy') : T('متوسط', 'Medium')}</span></span>
+                        <Stars n={prog.read[s.id]?.best || 0} size="text-[14px]" />
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             ) : (
               <div data-testid="sre-picture-list" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 landscape:grid-cols-5 gap-2">
