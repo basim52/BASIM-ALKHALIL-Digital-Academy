@@ -16,6 +16,7 @@ import { sanitizeBoard, toToolCalls } from "../lib/boardActions.js";
 import crypto from "node:crypto";
 import { SOCRATIC_CHAT, SOCRATIC_SPOKEN } from "./socratic.js";
 import { NOTE_VOICES, cleanNoteInput, buildNotePrompt, extractNoteAnswer, NOTE_GEN_CONFIG, parseBoardImage, buildImagePrompt } from "./boardNote.js";
+import { describePictureHandler, DESCRIBE_SCHEMA, DESCRIBE_GEN_CONFIG } from "./saraDescribe.js";
 
 const logToFile = (msg: string) => {
   // Use console.log directly (no filesystem logging on Vercel or serverless)
@@ -2195,6 +2196,20 @@ ${JSON.stringify(texts)}`;
     console.error("[board-note] all models failed:", String(lastErr?.message || lastErr).slice(0, 200));
     res.status(503).json({ error: "AI_FAILED", message: String(lastErr?.message || "").slice(0, 160) });
   });
+
+  // 📖🗣️ «القراءة والتعبير» → «صِف الصورة»: Sara rewrites the child's 2-3 sentence picture description + one new word.
+  // Sign-in, rate limit and the daily AI cap come from the global POST /api/* middleware (counted in the "ai" bucket).
+  app.post("/api/sara/describe-picture", describePictureHandler(async (prompt) => {
+    if (!initAI() || !aiLive) throw new Error("AI_NOT_CONFIGURED");
+    let lastErr: any = null;
+    for (const model of GRAMMAR_MODELS) {
+      try {
+        const r = await aiLive.models.generateContent({ model, contents: [{ role: "user", parts: [{ text: prompt }] }], config: { ...DESCRIBE_GEN_CONFIG, responseSchema: DESCRIBE_SCHEMA as any } });
+        return JSON.parse(extractNoteAnswer(r, 4000) || "null");
+      } catch (e: any) { lastErr = e; logToFile("describe-picture " + model + " failed: " + String(e?.message || e).slice(0, 200)); }
+    }
+    throw lastErr || new Error("AI_FAILED");
+  }, logToFile));
 
   // 👨‍🏫 Abboud The Teacher Endpoint (Within Sara's Classroom)
   // Dynamic miniature classroom simulation:
