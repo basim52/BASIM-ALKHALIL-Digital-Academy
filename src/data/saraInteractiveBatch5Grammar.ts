@@ -1,0 +1,75 @@
+/** القواعد الحيّة — lessons 26–35 (batch 5: A2 → B1). */
+import { lesson, lb, tm } from './saraInteractiveBuild';
+
+export const GRAMMAR_B5 = [
+  lesson('g26-much-many', '25-dont-forget-bag', '🎒', 'much و many', 'Much / many', 'how much · how many',
+    'many مع المعدود (books)، و much مع غير المعدود (water). How many / How much للسؤال عن الكمية.', 'many + countable (books) · much + uncountable (water). Ask How many / How much.',
+    'How many books do you need?', [
+    lb('قبل المدرسة، الأم تسأل كم كتاب تحتاجين اليوم. الكتب معدودة.', 'Before school Mum asks how many books you need today. Books are countable.', 'How', 'books do you need today?', ['many', 'much', 'more'], 'many', 'الكتب تنعد، فنقول How many.', 'Books can be counted, so How many.', 'كم كتاباً تحتاجين اليوم؟', ['How many books', 'كم كتاباً']),
+    tm('الأم تسأل كم ماي في قارورتكِ. الماي ما ينعد، فنقول much.', 'Mum asks how much water is in your bottle. Water cannot be counted, so we say much.', 'How much water is in your bottle?', 1, 'many', ['much', 'many', 'lot'], 'الماء غير معدود: How much water.', 'Water is uncountable: How much water.', 'كم من الماء في قارورتكِ؟', ['How much water', 'كم من الماء']),
+    lb('تقولين لأمكِ إن ما عندكِ واجبات كثيرة اليوم. homework غير معدود.', 'You tell Mum you don’t have much homework today. Homework is uncountable.', "I don't have", 'homework today.', ['much', 'many', 'a few'], 'much', 'homework لا يُعد، فنقول much.', 'homework is uncountable, so much.', 'ليس عندي واجبات كثيرة اليوم.', ['much homework', 'واجبات كثيرة']),
+  ]),
+  lesson('g27-going-to', '28-seatbelt', '🚗', 'المستقبل بـ going to', 'Future: be going to', 'am / is / are going to + verb',
+    'للخطط والنوايا نستخدم am / is / are + going to + الفعل الأصلي.', 'For plans: am / is / are + going to + base verb.',
+    "We're going to visit Grandma.", [
+    lb('في السيارة، الأب يقول إنكم بتزورون جدتكم (خطة مقررة). مع We نستخدم are.', 'In the car Dad says you are going to visit Grandma (a plan). With We use are.', 'We', 'going to visit Grandma.', ['are', 'is', 'am'], 'are', 'We are going to…', 'We are going to…', 'سنزور جدتي.', ['are going to visit', 'سنزور']),
+    tm('تسألين أبوكِ: هل بتسوق بسرعة؟ بعد going to يجي الفعل الأصلي.', 'You ask Dad if he is going to drive fast. After going to comes the base verb.', 'Are you going to drive fast?', 4, 'driving', ['drive', 'driving', 'drove'], 'بعد going to الفعل الأصلي: going to drive.', 'After going to use the base verb: going to drive.', 'هل ستقود بسرعة؟', ['going to drive', 'سيقود']),
+    lb('وأنتم في السيارة، السماء مليانة غيوم سوداء، فتقولين لأبوكِ: بتمطر! (الفاعل it).', 'The sky is full of dark clouds, so you say: it is going to rain! (it).', 'Look at the clouds! It', 'going to rain.', ['is', 'are', 'am'], 'is', 'مع It نقول is going to.', 'With It use is going to.', 'انظر إلى الغيوم! ستمطر.', ['It is going to rain', 'ستمطر']),
+  ]),
+  lesson('g28-will-promises', '48-dont-cry-brother', '🤗', 'will للوعد والعرض', 'Will for promises & offers', "I'll + verb",
+    'نستخدم will (’ll) للعرض الفوري والوعد: I’ll help you. والنفي won’t.', 'Use will (’ll) for quick offers and promises: I’ll play with you. Negative: won’t.',
+    "I'll play with you.", [
+    tm('أخوكِ الصغير يبكي، فتعدينه إنكِ بتلعبين معه. بعد will يجي الفعل الأصلي.', 'Your little brother is crying, so you promise to play with him. After will comes the base verb.', 'I will play with you.', 2, 'playing', ['play', 'playing', 'plays'], 'بعد will الفعل الأصلي: will play.', 'After will use the base verb: will play.', 'سألعب معك.', ['I will play', 'سألعب']),
+    lb('تعدين أخوكِ إنكِ ما راح تتركينه لحاله. النفي من will هو won’t.', 'You promise your brother you won’t leave him alone. The negative of will is won’t.', 'I', 'leave you alone.', ["won't", "don't", "isn't"], "won't", 'وعد بالنفي: won’t + الفعل.', 'Negative promise: won’t + verb.', 'لن أتركك وحدك.', ["I won't leave", 'لن أترك']),
+    lb('تعرضين على أخوكِ تجيبين له لعبته المفضلة الآن (عرض فوري).', 'You offer to get your brother his favourite toy right now (a quick offer).', 'Wait, I', 'get your favourite toy.', ["'ll", "'m", "'s"], "'ll", 'العرض الفوري: I’ll get…', 'A quick offer: I’ll get…', 'انتظر، سأحضر لعبتك المفضلة.', ["I'll get", 'سأحضر']),
+  ]),
+  lesson('g29-past-continuous', '31-bored', '🌧️', 'الماضي المستمر', 'Past continuous', 'was / were + -ing',
+    'لحدث كان مستمراً في الماضي: was / were + فعل بـ ing، وغالباً يقطعه حدث قصير بالماضي البسيط.', 'For an action in progress in the past: was / were + verb-ing, often interrupted by a past simple action.',
+    'It was raining all day.', [
+    lb('تحكين لأبوكِ عن يوم أمس: كانت تمطر طول اليوم. مع It نستخدم was.', 'You tell Dad about yesterday: it was raining all day. With It use was.', 'It', 'raining all day yesterday.', ['was', 'were', 'is'], 'was', 'It was raining.', 'It was raining.', 'كانت تمطر طوال اليوم أمس.', ['It was raining', 'كانت تمطر']),
+    tm('كنتِ أنتِ وأمكِ ترسمون لما اتصل أبوكِ. مع We نستخدم were.', 'You and Mum were painting when Dad called. With We use were.', 'We were painting when Dad called.', 1, 'was', ['were', 'was', 'are'], 'مع We نقول were.', 'With We say were.', 'كنا نرسم عندما اتصل أبي.', ['We were painting', 'كنا نرسم']),
+    lb('أخوكِ كان نايم وقت ما بدأ المطر. بعد was يجي الفعل بـ ing.', 'Your brother was sleeping when the rain started. After was comes verb-ing.', 'My brother was', 'when the rain started.', ['sleeping', 'sleep', 'slept'], 'sleeping', 'was + ing: was sleeping.', 'was + -ing: was sleeping.', 'كان أخي نائماً عندما بدأ المطر.', ['was sleeping', 'كان نائماً']),
+  ]),
+  lesson('g30-superlatives', '18-thanks-gift', '🎁', 'صيغة التفضيل العليا', 'Superlatives', 'the …est · the most …',
+    'للأعلى في مجموعة: the + صفة + est للكلمات القصيرة، و the most + صفة للطويلة.', 'For the top of a group: the + short adjective + -est, or the most + long adjective.',
+    "It's the most beautiful gift!", [
+    lb('جدتكِ أهدتكِ هدية، وتقولين إنها أجمل هدية جاتكِ. beautiful كلمة طويلة.', 'Grandma gives you a gift and you say it is the most beautiful gift ever. beautiful is a long word.', "It's the", 'beautiful gift!', ['most', 'more', 'best'], 'most', 'الصفة الطويلة: the most beautiful.', 'Long adjective: the most beautiful.', 'إنها أجمل هدية!', ['the most beautiful', 'الأجمل']),
+    tm('تقولين إن جدتكِ أطيب إنسانة في العائلة. kind كلمة قصيرة فتأخذ est.', 'You say Grandma is the kindest person in the family. kind is short, so it takes -est.', 'You are the kindest person in our family.', 3, 'most kind', ['kindest', 'kinder', 'most kind'], 'الصفة القصيرة: the kindest.', 'Short adjective: the kindest.', 'أنتِ أطيب شخص في عائلتنا.', ['the kindest', 'الأطيب']),
+    lb('تقولين إن هذا أحسن يوم في الأسبوع. good في التفضيل الأعلى تصير best.', 'You say this is the best day of the week. The superlative of good is best.', 'Today is the', 'day of the week!', ['best', 'goodest', 'better'], 'best', 'good → better → best.', 'good → better → best.', 'اليوم أفضل يوم في الأسبوع!', ['the best day', 'أفضل يوم']),
+  ]),
+  lesson('g31-have-to-must', '39-light-off', '💡', 'الإلزام: have to و must', 'Obligation: have to / must', 'must · have to · don’t have to',
+    'must و have to = لازم. don’t have to = مو لازم (اختياري)، و mustn’t = ممنوع.', 'must / have to = necessary · don’t have to = not necessary · mustn’t = not allowed.',
+    'You have to turn off the light.', [
+    tm('الأب يقول إن لازم تطفين النور لما تطلعين من الغرفة. مع You نقول have to.', 'Dad says you have to turn off the light when you leave the room. With You say have to.', 'You have to turn off the light.', 1, 'has', ['have', 'has', 'having'], 'مع You نقول have to وليس has to.', 'With You say have to, not has to.', 'يجب أن تطفئي النور.', ['have to turn off', 'يجب أن تطفئي']),
+    lb('الأب يذكّر أخوكِ إن لازم يطفي النور هو بعد (he). مع he نقول has to.', 'Dad reminds your brother that he has to turn off the light too (he). With he say has to.', 'He', 'to turn off the light too.', ['has', 'have', 'must'], 'has', 'مع he نقول has to وليس have to.', 'With he we say has to, not have to.', 'يجب عليه أن يطفئ النور أيضاً.', ['He has to', 'يجب عليه']),
+    lb('النهار ضوء الشمس قوي، فما يحتاج تشغلين النور (مو لازم).', 'In the daytime the sun is bright, so you don’t need to switch on the light (not necessary).', 'You', 'to switch on the light in the daytime.', ["don't have", "mustn't", "haven't"], "don't have", 'مو لازم = don’t have to.', 'Not necessary = don’t have to.', 'لا داعي لتشغيل النور في النهار.', ["don't have to switch on", 'لا داعي لتشغيل']),
+  ]),
+  lesson('g32-present-perfect', '14-missed-grandma', '👵', 'المضارع التام', 'Present perfect', 'have / has + past participle',
+    'لحدث صار في وقت غير محدد وأثره الآن: have / has + التصريف الثالث (seen, been, missed).', 'For a past action linked to now: have / has + past participle (seen, been, missed).',
+    "I haven't seen you for a long time!", [
+    tm('جدتكِ وصلت عند الباب وتقولين لها: ما شفتكِ من زمان! بعد haven’t يجي التصريف الثالث.', 'Grandma arrives at the door and you say you haven’t seen her for a long time. After haven’t comes the past participle.', "I haven't seen you for a long time!", 2, 'saw', ['seen', 'saw', 'see'], 'have + التصريف الثالث: haven’t seen.', 'have + past participle: haven’t seen.', 'لم أركِ منذ وقت طويل!', ["haven't seen", 'لم أرَ']),
+    lb('جدتكِ تقول إنها جابت لكِ كيكة. مع She نستخدم has.', 'Grandma says she has brought you a cake. With She use has.', 'Grandma', 'brought a cake for us.', ['has', 'have', 'is'], 'has', 'مع she/he: has + brought.', 'With she / he: has + brought.', 'جدتي أحضرت لنا كعكة.', ['has brought', 'أحضرت']),
+    lb('تسألين جدتكِ: هل زرتِ حديقتنا الجديدة من قبل؟ نستخدم ever في السؤال.', 'You ask Grandma: have you ever visited our new garden? We use ever in the question.', 'Have you ever', 'our new garden?', ['visited', 'visit', 'visiting'], 'visited', 'Have you ever + التصريف الثالث.', 'Have you ever + past participle.', 'هل زرتِ حديقتنا الجديدة من قبل؟', ['Have you ever visited', 'هل زرتِ من قبل']),
+  ]),
+  lesson('g33-just-already-yet', '22-carry-bags', '🛍️', 'just و already و yet', 'Just / already / yet', 'just · already · yet',
+    'just = للتو، already = بالفعل (أسرع من المتوقع)، yet = بعد/حتى الآن في النفي والسؤال (آخر الجملة).', 'just = a moment ago · already = sooner than expected · yet = until now (end of negatives & questions).',
+    "We've just finished shopping.", [
+    lb('رجعتوا من التسوق الحين، فتقولين: خلّصنا التسوق للتو. اختاري الكلمة اللي معناها «للتو».', 'You have come back from shopping a moment ago and say: we have just finished. Choose the word for “a moment ago”.', "We've", 'finished shopping.', ['just', 'yet', 'ever'], 'just', 'just = للتو، وتجي بين have والفعل.', 'just = a moment ago, between have and the verb.', 'لقد انتهينا من التسوق للتو.', ['have just finished', 'انتهينا للتو']),
+    tm('الأم تسأل: هل حطيتِ الحليب في الثلاجة؟ وتقولين: إيه، حطيته بالفعل. كلمة already تجي قبل الفعل.', 'Mum asks if you put the milk in the fridge, and you say yes, you have already done it. already goes before the verb.', "I've already put the milk away.", 1, 'yet', ['already', 'yet', 'still'], 'في الإثبات نقول already، أما yet للنفي والسؤال.', 'In positives say already; yet is for negatives & questions.', 'لقد وضعت الحليب في مكانه بالفعل.', ['have already put', 'وضعت بالفعل']),
+    lb('ما فتحتِ كيس الفواكه حتى الآن. في النفي تجي yet آخر الجملة.', 'You haven’t opened the fruit bag so far. In negatives yet comes at the end.', "I haven't opened the fruit bag", '.', ['yet', 'already', 'just'], 'yet', 'النفي + yet في آخر الجملة.', 'Negative + yet at the end.', 'لم أفتح كيس الفواكه بعد.', ["haven't opened yet", 'لم أفتح بعد']),
+  ]),
+  lesson('g34-for-since', '29-swing', '🎠', 'for و since مع المضارع التام', 'For / since', 'for + period · since + start',
+    'for + مدة (for ten minutes)، و since + نقطة بداية (since four o’clock)، وغالباً مع have / has + التصريف الثالث.', 'for + a period (for ten minutes) · since + a starting point (since 4 o’clock), usually with have / has + past participle.',
+    "I've waited for ten minutes.", [
+    lb('في الحديقة تنتظرين دوركِ على المرجيحة، وتقولين لأمكِ إنكِ صار لكِ عشر دقائق تنتظرين. «عشر دقائق» مدة.', 'At the park you are waiting for your turn on the swing and tell Mum you have waited ten minutes. “Ten minutes” is a period of time.', "I've waited", 'ten minutes.', ['for', 'since', 'from'], 'for', 'مع المدة نستخدم for.', 'With a length of time use for.', 'لقد انتظرت عشر دقائق.', ['waited for ten minutes', 'انتظرت عشر دقائق']),
+    tm('تقولين إنكم في الحديقة من الساعة الرابعة. «الساعة الرابعة» نقطة بداية، فنستخدم since.', 'You say you have been at the park since four o’clock. “Four o’clock” is a starting point, so we use since.', "We've been here since four o'clock.", 3, 'for', ['since', 'for', 'from'], 'نقطة البداية = since.', 'A starting point = since.', 'نحن هنا منذ الساعة الرابعة.', ['since four', 'منذ الرابعة']),
+    lb('البنت اللي على المرجيحة تعرفينها من زمان، من سنتين. اختاري الكلمة المناسبة للمدة.', 'You have known the girl on the swing for a long time — two years. Choose the right word for the period.', "I've known her", 'two years.', ['for', 'since', 'ago'], 'for', 'two years مدة، فنقول for.', 'two years is a period, so for.', 'أعرفها منذ سنتين.', ['known her for two years', 'أعرفها منذ سنتين']),
+  ]),
+  lesson('g35-first-conditional', '46-litter', '🏖️', 'الشرط الأول', 'First conditional', 'If + present, will + verb',
+    'لنتيجة محتملة في المستقبل: If + مضارع بسيط، will + الفعل الأصلي. لا نستخدم will بعد If.', 'For a real future result: If + present simple, will + base verb. No will after If.',
+    'If we leave rubbish here, the beach will get dirty.', [
+    tm('على الشاطئ، الأب يشرح لكِ: إذا تركنا النفايات هنا، الشاطئ بيصير وسخ. بعد If نستخدم المضارع وليس will.', 'At the beach Dad explains: if we leave rubbish here, the beach will get dirty. After If use the present, not will.', 'If we leave rubbish here, the beach will get dirty.', 2, 'will leave', ['leave', 'will leave', 'left'], 'بعد If المضارع البسيط: If we leave.', 'After If use the present simple: If we leave.', 'إذا تركنا النفايات هنا، سيتّسخ الشاطئ.', ['If we leave rubbish', 'إذا تركنا النفايات']),
+    lb('تقولين لأبوكِ إنكِ إذا لقيتِ علبة فارغة بترمينها في السلة. في جزء النتيجة نستخدم will.', 'You tell Dad that if you find an empty can, you will put it in the bin. In the result part use will.', 'If I find an empty can, I', 'put it in the bin.', ['will', 'would', 'am'], 'will', 'النتيجة: will + الفعل الأصلي.', 'Result: will + base verb.', 'إذا وجدت علبة فارغة، سأضعها في السلة.', ['I will put it in the bin', 'سأضعها في السلة']),
+    lb('الأب يقول: إذا نظفنا المكان، الطيور بتكون سعيدة. بعد If يجي فعل مضارع مع we.', 'Dad says: if we clean the place, the birds will be happy. After If comes a present verb with we.', 'If we', 'the beach, the birds will be happy.', ['clean', 'will clean', 'cleaned'], 'clean', 'If + مضارع: If we clean.', 'If + present: If we clean.', 'إذا نظفنا الشاطئ، ستكون الطيور سعيدة.', ['If we clean the beach', 'إذا نظفنا الشاطئ']),
+  ]),
+];
