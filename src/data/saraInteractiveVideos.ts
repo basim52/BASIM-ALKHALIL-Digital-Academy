@@ -13,6 +13,8 @@ import { GRAMMAR_B4 } from './saraInteractiveBatch4Grammar';
 import { POLITE_B4 } from './saraInteractiveBatch4Polite';
 import { GRAMMAR_B5 } from './saraInteractiveBatch5Grammar';
 import { POLITE_B5 } from './saraInteractiveBatch5Polite';
+import { GRAMMAR_B6 } from './saraInteractiveBatch6Grammar';
+import { POLITE_B6 } from './saraInteractiveBatch6Polite';
 
 export type InteractiveTrack = 'grammar' | 'polite';
 export type CheckpointKind = 'polite-choice' | 'tap-mistake' | 'live-blank';
@@ -418,6 +420,9 @@ export const SARA_INTERACTIVE_LESSONS: InteractiveLesson[] = [
   /* ───────────── batch 5: lessons 26–35 of each track ───────────── */
   ...GRAMMAR_B5,
   ...POLITE_B5,
+  /* ───────────── batch 6: lessons 36–45 of each track ───────────── */
+  ...GRAMMAR_B6,
+  ...POLITE_B6,
 ];
 
 export const lessonsOf = (t: InteractiveTrack) => SARA_INTERACTIVE_LESSONS.filter(l => l.track === t);
