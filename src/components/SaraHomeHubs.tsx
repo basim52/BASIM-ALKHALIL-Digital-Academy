@@ -3,11 +3,12 @@
  * Pure launcher: every button calls an existing opener passed in from SaraTutor (nothing removed).
  * Smart review and track certificates modals live here (additive, local only).
  */
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { useSaraUi, SaraSmartReviewModal } from './SaraSmartReviewModal';
 import { SaraDailyPlanCard } from './SaraDailyPlan';
 import { SaraTrackCertificateModal } from './SaraTrackCertificateModal';
 import { deckStats, readDeck } from '../lib/saraSpacedRepetition';
+const SaraReadingExpressionModal = lazy(() => import('./SaraReadingExpression'));
 
 export type SaraHubId = 'start' | 'tracks' | 'progress';
 const HUB_KEY = 'sara_home_hub_v1';
@@ -41,6 +42,7 @@ export const SaraHomeHubs: React.FC<{ hub: SaraHubId; onHub: (h: SaraHubId) => v
   const { rtl, T } = useSaraUi(isRtl);
   const [review, setReview] = useState(false);
   const [certs, setCerts] = useState(false);
+  const [readingExpr, setReadingExpr] = useState(false);
   const [due, setDue] = useState(() => deckStats(readDeck(uid)).due);
   useEffect(() => { setDue(deckStats(readDeck(uid)).due); }, [uid, hub, review]);
   return (
@@ -69,6 +71,7 @@ export const SaraHomeHubs: React.FC<{ hub: SaraHubId; onHub: (h: SaraHubId) => v
         <div data-testid="sara-hub-panel-tracks" role="tabpanel" className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 landscape:grid-cols-6 gap-2">
           <Tile id="videos" icon="🎬" label={T('50 موقف فيديو 3D', '50 3D video scenes')} onClick={a.videos} accent />
           {a.videosInteractive && <Tile id="interactive-videos" icon="✨" label={T('الفيديو التفاعلي', 'Interactive video')} sub={T('قواعد + تهذيب · جديد', 'Grammar + manners · New')} onClick={a.videosInteractive} accent />}
+          <Tile id="reading-expression" icon="📗" label={T('القراءة والتعبير', 'Reading & expression')} sub={T('اقرأ معي + صِف الصورة · جديد', 'Read with me + describe · New')} onClick={() => setReadingExpr(true)} accent />
           <Tile id="grammar" icon="🧠" label={T('التأسيس والقواعد', 'Foundations & grammar')} onClick={() => a.tracks('grammar')} />
           <Tile id="conversation" icon="💬" label={T('المحادثة', 'Conversation')} onClick={() => a.tracks('conversation')} />
           <Tile id="reading" icon="📖" label={T('القراءة', 'Reading')} onClick={() => a.tracks('reading')} />
@@ -97,6 +100,7 @@ export const SaraHomeHubs: React.FC<{ hub: SaraHubId; onHub: (h: SaraHubId) => v
       )}
 
       <SaraSmartReviewModal isOpen={review} onClose={() => setReview(false)} uid={uid} notebookWords={notebookWords} isRtl={rtl} />
+      {readingExpr && <Suspense fallback={null}><SaraReadingExpressionModal isOpen={readingExpr} onClose={() => setReadingExpr(false)} uid={uid} isRtl={rtl} /></Suspense>}
       <SaraTrackCertificateModal isOpen={certs} onClose={() => setCerts(false)} uid={uid} studentName={studentName} isRtl={rtl} />
     </section>
   );
