@@ -77,7 +77,7 @@ const MicPractice: React.FC<{ target: string; lang: PracticeLang; T: UiT; onScor
     stopActivityAudio(); setState('listening'); setNote('');
     const h = await listenOnce(lang);
     if ('error' in h) {
-      if (h.error === 'declined') { setState('idle'); setNote(T('المايك يحتاج موافقة ولي الأمر. تقدرين تتدرّبين بالاستماع وتردّدين بصوت عالٍ.', 'The mic needs a parent's OK. You can practise by listening and repeating out loud.')); return; }
+      if (h.error === 'declined') { setState('idle'); setNote(T('المايك يحتاج موافقة ولي الأمر. تقدرين تتدرّبين بالاستماع وتردّدين بصوت عالٍ.', "The mic needs a parent's OK. You can practise by listening and repeating out loud.")); return; }
       if (h.error === 'unsupported' || h.error === 'denied') { setState('fallback'); setNote(h.error === 'denied' ? T('المايك غير مسموح، فعّليه من إعدادات المتصفح أو تدرّبي بالاستماع.', 'The mic is blocked. Allow it in the browser settings, or practise by listening.') : ''); return; }
       setState('idle'); setNote(T('ما سمعتكِ زين، اضغطي المايك وقوليها بصوت واضح.', "I didn't catch that. Tap the mic and say it clearly.")); return;
     }
