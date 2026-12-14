@@ -8,7 +8,7 @@
  * checkpointTime() clamps them safely inside (0.8s, duration − 0.5s) so they always trigger.
  * Static content only: no Firestore, no XP. Progress lives in src/lib/saraInteractiveProgress.ts (additive key).
  */
-import { SARA_VIDEO_SCENES, sceneVideo, scenePoster, type SaraVideoScene } from './saraVideoScenes';
+import { SARA_VIDEO_SCENES, sceneEnglishOnlyVideo, scenePoster, type SaraVideoScene } from './saraVideoScenes';
 import { SARA_CLIP_SPEECH_GAPS } from './saraClipSpeechGaps';
 import { GRAMMAR_B4 } from './saraInteractiveBatch4Grammar';
 import { POLITE_B4 } from './saraInteractiveBatch4Polite';
@@ -434,7 +434,8 @@ export const SARA_INTERACTIVE_LESSONS: InteractiveLesson[] = [
 export const lessonsOf = (t: InteractiveTrack) => SARA_INTERACTIVE_LESSONS.filter(l => l.track === t);
 export const lessonById = (id: string) => SARA_INTERACTIVE_LESSONS.find(l => l.id === id);
 export const lessonScene = (l: InteractiveLesson): SaraVideoScene | undefined => SARA_VIDEO_SCENES.find(s => s.id === l.clipId);
-export const lessonVideo = (l: InteractiveLesson) => { const s = lessonScene(l); return s ? sceneVideo(s) : ''; };
+/** English-voice-only copy of the clip: spoken audio in the interactive videos is English only, Arabic stays on screen. */
+export const lessonVideo = (l: InteractiveLesson) => { const s = lessonScene(l); return s ? sceneEnglishOnlyVideo(s) : ''; };
 export const lessonPoster = (l: InteractiveLesson) => { const s = lessonScene(l); return s ? scenePoster(s) : ''; };
 
 /** Earliest / latest safe moments to pause (seconds). */

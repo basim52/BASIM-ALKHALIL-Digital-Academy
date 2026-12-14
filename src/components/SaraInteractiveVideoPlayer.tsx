@@ -1,6 +1,6 @@
 /**
  * ✨ «الفيديو التفاعلي» — on-screen interactive video engine.
- * The real 3D clip plays with its own burnt-in Arabic + English voices; at 3 checkpoints it pauses by itself —
+ * The real 3D clip plays with its English voice only (public/sara-videos/en-only/: the burnt-in Arabic voice is muted, Arabic stays on screen); at 3 checkpoints it pauses by itself —
  * always inside a silent gap between spoken lines (src/data/saraClipSpeechGaps.ts), never mid-word — and a
  * challenge card opens (polite-choice · tap-mistake · live-blank) with the situation, a clear instruction and,
  * for grammar, the Arabic meaning. A custom timeline shows 3 golden dots; «افتحي التحدي الآن» opens the next one
@@ -17,8 +17,8 @@ import { ChevronLeft, ChevronRight, Headphones, LayoutGrid, Pause, Play, RotateC
 import { INTERACTIVE_TRACKS, KIND_INSTRUCTION, KIND_LABEL, checkpointSegment, lessonCheckpointRatio, lessonCheckpointTime, lessonPoster, lessonScene, lessonVideo, lessonsOf, type InteractiveCheckpoint, type InteractiveLesson, type LiveBlankCheckpoint, type PoliteChoiceCheckpoint, type TapMistakeCheckpoint } from '../data/saraInteractiveVideos';
 import { SPEAKER_LABEL } from '../data/saraVideoScenes';
 import { crossedCheckpoint, isLessonComplete, lessonStars, logCheckpointMistake, markCheckpoint, nextOpenCheckpoint, type InteractiveState } from '../lib/saraInteractiveProgress';
-import { lineAudioUrl } from '../lib/saraVideoPractice';
-import { Stars, playClip, stopActivityAudio } from './SaraVideoActivities';
+import { sayEnglish, sayLine, stopSpeech } from '../lib/saraInteractiveSpeech';
+import { Stars } from './SaraVideoActivities';
 import './SaraInteractiveVideo.css';
 
 type UiT = (ar: string, en: string) => string;
@@ -37,44 +37,7 @@ const chime = () => {
   } catch { /* ignore */ }
 };
 
-/* ───────── one voice at a time ───────── */
-let speakToken = 0;
-/** Stop Sara's voice (line audio + device voice) and invalidate any pending «finished» callbacks. */
-export const stopSpeech = () => { speakToken++; stopActivityAudio(); };
-let enVoice: SpeechSynthesisVoice | null | undefined;
-const pickVoice = (): SpeechSynthesisVoice | null => {
-  if (enVoice !== undefined) return enVoice;
-  try {
-    const vs = window.speechSynthesis?.getVoices?.() || [];
-    if (!vs.length) return null; // voices load async; try again next time
-    enVoice = vs.find(v => /^en[-_]US/i.test(v.lang) && /female|samantha|google us english|aria|jenny/i.test(v.name)) || vs.find(v => /^en[-_]US/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
-  } catch { enVoice = null; }
-  return enVoice;
-};
-/** Pronounce an English sentence: the clip's own line audio when it is a scene line, else one steady device voice.
- *  Resolves when it finishes (or is stopped / times out — some Android engines never fire onend). */
-const norm = (s: string) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z']+/g, ' ').trim();
-export const sayEnglish = (lesson: InteractiveLesson, text: string): Promise<void> => {
-  stopSpeech(); const token = speakToken;
-  const scene = lessonScene(lesson);
-  const idx = scene ? scene.lines.findIndex(l => norm(l.en) === norm(text)) : -1;
-  return new Promise<void>(resolve => {
-    let done = false; const finish = () => { if (!done) { done = true; resolve(); } };
-    const cap = window.setTimeout(finish, 2500 + text.length * 110);
-    const end = () => { window.clearTimeout(cap); finish(); };
-    if (scene && idx >= 0) { void playClip(lineAudioUrl(scene.id, idx, 'en'), text, 'en').then(end); return; }
-    try {
-      if (token !== speakToken) { end(); return; }
-      const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.9; const v = pickVoice(); if (v) u.voice = v;
-      u.onend = end; u.onerror = end; window.speechSynthesis.speak(u);
-    } catch { end(); }
-  });
-};
-/** Play one recorded scene line (English or Arabic). */
-const sayLine = (sceneId: string, idx: number, text: string, lang: 'en' | 'ar'): Promise<void> => {
-  stopSpeech();
-  return Promise.race([playClip(lineAudioUrl(sceneId, idx, lang), text, lang), new Promise<void>(r => window.setTimeout(r, 2500 + text.length * 110))]);
-};
+/* One voice at a time + English-only speech live in src/lib/saraInteractiveSpeech.ts. */
 
 /** Stable shuffle so the polite answer is not always in the same place (same order on every visit). */
 const stableOrder = (n: number, seed: string) => {
@@ -420,14 +383,14 @@ export const SaraInteractiveVideoPlayer: React.FC<{
         </div>
         {scene && (
           <div data-testid="siv-scene-lines" className="rounded-2xl bg-[#002147] text-white px-3 py-2 shadow-sm">
-            <p className="text-[11px] font-black text-amber-300">🎬 {T('حوار المشهد (تسمعينه بالعربي ثم بالإنجليزي)', 'Scene dialogue (heard in Arabic, then English)')}</p>
+            <p className="text-[11px] font-black text-amber-300">🎬 {T('حوار المشهد (تسمعينه بالإنجليزي، والعربي مكتوب للمعنى)', 'Scene dialogue (heard in English; Arabic is shown as text)')}</p>
             {scene.lines.map((ln, i) => (
               <div key={i} className="flex items-center gap-2 mt-1">
                 <div className="min-w-0 flex-1">
                   <p dir="ltr" lang="en" className="text-[13.5px] font-black leading-snug"><span className="text-amber-200">{SPEAKER_LABEL[ln.who].en}:</span> {ln.en}</p>
                   <p className="text-[12.5px] font-bold text-white/80 leading-snug">{SPEAKER_LABEL[ln.who].ar}: {ln.ar}</p>
                 </div>
-                <button type="button" data-testid={'siv-line-' + i} onClick={() => { pauseVideo(); segEndRef.current = null; setSegment(false); voice(() => sayLine(scene.id, i, ln.en, 'en')); }} className="shrink-0 w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center" aria-label={T('اسمعي الجملة', 'Hear it')}><Volume2 size={17} /></button>
+                <button type="button" data-testid={'siv-line-' + i} onClick={() => { pauseVideo(); segEndRef.current = null; setSegment(false); voice(() => sayLine(scene.id, i, ln.en)); }} className="shrink-0 w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center" aria-label={T('اسمعي الجملة', 'Hear it')}><Volume2 size={17} /></button>
               </div>
             ))}
           </div>
