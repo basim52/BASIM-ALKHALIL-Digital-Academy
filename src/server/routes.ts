@@ -11,6 +11,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { GoogleGenAI, Modality, Type } from "@google/genai";
 import { getAdminAuth, getAdminDb, FieldValue } from "./firebaseAdmin.js";
+import { loadQuotaConfig, createDailyQuota, classifyAiRequest, ipOf, riyadhDay, DAILY_LIMIT_MESSAGE_AR, DAILY_LIMIT_MESSAGE_EN, type AiBucket } from "./aiQuota.js";
 import { sanitizeBoard, toToolCalls } from "../lib/boardActions.js";
 import crypto from "node:crypto";
 import { SOCRATIC_CHAT, SOCRATIC_SPOKEN } from "./socratic.js";
@@ -598,23 +599,61 @@ Looking forward to your reply. Tell me what we're tackling first!`;
     if (!b || b.reset < now) { ipBuckets.set(ip, { n: 1, reset: now + 10 * 60 * 1000 }); if (ipBuckets.size > 5000) { for (const [k, v] of ipBuckets) if (v.reset < now) ipBuckets.delete(k); } return true; }
     return ++b.n <= IP_TTS_LIMIT;
   };
+  // 🛡️ Gemini credit protection: daily caps per user and per IP (Firestore counters, Riyadh day). See aiQuota.ts.
+  const quotaCfg = loadQuotaConfig(process.env);
+  const dailyQuota = createDailyQuota({ db: () => getAdminDb(), log: logToFile });
+  const unlimitedCache = new Map<string, { v: boolean; exp: number }>();
+  async function isUnlimitedUser(uid: string, email: string): Promise<boolean> {
+    if (quotaCfg.unlimitedUids.has(uid) || (email && quotaCfg.unlimitedEmails.has(email))) return true;
+    if (!quotaCfg.abboudAutoExempt) return false;
+    const c = unlimitedCache.get(uid);
+    if (c && c.exp > Date.now()) return c.v;
+    let v = false;
+    // Abboud = the host of «عبود المعلّم» live class: abboudClasses/{hostUid} can only be created by the admin (firestore.rules).
+    try { v = !!(await getAdminDb()?.collection("abboudClasses").doc(uid).get())?.exists; } catch { v = false; }
+    unlimitedCache.set(uid, { v, exp: Date.now() + 10 * 60 * 1000 });
+    if (unlimitedCache.size > 5000) unlimitedCache.clear();
+    return v;
+  }
+  const sendDailyLimit = (res: express.Response, scope: "user" | "ip", limit: number, bucket: string) => {
+    const resetsAt = new Date(Date.parse(riyadhDay() + "T00:00:00+03:00") + 24 * 3600 * 1000).toISOString();
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Retry-After", String(Math.max(60, Math.ceil((Date.parse(resetsAt) - Date.now()) / 1000))));
+    return res.status(429).json({ error: "DAILY_LIMIT", rateLimited: true, dailyLimit: true, scope, bucket, limit, resetsAt, message: DAILY_LIMIT_MESSAGE_AR, messageEn: DAILY_LIMIT_MESSAGE_EN });
+  };
+  /** true = allowed (and counted); false = 429 already sent. */
+  async function enforceDaily(req: express.Request, res: express.Response, bucket: AiBucket): Promise<boolean> {
+    const uid = String((req as any).authUid || "");
+    const ip = ipOf(req as any);
+    if ((req as any).authUnlimited) return true;
+    if (uid === "anon-lesson") {
+      const r = await dailyQuota.consume(`anon-ip:${ip}`, quotaCfg.anonIpDaily);
+      if (!r.ok) { logToFile("[quota] anon lesson TTS daily cap reached (ip)"); sendDailyLimit(res, "ip", r.limit, "anon-tts"); return false; }
+      return true;
+    }
+    if (!uid) return true; // unauthenticated POSTs never reach here (401 earlier)
+    const u = await dailyQuota.consume(`${bucket}:u:${uid}`, quotaCfg.userDaily[bucket]);
+    if (!u.ok) { logToFile(`[quota] ${bucket} daily cap reached for user ${uid.slice(0, 6)}... (${u.used}/${u.limit})`); sendDailyLimit(res, "user", u.limit, bucket); return false; }
+    const i = await dailyQuota.consume(`ip:${ip}`, quotaCfg.ipDaily);
+    if (!i.ok) { logToFile(`[quota] daily IP cap reached (${i.used}/${i.limit})`); sendDailyLimit(res, "ip", i.limit, bucket); return false; }
+    return true;
+  }
   app.use(async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (req.method !== "POST" || !req.path.startsWith("/api/")) return next();
     if (req.path === "/api/tts" && !(req.headers.authorization || "").startsWith("Bearer ") && isLessonText(String(req.body?.text || "").slice(0, 1200))) {
       if (!anonIpOk(req)) return res.status(429).json({ error: "RATE_LIMITED", rateLimited: true });
       (req as any).authUid = "anon-lesson"; return next();
     }
-    if (req.path === "/api/sara/abboud-teacher" && !(req.headers.authorization || "").startsWith("Bearer ")) {
-      if (!anonIpOk(req)) return res.status(429).json({ error: "RATE_LIMITED", rateLimited: true });
-      (req as any).authUid = "anon-abboud"; return next();
-    }
     const h = req.headers.authorization || "";
     const idToken = h.startsWith("Bearer ") ? h.slice(7).trim() : "";
     if (!idToken) return res.status(401).json({ error: "UNAUTHORIZED", reason: "no-token", message: "Sign in required" });
     const adminAuth = getAdminAuth();
     if (!adminAuth) return res.status(503).json({ error: "SERVICE_UNAVAILABLE", message: "Auth not configured" });
-    let uid = "";
-    try { uid = (await adminAuth.verifyIdToken(idToken)).uid; } catch (e: any) { const reason = authReason(e); logToFile(`[auth] POST ${req.path} 401 ${reason}`); return res.status(401).json({ error: "UNAUTHORIZED", reason, message: "Invalid or expired token" }); }
+    let uid = ""; let email = "";
+    try { const dec = await adminAuth.verifyIdToken(idToken); uid = dec.uid; email = String(dec.email || "").toLowerCase(); } catch (e: any) { const reason = authReason(e); logToFile(`[auth] POST ${req.path} 401 ${reason}`); return res.status(401).json({ error: "UNAUTHORIZED", reason, message: "Invalid or expired token" }); }
+    (req as any).authEmail = email;
+    // 🟢 Abboud (and UNLIMITED_UIDS / UNLIMITED_EMAILS): signed in, but no rate or daily limits at all.
+    if (await isUnlimitedUser(uid, email)) { (req as any).authUid = uid; (req as any).authUnlimited = true; return next(); }
     const now = Date.now();
     const b = rateBuckets.get(uid);
     if (!b || b.reset < now) rateBuckets.set(uid, { n: 1, reset: now + AI_WINDOW_MS });
@@ -627,13 +666,20 @@ Looking forward to your reply. Tell me what we're tackling first!`;
     next();
   });
 
+  // 📅 Daily Gemini caps for every POST /api/* route that calls Gemini (non-AI routes are skipped in classifyAiRequest).
+  app.use(async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const bucket = classifyAiRequest(req.method, req.path, req.body);
+    if (!bucket || req.method !== "POST") return next();
+    try { if (await enforceDaily(req, res, bucket)) next(); } catch (e: any) { logToFile(`[quota] check failed: ${String(e?.message || e).slice(0, 120)}`); next(); }
+  });
+
   // 🌐 Live translation: tighter per-user limit (each call is a Gemini request).
   const LT_LIMIT = Number(process.env.LIVE_TRANSLATE_LIMIT || 40); // per user per 10 minutes
   const ltBuckets = new Map<string, { n: number; reset: number }>();
   app.use((req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (req.method !== "POST" || !req.path.startsWith("/api/live-translate")) return next();
     const uid = (req as any).authUid as string | undefined;
-    if (!uid) return next();
+    if (!uid || (req as any).authUnlimited) return next();
     const now = Date.now();
     const b = ltBuckets.get(uid);
     if (!b || b.reset < now) ltBuckets.set(uid, { n: 1, reset: now + 10 * 60 * 1000 });
@@ -1499,7 +1545,9 @@ RESPOND STRICTLY IN VALID JSON FORMAT with the following schema:
     const lessonOk = !tok && isLessonText(String(req.query.t || "").slice(0, 2000));
     if (lessonOk && !anonIpOk(req)) return res.status(429).setHeader("Cache-Control", "no-store").json({ error: "RATE_LIMITED", rateLimited: true });
     if (!lessonOk && (!tok || !aa)) return res.status(401).setHeader("Cache-Control", "no-store").json({ error: "UNAUTHORIZED", reason: tok ? "auth-not-configured" : "no-token" });
-    if (!lessonOk) try { await aa!.verifyIdToken(tok); } catch (e: any) { const reason = authReason(e); logToFile(`[auth] GET /api/tts/lesson 401 ${reason}`); res.setHeader("Cache-Control", "no-store"); return res.status(401).json({ error: "UNAUTHORIZED", reason }); }
+    if (!lessonOk) try { const dec = await aa!.verifyIdToken(tok); (req as any).authUid = dec.uid; (req as any).authUnlimited = await isUnlimitedUser(dec.uid, String(dec.email || "").toLowerCase()); } catch (e: any) { const reason = authReason(e); logToFile(`[auth] GET /api/tts/lesson 401 ${reason}`); res.setHeader("Cache-Control", "no-store"); return res.status(401).json({ error: "UNAUTHORIZED", reason }); }
+    else (req as any).authUid = "anon-lesson";
+    if (!(await enforceDaily(req, res, "tts").catch(() => true))) return;
     const text = String(req.query.t || "").slice(0, 2000);
     const voice = safeVoice(req.query.v);
     if (!text.trim()) return res.status(400).json({ error: "Text is required" });

@@ -1,10 +1,17 @@
 import { auth } from './firebase';
+import { showDailyLimitNotice } from './aiLimitNotice';
 
 /**
  * Attach the signed-in user's Firebase ID token to every same-origin POST /api/* call.
  * The server requires it for all AI endpoints (quota protection). GETs are untouched so
  * CDN-cached lesson audio and video streams stay cacheable/public.
  */
+
+const noticeIfDailyLimit = (r: Response) => {
+  if (r.status !== 429) return;
+  try { r.clone().json().then((j: any) => { if (j?.dailyLimit) showDailyLimitNotice(j.message); }).catch(() => {}); } catch { /* ignore */ }
+};
+
 if (typeof window !== 'undefined' && !(window as any).__apiAuthPatched) {
   (window as any).__apiAuthPatched = true;
   const nativeFetch = window.fetch.bind(window);
@@ -22,16 +29,21 @@ if (typeof window !== 'undefined' && !(window as any).__apiAuthPatched) {
           // Body may be a stream only for Request inputs; we only retry string/plain bodies.
           headers.set('Authorization', `Bearer ${await user.getIdToken()}`);
           const r = await nativeFetch(input, { ...init, headers });
+          noticeIfDailyLimit(r);
           if (r.status !== 401 || input instanceof Request) return r;
           // 401 → the cached token was rejected (e.g. tablet clock behind → SDK thinks an expired token is fresh). Force-refresh once.
           const fresh = await user.getIdToken(true).catch(() => '');
           if (!fresh) return r;
           headers.set('Authorization', `Bearer ${fresh}`);
-          return nativeFetch(input, { ...init, headers });
+          const r2 = await nativeFetch(input, { ...init, headers });
+          noticeIfDailyLimit(r2);
+          return r2;
         }
       }
     } catch { /* fall through without token */ }
-    return nativeFetch(input, init);
+    const out = await nativeFetch(input, init);
+    noticeIfDailyLimit(out);
+    return out;
   };
   let installed = false;
   try { window.fetch = patchedFetch as typeof window.fetch; installed = window.fetch === patchedFetch; } catch { /* getter-only fetch (e.g. sandboxed preview iframes) */ }
