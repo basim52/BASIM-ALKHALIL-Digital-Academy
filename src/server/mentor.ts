@@ -6,6 +6,7 @@ import {
 } from '../lib/mentor/core.js';
 import { verifiedCorrectIndex, type AnswerKeyIndex } from '../lib/mentor/answerKey.js';
 import { MENTOR_ANSWER_KEY } from './generated/mentorAnswerKey.js';
+import { cleanSaraSnapshot, mergeSaraSnapshots } from '../lib/saraStatsCore.js';
 
 /**
  * «المرشد» server routes. Every write to mentor/{uid}/… happens HERE with the Admin SDK (rules: client write = false).
@@ -213,5 +214,25 @@ export function mentorHandlers(deps: MentorDeps) {
     } catch { return res.status(500).json({ error: 'MOOD_FAILED' }); }
   };
 
-  return { seen, issue, submit, chat, mood };
+  /**
+   * Sara milestones summary (M3): the child's device sends its local numbers; the server merges them into
+   * mentor/{uid}.saraStats (totals never go down) so the parent sees them from any device. Stars/XP untouched.
+   */
+  const saraStats = async (req: Request, res: Response) => {
+    const g = guard(req, res); if (!g) return;
+    const incoming = cleanSaraSnapshot(req.body?.stats);
+    if (!incoming) return res.status(400).json({ error: 'BAD_STATS' });
+    incoming.updatedAt = Math.min(incoming.updatedAt, now());
+    try {
+      const merged = await g.db.runTransaction(async (tx: any) => {
+        const s = await tx.get(g.root); const cur = cleanSaraSnapshot(s.exists ? s.data()?.saraStats : null);
+        const m = mergeSaraSnapshots(cur, incoming)!;
+        tx.set(g.root, { saraStats: m, updatedAt: ts() }, { merge: true });
+        return m;
+      });
+      return res.json({ ok: true, stats: merged });
+    } catch { return res.status(500).json({ error: 'SARA_STATS_FAILED' }); }
+  };
+
+  return { seen, issue, submit, chat, mood, saraStats };
 }

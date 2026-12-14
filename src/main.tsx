@@ -6,6 +6,8 @@ import './lib/apiAuth';
 import { installChunkReload, AppErrorBoundary } from './lib/chunkReload';
 
 installChunkReload();
+// M3: keep Sara's milestone summary on the account (lazy chunk, after the app has settled)
+if (typeof window !== 'undefined') window.setTimeout(() => { import('./lib/saraStatsSync').then(m => m.startSaraStatsAutoSync()).catch(() => { /* offline / chunk */ }); }, 15000);
 
 // Monkeypatch getComputedStyle to convert OKLCH and OKLAB colors into standard HSLA/RGBA colors 
 // to prevent html2canvas / exporting utilities from crashing on modern CSS colors.

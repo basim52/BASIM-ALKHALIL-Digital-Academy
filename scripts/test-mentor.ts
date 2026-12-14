@@ -8,6 +8,8 @@ import {
 } from '../src/lib/mentor/core';
 import { collectGoalLists, EXPORT_WIDTH, EXPORT_PIXEL_RATIO, goalDateLabel } from '../src/lib/mentor/exportModel';
 import { mentorHandlers, cleanTasks } from '../src/server/mentor';
+import { buildAnswerKeyIndex } from '../src/lib/mentor/answerKey';
+const KEY = () => buildAnswerKeyIndex(pool.map(l => ({ lessonId: l.lessonId, questions: l.questions })));
 
 // ───────────── fixtures ─────────────
 const q = (p: string, opts: string[], c: number, en?: string) => ({ promptAr: p, options: opts, correctIndex: c, ...(en ? { promptEn: en } : {}) });
@@ -167,13 +169,13 @@ function call(h: any, body: any, uid = 'kid') {
 }
 
 test('server: no verified uid → 401; anon lesson tokens refused', async () => {
-  const { db } = fakeDb(); const m = mentorHandlers({ db: () => db, generate: async () => '{}', now: () => NOW });
+  const { db } = fakeDb(); const m = mentorHandlers({ answerKey: KEY(), db: () => db, generate: async () => '{}', now: () => NOW });
   assert.equal((await call(m.seen, {}, '')).status, 401);
   assert.equal((await call(m.chat, { text: 'hi' }, 'anon-abboud')).status, 401);
 });
 
 test('server: issue is idempotent per Riyadh day; answer key stored privately; submit grades by code once', async () => {
-  const { db, store } = fakeDb(); const m = mentorHandlers({ db: () => db, generate: async () => '{}', now: () => NOW });
+  const { db, store } = fakeDb(); const m = mentorHandlers({ answerKey: KEY(), db: () => db, generate: async () => '{}', now: () => NOW });
   const tasks = buildHomework(pool, { uid: 'kid', day: DAYID });
   const i1 = await call(m.issue, { day: DAYID, tasks }); assert.equal(i1.status, 200); assert.equal(i1.body.existed, false);
   assert.ok(i1.body.tasks.every((t: any) => !('correctIndex' in t) && !('whyAr' in t)), 'public copy has no answer key');
@@ -189,12 +191,13 @@ test('server: issue is idempotent per Riyadh day; answer key stored privately; s
   const sum = store.get('mentor/kid'); assert.equal(sum.stars, 9, 'no double stars'); assert.equal(sum.level, 1);
   assert.equal(sum.weeks['2026-11-29'].total, 3);
   assert.equal((await call(m.submit, { day: '2026-11-20', answers: [{ taskId: 't1', picks: [0] }] })).status, 400, 'old day refused');
-  assert.equal((await call(m.issue, { day: DAYID, tasks: [{ ...tasks[0], correctIndex: 9 }] })).status, 400);
-  assert.equal(cleanTasks([...tasks, tasks[0]]), null, 'max 3 tasks');
+  // M1: a device correctIndex is ignored; a question that is not in the lesson data is refused
+  assert.equal((await call(m.issue, { day: '2026-11-28', tasks: [{ ...tasks[0], promptAr: 'سؤال مزوّر', correctIndex: 0 }] })).status, 400);
+  assert.equal(cleanTasks([...tasks, tasks[0]], KEY()), null, 'max 3 tasks');
 });
 
 test('server: offline day (never issued) syncs later with caps; uid only from token', async () => {
-  const { db, store } = fakeDb(); const m = mentorHandlers({ db: () => db, generate: async () => '{}', now: () => NOW });
+  const { db, store } = fakeDb(); const m = mentorHandlers({ answerKey: KEY(), db: () => db, generate: async () => '{}', now: () => NOW });
   const day = '2026-11-28'; const tasks = buildHomework(pool, { uid: 'kid', day });
   const r = await call(m.submit, { day, uid: 'someoneElse', answers: tasks.map(t => ({ taskId: t.id, picks: [(t.correctIndex + 1) % t.options.length], hints: 1, ms: 3000 })), tasks }, 'kid');
   assert.equal(r.status, 200); assert.ok(r.body.stars >= 3 && r.body.stars <= 9);
@@ -205,7 +208,7 @@ test('server: offline day (never issued) syncs later with caps; uid only from to
 
 test('server chat: daily limit, worry → gentle reply + parent alert (no model), personal data refused, retention', async () => {
   const { db, store } = fakeDb(); let calls = 0;
-  const m = mentorHandlers({ db: () => db, generate: async (_p, sys) => { calls++; assert.match(sys, /عبود/); return JSON.stringify({ reply: 'أحسنت! cat يعني قطة. وش معنى dog؟', voice: 'أحسنت… وش معنى dog؟', concern: false }); }, now: () => NOW });
+  const m = mentorHandlers({ answerKey: KEY(), db: () => db, generate: async (_p, sys) => { calls++; assert.match(sys, /عبود/); return JSON.stringify({ reply: 'أحسنت! cat يعني قطة. وش معنى dog؟', voice: 'أحسنت… وش معنى dog؟', concern: false }); }, now: () => NOW });
   store.set('mentor/kid/chat/old', { from: 'child', text: 'old', createdAt: NOW - 40 * 864e5 });
   const ok = await call(m.chat, { text: 'وش معنى cat', name: 'عبود', summary: 'x', recent: [] }); assert.equal(ok.status, 200); assert.equal(calls, 1); assert.match(ok.body.reply, /وش معنى dog/);
   assert.ok(!store.has('mentor/kid/chat/old'), 'old chat deleted (30-day retention)');
@@ -216,13 +219,13 @@ test('server chat: daily limit, worry → gentle reply + parent alert (no model)
   const p = await call(m.chat, { text: 'رقمي 0551234567', name: 'عبود' }); assert.match(p.body.reply, /خصوصيتك/); assert.equal(calls, 1);
   store.set('mentor/kid', { ...store.get('mentor/kid'), usage: { day: DAYID, msgs: DAILY_MSG_LIMIT } });
   const lim = await call(m.chat, { text: 'hi', name: 'عبود' }); assert.equal(lim.status, 429); assert.match(lim.body.reply, /بكرة/);
-  const bad = mentorHandlers({ db: () => db, generate: async () => { throw new Error('x'); }, now: () => NOW + 864e5 });
+  const bad = mentorHandlers({ answerKey: KEY(), db: () => db, generate: async () => { throw new Error('x'); }, now: () => NOW + 864e5 });
   assert.equal((await call(bad.chat, { text: 'hello', name: 'عبود' })).status, 503);
 });
 
 test('server seen: lightweight summary, days away and streak', async () => {
   const { db, store } = fakeDb(); store.set('mentor/kid', { lastActiveDay: '2026-11-25', activeDays: ['2026-11-24', '2026-11-25'], stars: 4 });
-  const m = mentorHandlers({ db: () => db, generate: async () => '{}', now: () => NOW });
+  const m = mentorHandlers({ answerKey: KEY(), db: () => db, generate: async () => '{}', now: () => NOW });
   const r = await call(m.seen, {}); assert.equal(r.body.daysAway, 4); assert.equal(r.body.stars, 4); assert.equal(store.get('mentor/kid').lastActiveDay, DAYID);
 });
 

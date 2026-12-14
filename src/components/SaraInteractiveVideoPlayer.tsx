@@ -329,6 +329,14 @@ export const SaraInteractiveVideoPlayer: React.FC<{
   };
   const toggle = () => { const v = vref.current; if (!v || active) return; if (v.paused) playVideo(); else pauseVideo(); };
   const replay = () => { const v = vref.current; silence(); segEndRef.current = null; setSegment(false); setActive(null); setTip(false); setAnswered(new Set()); failedRef.current = new Set(); prevRef.current = 0; setNow(0); if (v) { v.currentTime = 0; playVideo(); } };
+  /** L5: keyboard on the timeline slider — arrows ±2s (Shift ±5s), PageUp/PageDown ±10s, Home/End. Same path as a click. */
+  const seekTo = (t: number) => { const c = Math.max(0, Math.min(dur, t)); silence(); const v = vref.current; prevRef.current = c; setNow(c); if (v) { try { v.currentTime = c; } catch { /* ignore */ } } };
+  const onTimelineKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = e.shiftKey ? 5 : 2;
+    const map: Record<string, number> = { ArrowRight: now + step, ArrowUp: now + step, ArrowLeft: now - step, ArrowDown: now - step, PageUp: now + 10, PageDown: now - 10, Home: 0, End: dur };
+    if (active || !(e.key in map)) return;
+    e.preventDefault(); seekTo(map[e.key]);
+  };
   const seekBar = (e: React.MouseEvent<HTMLDivElement>) => {
     if (active) return; const r = e.currentTarget.getBoundingClientRect(); const f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
     silence(); const v = vref.current; const t = f * dur; prevRef.current = t; setNow(t); if (v) { try { v.currentTime = t; } catch { /* ignore */ } }
@@ -365,7 +373,7 @@ export const SaraInteractiveVideoPlayer: React.FC<{
         </div>
         {/* golden-dot timeline */}
         <div className="shrink-0 px-3 pt-2" dir="ltr">
-          <div data-testid="siv-timeline" onClick={seekBar} className="relative h-7 cursor-pointer flex items-center" role="slider" aria-label={T('شريط المشهد', 'Scene timeline')} aria-valuemin={0} aria-valuemax={Math.round(dur)} aria-valuenow={Math.round(now)}>
+          <div data-testid="siv-timeline" onClick={seekBar} onKeyDown={onTimelineKey} tabIndex={0} className="relative h-7 cursor-pointer flex items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300" role="slider" aria-orientation="horizontal" aria-label={T('شريط المشهد', 'Scene timeline')} aria-valuemin={0} aria-valuemax={Math.round(dur)} aria-valuenow={Math.round(now)} aria-valuetext={T(Math.round(now) + ' من ' + Math.round(dur) + ' ثانية', Math.round(now) + ' of ' + Math.round(dur) + ' seconds')}>
             <div className="absolute inset-x-0 h-2 rounded-full bg-white/20 overflow-hidden"><div data-testid="siv-timeline-fill" className="h-full bg-amber-400/80" style={{ width: Math.min(100, (now / Math.max(0.1, dur)) * 100) + '%' }} /></div>
             {lesson.checkpoints.map((c, i) => {
               const done = answered.has(c.id) || persisted.has(c.id);

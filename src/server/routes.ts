@@ -2229,6 +2229,7 @@ ${JSON.stringify(texts)}`;
   app.post("/api/mentor/homework/submit", mentor.submit);
   app.post("/api/mentor/chat", mentor.chat);
   app.post("/api/mentor/mood", mentor.mood);
+  app.post("/api/mentor/sara-stats", mentor.saraStats);
 
   // Modern AI Omnipresent Instant Tutor Endpoint
   app.post("/api/ai/instant-tutor", async (req, res) => {
