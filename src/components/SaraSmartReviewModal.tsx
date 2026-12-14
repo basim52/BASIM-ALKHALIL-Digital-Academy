@@ -10,6 +10,7 @@ import { useExplainLang } from '../lib/explainLang';
 import { addWords, deckStats, dueCards, readDeck, reviewCard, seedDeck, SRS_INTERVAL_DAYS, type SrsCard, type SrsRating } from '../lib/saraSpacedRepetition';
 import { scoreBest, speechFeedback, wordAudioUrl } from '../lib/saraVideoPractice';
 import { playClip, speechSupported, stopActivityAudio } from './SaraVideoActivities';
+import { ensureMicConsent, MicConsentWithdraw } from './MicConsentGate';
 
 export const useSaraUi = (isRtl?: boolean) => {
   const [l] = useExplainLang();
@@ -23,8 +24,9 @@ const hearWord = (c: SrsCard) => playClip(wordAudioUrl(c.word, 'en'), c.word, 'e
 const WordMic: React.FC<{ word: string; T: (a: string, e: string) => string; rtl: boolean }> = ({ word, T, rtl }) => {
   const [st, setSt] = useState<'idle' | 'listening' | 'done' | 'na'>(() => (speechSupported() ? 'idle' : 'na'));
   const [stars, setStars] = useState(0);
-  const go = () => {
+  const go = async () => {
     const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition; if (!SR) { setSt('na'); return; }
+    if (!(await ensureMicConsent())) return; // review fix M2: parent's consent before the mic
     stopActivityAudio(); setSt('listening');
     try {
       const r = new SR(); r.lang = 'en-US'; r.interimResults = false; r.maxAlternatives = 3; let got = false;
@@ -38,6 +40,7 @@ const WordMic: React.FC<{ word: string; T: (a: string, e: string) => string; rtl
   return (
     <div className="flex items-center justify-center gap-2">
       <button type="button" data-testid="srs-mic" onClick={go} disabled={st === 'listening'} className={'inline-flex items-center gap-1.5 rounded-xl min-h-[40px] px-3 text-[12.5px] font-black text-white ' + (st === 'listening' ? 'bg-rose-500 animate-pulse' : 'bg-[#002147]')}><Mic size={16} />{st === 'listening' ? T('أسمعك…', 'Listening…') : T('انطقها', 'Say it')}</button>
+      <MicConsentWithdraw />
       {st === 'done' && <span className="text-[12px] font-black text-[#002147]"><span className="text-amber-400">{'★'.repeat(stars)}</span><span className="text-slate-300">{'★'.repeat(3 - stars)}</span> {speechFeedback(stars, rtl ? 'ar' : 'en')}</span>}
     </div>
   );

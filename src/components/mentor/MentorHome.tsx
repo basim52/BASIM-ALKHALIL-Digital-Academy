@@ -8,7 +8,7 @@ import {
   type GoalProgress, type HomeworkTask,
 } from '../../lib/mentor/core';
 import {
-  addMinute, flushPending, makeParentGate, mentorChat, mentorMood, mentorSeen, micConsented, prepareHomework,
+  addMinute, checkParentGate, flushPending, makeParentGate, mentorChat, mentorMood, mentorSeen, micConsented, prepareHomework, MIC_DISCLOSURE_AR, MENTOR_AI_DISCLOSURE_AR, type ParentGate,
   readLocalSeen, readMinutes, saveLocalHomework, saveLocalSeen, saveMicConsent, submitHomework, summaryFor, withdrawMicConsent, type ChildProgress, type LocalHomework, type SeenInfo, type MentorReaders, REAL_READERS,
 } from '../../lib/mentor/client';
 
@@ -115,7 +115,7 @@ export const MentorHome: React.FC<{ uid?: string; name?: string; readers?: Parti
           <div className="min-h-0 flex flex-col gap-3 [@media(orientation:landscape)_and_(min-width:900px)]:overflow-y-auto">
             {goals.length > 0 && <GoalsCard goals={goals} />}
             <HomeworkPanel uid={uid} name={name} hw={hw} loading={loading} online={online} onChange={setHw}
-              onMiss={m => { setMissStreak(m); if (m >= 2) setEase(true); void mentorMood(m); }}
+              onMiss={m => { setMissStreak(m); if (m >= 2) setEase(true); }}
               onGraded={s => setSeen(v => v ? { ...v, stars: v.stars + s } : v)} />
             <WeeklyChallenge uid={uid} progress={progress} />
           </div>
@@ -148,7 +148,7 @@ const MentorChat: React.FC<{ uid: string; name: string; loadPage: MentorReaders[
   const [note, setNote] = useState('');
   const [consent, setConsent] = useState(micConsented);
   const [sessionOk, setSessionOk] = useState(false);
-  const [gate, setGate] = useState<{ a: number; b: number; answer: number } | null>(null);
+  const [gate, setGate] = useState<ParentGate | null>(null);
   const [gateTyped, setGateTyped] = useState('');
   const [askConsent, setAskConsent] = useState(false);
   const recRef = useRef<any>(null);
@@ -210,12 +210,13 @@ const MentorChat: React.FC<{ uid: string; name: string; loadPage: MentorReaders[
       {askConsent && (
         <div data-testid="mentor-mic-consent" role="dialog" aria-label="موافقة ولي الأمر على المايك" className="shrink-0 m-2 rounded-2xl border-2 border-[#C49E3A] bg-amber-50 p-3 text-[#001a38]">
           {!gate ? <>
-            <p className="text-[13px] font-bold leading-relaxed">المايك يحتاج موافقة ولي الأمر. المتصفح قد يرسل صوت الطفل لخدمة Google لتحويله لنص. التطبيق نفسه ما يحفظ الصوت ولا يرفعه.</p>
+            <p className="text-[13px] font-bold leading-relaxed">{MIC_DISCLOSURE_AR}</p>
+            <p data-testid="mentor-ai-disclosure" className="mt-1 text-[12.5px] font-bold leading-relaxed text-slate-700">{MENTOR_AI_DISCLOSURE_AR}</p>
             <div className="mt-2 flex gap-2"><button onClick={() => setGate(makeParentGate())} className="min-h-[44px] px-4 rounded-xl bg-[#002147] text-white text-[13px] font-black">أوافق (ولي الأمر)</button><button onClick={() => setAskConsent(false)} className="min-h-[44px] px-4 rounded-xl bg-white border border-amber-300 text-[13px] font-black">أكتب بدلها</button></div>
           </> : <>
-            <p className="text-[13px] font-black">سؤال لولي الأمر: كم {gate.a} × {gate.b}؟</p>
-            <div className="mt-2 flex gap-2"><input inputMode="numeric" value={gateTyped} onChange={e => setGateTyped(e.target.value.replace(/\D/g, '').slice(0, 4))} className="w-28 min-h-[44px] rounded-xl border border-amber-300 px-3 text-[16px] font-black" dir="ltr" aria-label="الجواب" />
-              <button onClick={() => { if (Number(gateTyped) === gate.answer && gateTyped) agree(); else { setGate(makeParentGate()); setGateTyped(''); } }} className="min-h-[44px] px-4 rounded-xl bg-[#002147] text-white text-[13px] font-black">تأكيد</button></div>
+            <p data-testid="parent-gate-prompt" className="text-[13px] font-black leading-relaxed">{gate.promptAr}</p>
+            <div className="mt-2 flex gap-2"><input data-testid="parent-gate-input" inputMode="numeric" autoComplete="off" value={gateTyped} onChange={e => setGateTyped(e.target.value.slice(0, 6))} className="w-28 min-h-[44px] rounded-xl border border-amber-300 px-3 text-[16px] font-black" dir="ltr" aria-label="الرقم بالأرقام" />
+              <button data-testid="parent-gate-confirm" onClick={() => { if (checkParentGate(gate, gateTyped)) agree(); else { setGate(makeParentGate()); setGateTyped(''); } }} className="min-h-[44px] px-4 rounded-xl bg-[#002147] text-white text-[13px] font-black">تأكيد</button></div>
           </>}
         </div>
       )}
@@ -263,10 +264,12 @@ const HomeworkPanel: React.FC<{ uid: string; name: string; hw: LocalHomework | n
     const picks = [...a.picks, i];
     const ms = Date.now() - (started.current[t.id] || Date.now());
     const r = judgeTry(t, i, picks.length, name);
-    if (picks.length === 1) { misses.current = r.correct ? 0 : misses.current + 1; onMiss(misses.current); }
+    const answers = [...hw.answers.filter(x => x.taskId !== t.id), { ...a, picks, ms: a.ms || ms }];
+    // the UI eases right away; the server works out its own miss streak from its answer key (L2)
+    if (picks.length === 1) { misses.current = r.correct ? 0 : misses.current + 1; onMiss(misses.current); if (hw.issued) void mentorMood(hw.day, answers); }
     setMsg(m => ({ ...m, [t.id]: r.messageAr }));
     if (r.eliminate !== undefined) setHidden(h => ({ ...h, [t.id]: [...new Set([...(h[t.id] || []), r.eliminate!])] }));
-    update({ ...hw, answers: [...hw.answers.filter(x => x.taskId !== t.id), { ...a, picks, ms: a.ms || ms }] });
+    update({ ...hw, answers });
   };
   const help = (t: HomeworkTask) => {
     const a = hw.answers.find(x => x.taskId === t.id) || { taskId: t.id, picks: [], hints: 0, ms: 0 };

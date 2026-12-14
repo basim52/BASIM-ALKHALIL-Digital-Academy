@@ -11,6 +11,7 @@ import { SPEAKER_LABEL } from '../data/saraVideoScenes';
 import { AR_WORD_MEANING, EN_WORD_MEANING } from '../data/saraVideoWords';
 import { logMistakeWords } from '../lib/saraSpacedRepetition';
 import { readShadow, saveShadow, sceneShadowStars, type ShadowMap } from '../lib/saraShadowing';
+import { ensureMicConsent, MicConsentWithdraw } from './MicConsentGate';
 import { displayWords, isOrderCorrect, lineAudioUrl, scoreBest, shuffleWords, speechFeedback, wordAudioUrl, wordKey, type PracticeLang, type SpeechScore, type Tile } from '../lib/saraVideoPractice';
 
 export type ActivityId = 'shadow' | 'repeat' | 'quiz' | 'order' | 'touch' | 'role';
@@ -34,10 +35,16 @@ export const playClip = (url: string, text: string, lang: PracticeLang): Promise
   } catch { fallback(); }
 });
 
-type Heard = { alts: string[] } | { error: 'unsupported' | 'denied' | 'nomatch' | 'other' };
+type Heard = { alts: string[] } | { error: 'unsupported' | 'denied' | 'declined' | 'nomatch' | 'other' };
 const getSR = (): any => (typeof window === 'undefined' ? null : (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition || null);
 export const speechSupported = () => !!getSR();
-const listenOnce = (lang: PracticeLang): Promise<Heard> => new Promise(resolve => {
+/** One recognition turn. The mic never starts before the parent's consent (shared gate, review fix M2). */
+const listenOnce = async (lang: PracticeLang): Promise<Heard> => {
+  if (!getSR()) return { error: 'unsupported' };
+  if (!(await ensureMicConsent())) return { error: 'declined' };
+  return listenNow(lang);
+};
+const listenNow = (lang: PracticeLang): Promise<Heard> => new Promise(resolve => {
   const SR = getSR(); if (!SR) { resolve({ error: 'unsupported' }); return; }
   let done = false; const finish = (h: Heard) => { if (!done) { done = true; resolve(h); } };
   try {
@@ -70,6 +77,7 @@ const MicPractice: React.FC<{ target: string; lang: PracticeLang; T: UiT; onScor
     stopActivityAudio(); setState('listening'); setNote('');
     const h = await listenOnce(lang);
     if ('error' in h) {
+      if (h.error === 'declined') { setState('idle'); setNote(T('المايك يحتاج موافقة ولي الأمر. تقدرين تتدرّبين بالاستماع وتردّدين بصوت عالٍ.', 'The mic needs a parent's OK. You can practise by listening and repeating out loud.')); return; }
       if (h.error === 'unsupported' || h.error === 'denied') { setState('fallback'); setNote(h.error === 'denied' ? T('المايك غير مسموح، فعّليه من إعدادات المتصفح أو تدرّبي بالاستماع.', 'The mic is blocked. Allow it in the browser settings, or practise by listening.') : ''); return; }
       setState('idle'); setNote(T('ما سمعتكِ زين، اضغطي المايك وقوليها بصوت واضح.', "I didn't catch that. Tap the mic and say it clearly.")); return;
     }
@@ -91,6 +99,7 @@ const MicPractice: React.FC<{ target: string; lang: PracticeLang; T: UiT; onScor
         className={`sv-mic-btn w-16 h-16 rounded-full flex items-center justify-center shadow-lg transition-all ${state === 'listening' ? 'bg-rose-500 animate-pulse' : 'bg-[#002147] hover:bg-[#0a2d5c]'} text-white`}><Mic size={28} /></button>
       <p className="sv-mic-hint text-[12px] font-bold text-slate-500">{state === 'listening' ? T('أسمعكِ… تكلّمي الآن', 'Listening… speak now') : T('اضغطي المايك وقوليها', 'Tap the mic and say it')}</p>
       {note && <p className="text-[12px] font-bold text-amber-700">{note}</p>}
+      <MicConsentWithdraw />
       {state === 'done' && score && (
         <div data-testid={`${testid}-result`} className="rounded-2xl bg-white border border-amber-200 px-3 py-2 w-full">
           <Stars n={score.stars} />
