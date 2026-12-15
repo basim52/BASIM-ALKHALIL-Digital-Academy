@@ -47,7 +47,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ lang, onToggleLang, on
     { icon: '👨‍👩‍👦', a: 'تقرير ولي الأمر', e: 'Parent report', da: 'ربط حساب ولي الأمر بالطالب وتقرير يوضح تقدمه في الدروس.', de: 'Link a parent account and get a report on the student’s lesson progress.' },
   ];
   const steps = [
-    { a: 'سجّل دخولك', e: 'Sign in', da: 'بحساب Google أو بالبريد.', de: 'With Google or email.' },
+    { a: 'سجّل دخولك', e: 'Sign in', da: 'بحساب Google.', de: 'With Google.' },
     { a: 'حدّد مستواك', e: 'Find your level', da: 'اختبار قصير يقترح لك من أين تبدأ.', de: 'A short test suggests where to start.' },
     { a: 'تعلّم مع معلمك', e: 'Learn with your tutor', da: 'اختر سارة أو نورة أو محمد أو علي، أو ابدأ من الصفر مع لمى وريم وهيا وجنى.', de: 'Pick Sara, Noura, Mohammed or Ali, or start from zero with Lama, Reem, Haya and Jana.' },
   ];
@@ -88,20 +88,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({ lang, onToggleLang, on
                 className={`mt-7 w-full max-w-xs px-6 py-4 rounded-2xl bg-[#C49E3A] text-[#002147] text-lg font-black shadow-lg shadow-black/30 hover:bg-[#E6C36A] active:scale-[0.98] ${focus}`}>
                 {t('سجّل الدخول وابدأ', 'Sign in to start')}
               </button>
-              <p className="mt-3 text-sm text-white/85">{t('بحساب Google أو البريد الإلكتروني', 'With Google or email')}</p>
+              <p className="mt-3 text-sm text-white/85">{t('بحساب Google', 'With Google')}</p>
             </div>
           </div>
         </section>
 
         <section aria-labelledby="tutors-h" className="mx-auto max-w-5xl px-5 pt-12" style={{ contentVisibility: 'auto', containIntrinsicSize: '600px' }}>
-          <h2 id="tutors-h" className="text-2xl font-black text-center">{t('معلمينك', 'Your tutors')}</h2>
+          <h2 id="tutors-h" className="text-2xl font-black text-center">{t('معلموك', 'Your tutors')}</h2>
           <ul className="mt-6 grid gap-3 grid-cols-1 sm:grid-cols-2">
             {tutors.map(m => m.e === 'Sara' ? (
               <li key={m.e} data-testid="landing-sara-card" className="sm:col-span-2 rounded-2xl bg-white border border-[#C49E3A]/40 p-4 flex gap-3 items-center">
                 <img src={m.img} width={72} height={72} alt="" loading="lazy" decoding="async" className="w-16 h-16 shrink-0 rounded-2xl object-cover ring-1 ring-[#C49E3A]" />
                 <span className="min-w-0 flex-1">
                   <h3 className="font-black">{t('سارة: معلمتك الأساسية للمحادثة اليومية', 'Sara, your main tutor for everyday conversation')}</h3>
-                  <p className="text-[15px] text-slate-700">{t('معلمة افتراضية تتحدث معك صوتاً وصورة · شرح بالعربية والإنجليزية · مكالمة صوتية بلا حد للوقت تصحح أخطاءك بلطف · 30 درساً «أكمل الجملة» · مواقف كرتونية مصورة', 'A virtual AI tutor who talks with you by voice and video · Explanations in Arabic and English · Voice calls with no time limit and gentle corrections · 30 fill-in-the-blank lessons · Animated cartoon situations')}</p>
+                  <p className="text-[15px] text-slate-700">{t('معلمة افتراضية تتحدث معك بصوتها · شرح بالعربية والإنجليزية · مكالمة صوتية بلا حد للوقت حالياً تصحح أخطاءك بلطف · 30 درساً «أكمل الجملة» · مواقف كرتونية مصورة', 'A virtual AI tutor who talks with you in her own voice · Explanations in Arabic and English · Voice calls with no time limit for now and gentle corrections · 30 fill-in-the-blank lessons · Animated cartoon situations')}</p>
                   <button type="button" onClick={goSara} data-testid="landing-sara-meet" className={`mt-2 px-4 py-2 rounded-xl bg-[#002147] text-[#E6C36A] text-sm font-black ${focus}`}>{t('تعرّف على سارة', 'Meet Sara')}</button>
                 </span>
               </li>
