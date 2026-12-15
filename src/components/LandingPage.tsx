@@ -7,13 +7,16 @@ interface LandingPageProps {
   lang: Language;
   onToggleLang: () => void;
   onGetStarted: () => void;
+  /** «ابدأ مع سارة»: remember the Sara choice so sign-in lands directly on Sara. */
+  onStartWithSara?: () => void;
 }
 
 /** Light public landing: hero + 8 tutors («من الصفر» track included) + features + 3 steps + short FAQ + footer. No animation libs, one small image. */
-export const LandingPage: React.FC<LandingPageProps> = ({ lang, onToggleLang, onGetStarted }) => {
+export const LandingPage: React.FC<LandingPageProps> = ({ lang, onToggleLang, onGetStarted, onStartWithSara }) => {
   const ar = lang === 'ar';
   const [open, setOpen] = useState<number | null>(null);
   const start = () => { try { playAcademyIntroSound(0.85).catch(() => {}); } catch { /* ignore */ } onGetStarted(); };
+  const startSara = () => { try { playAcademyIntroSound(0.85).catch(() => {}); } catch { /* ignore */ } (onStartWithSara ?? onGetStarted)(); };
   const t = (a: string, e: string) => (ar ? a : e);
   /** «تعرّف على سارة»: scroll to the intro block (instant when the visitor prefers reduced motion) and move focus to its heading. */
   const goSara = () => {
@@ -118,7 +121,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ lang, onToggleLang, on
           </ul>
         </section>
 
-        <div className="mx-auto max-w-5xl px-5 pt-6"><SaraIntro lang={lang} place="landing" onStart={start} /></div>
+        <div className="mx-auto max-w-5xl px-5 pt-6"><SaraIntro lang={lang} place="landing" onStart={startSara} /></div>
 
         <section aria-labelledby="zero-h" data-testid="landing-from-zero" className="mx-auto max-w-5xl px-5 pt-12" style={{ contentVisibility: 'auto', containIntrinsicSize: '600px' }}>
           <h2 id="zero-h" className="text-2xl font-black text-center">{t('من الصفر — للصغار والكبار', 'From Zero — for Children and Adults')}</h2>
