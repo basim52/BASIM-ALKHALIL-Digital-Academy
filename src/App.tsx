@@ -313,7 +313,8 @@ export default function App() {
         <LandingPage 
           lang={lang} 
           onToggleLang={() => setLang(l => l === 'ar' ? 'en' : 'ar')} 
-          onGetStarted={() => setShowAuthScreen(true)} 
+          onGetStarted={() => { try { sessionStorage.removeItem('academy_entry_choice'); } catch { /* ignore */ } setEntryChoice(null); setShowAuthScreen(true); }}
+          onStartWithSara={() => { try { sessionStorage.setItem('academy_entry_choice', 'sara'); } catch { /* ignore */ } setEntryChoice('sara'); setShowAuthScreen(true); }} 
         />
       );
     }
