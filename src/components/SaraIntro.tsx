@@ -46,6 +46,7 @@ export const SaraIntro: React.FC<Props> = ({ lang, onStart, dismissible, place }
   const [open, setOpen] = useState<string | null>(null); // all sections closed by default; one open at a time keeps the block short
   const [hidden, setHidden] = useState<boolean>(() => { try { return !!dismissible && localStorage.getItem(HIDE_KEY) === '1'; } catch { return false; } });
   const [playing, setPlaying] = useState(false);
+  const [hearError, setHearError] = useState(false);
   const playerRef = useRef<{ stop: () => void } | null>(null);
   const aliveRef = useRef(true);
   useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; try { playerRef.current?.stop(); } catch { /* ignore */ } }; }, []);
@@ -53,13 +54,13 @@ export const SaraIntro: React.FC<Props> = ({ lang, onStart, dismissible, place }
   const setHide = (v: boolean) => { setHidden(v); try { if (v) localStorage.setItem(HIDE_KEY, '1'); else localStorage.removeItem(HIDE_KEY); } catch { /* storage unavailable */ } };
   const hear = async () => {
     if (playing) { try { playerRef.current?.stop(); } catch { /* ignore */ } playerRef.current = null; setPlaying(false); return; }
-    setPlaying(true);
+    setPlaying(true); setHearError(false);
     try {
       // Sara's existing cloud voice path ('Kore'); it falls back to the device voice by itself if the server is unavailable.
       const p = await speakAcademyText(SAMPLE_EN, 'en', undefined, () => { if (aliveRef.current) setPlaying(false); }, 'Kore');
       playerRef.current = p;
       if (!aliveRef.current) p.stop();
-    } catch { if (aliveRef.current) setPlaying(false); }
+    } catch { if (aliveRef.current) { setPlaying(false); setHearError(true); } }
   };
 
   const focus = 'focus:outline-none focus-visible:ring-4 focus-visible:ring-[#E6C36A] focus-visible:ring-offset-2';
@@ -84,13 +85,13 @@ export const SaraIntro: React.FC<Props> = ({ lang, onStart, dismissible, place }
         <div className="relative grid gap-4 min-[900px]:grid-cols-2 min-[900px]:gap-6 items-center">
           <div className="min-w-0">
             <div className="flex items-center gap-3">
-              <img src="/tutors/sara.webp" alt="" width={56} height={56} loading="lazy" decoding="async" className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-full object-cover border-2 border-[#C49E3A] bg-[#001a38]" />
+              <img src="/tutors/sara.webp" alt="" width={56} height={56} loading="lazy" decoding="async" className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-full object-cover border-2 border-[#C49E3A] bg-[#001a38]" />
               <span className="inline-block rounded-full bg-[#C49E3A]/20 border border-[#C49E3A]/60 px-3 py-1 text-[12px] sm:text-[13px] font-black text-[#E8C766]">{t('المعلمة الأساسية · ابدأ هنا', 'Your main tutor · Start here')}</span>
             </div>
             <h2 id={`${id}-h`} tabIndex={-1} className="mt-3 text-[20px] sm:text-[26px] font-black text-[#E8C766] leading-snug outline-none">{t('تعرّف على سارة، معلمتك للمحادثة اليومية', 'Meet Sara, your everyday conversation tutor')}</h2>
             <p className="mt-2 text-[14px] sm:text-[15px] font-bold text-white/90 leading-relaxed">
-              {t('سارة معلمة افتراضية بالذكاء الاصطناعي، تتحدث معك صوتاً وصورة، وتشرح لك بالعربية والإنجليزية معاً حتى تفهم كل كلمة وجملة. تمارس معها المحادثة كل يوم، فترد عليك وتصحح أخطاءك بلطف أثناء الكلام، بلا خجل ولا انتظار موعد.',
-                'Sara is a virtual AI tutor who talks with you by voice and video, explaining in both Arabic and English so you understand every word and sentence. Practise conversation with her every day: she replies to you and gently corrects your mistakes as you talk, with no embarrassment and no waiting for an appointment.')}
+              {t('سارة معلمة افتراضية بالذكاء الاصطناعي، تتحدث معك بصوتها، وتشرح لك بالعربية والإنجليزية معاً حتى تفهم كل كلمة وجملة. تمارس معها المحادثة كل يوم، فترد عليك وتصحح أخطاءك بلطف أثناء الكلام، بلا خجل ولا انتظار موعد.',
+                'Sara is a virtual AI tutor who talks with you in her own voice, explaining in both Arabic and English so you understand every word and sentence. Practise conversation with her every day: she replies to you and gently corrects your mistakes as you talk, with no embarrassment and no waiting for an appointment.')}
             </p>
           </div>
           <div className="min-w-0 flex flex-col gap-3">
@@ -113,6 +114,8 @@ export const SaraIntro: React.FC<Props> = ({ lang, onStart, dismissible, place }
                 {playing ? <Square size={16} aria-hidden /> : <Volume2 size={17} aria-hidden />}{playing ? t('إيقاف', 'Stop') : t('اسمع صوت سارة', "Hear Sara's voice")}
               </button>
             </div>
+            {hearError && <p role="alert" className="text-[12px] sm:text-[13px] font-bold text-rose-200">{t('تعذّر تشغيل الصوت الآن، حاول مرة أخرى أو تأكد من صوت جهازك.', 'Could not play the voice just now. Try again or check your device sound.')}</p>}
+            <p className="text-[12px] sm:text-[13px] font-bold text-white/60 leading-relaxed">{t('تحتاج ميكروفوناً ومتصفحاً حديثاً للمكالمة · صوتك يُستخدم للمحادثة والتصحيح فقط', 'You need a microphone and a modern browser for calls · Your voice is used only for conversation and correction')}</p>
             {/* The sign-in note only makes sense for visitors; inside the app the student is already signed in. */}
             {place === 'landing' && <p className="text-[12px] sm:text-[13px] font-bold text-white/75 leading-relaxed">
               {t('المنصة حالياً خاصة بالعائلة · سجّل دخولك بحسابك وابدأ مباشرة · بلا تحميل تطبيق، تعمل من المتصفح', 'The platform is currently for family only · Sign in with your account and start right away · No app to download, it works in your browser')}
